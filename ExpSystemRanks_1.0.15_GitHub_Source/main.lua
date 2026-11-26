@@ -1,0 +1,1197 @@
+-- ExpSystemRanks 1.0.12 - rebalance; standalone progression and native PDA statistics.
+-- No ZoneRanking Lua API, native DLL, UI tab or NPC leaderboard dependency.
+-- Statistics source: PDAStatisticsSlot (game's Statistics page).
+-- Game rank: KismetSystemLibrary.ExecuteConsoleCommand("XSwitchPlayerRank ...")
+-- State/API: <LOCALAPPDATA>\\Stalker2\\Saved\\ExpSystemRanks_State.txt
+-- Use only one rank-changing mod. Tested with UE4SS 3.0.1 Beta / STALKER 2 2.1.
+
+local VERSION = '1.0.20-FINAL-TEST'
+local TAG = '[EXPSYSTEMRANKS]'
+local function log(m) print(TAG .. ' ' .. tostring(m) .. '\n') end
+local function valid(o)
+    if not o then return false end
+    local ok, v = pcall(function() return o:IsValid() end)
+    return ok and v == true
+end
+local function objname(o)
+    if not valid(o) then return '' end
+    local ok, s = pcall(function() return o:GetFullName() end)
+    return (ok and s) and tostring(s) or ''
+end
+local function childClass(o)
+    if not valid(o) then return '' end
+    local ok, s = pcall(function() return o:GetClass():GetFullName() end)
+    return (ok and s) and tostring(s) or ''
+end
+local function textOf(o)
+    if not valid(o) then return nil end
+    local ok, s = pcall(function() return o:GetText():ToString() end)
+    return (ok and s) and tostring(s) or nil
+end
+local function fieldText(slot, name)
+    local ok, s = pcall(function() return slot.Data[name]:ToString() end)
+    return (ok and s) and tostring(s) or nil
+end
+local function trim(s)
+    return (s:gsub('^%s+',''):gsub('%s+$',''))
+end
+local function normalize(s)
+    if not s then return '' end
+    return trim(s:gsub('\194\160',' '):gsub('\226\128\175',' '):gsub('\226\128\137',' '):gsub('%s*\239\188\154%s*$', ''):gsub('%s*:%s*$', ''))
+end
+local function asNumber(s)
+    if not s then return nil end
+    s = tostring(s):gsub('[^%d]','')
+    return tonumber(s)
+end
+local function asHours(s)
+    local chunks = {}
+    for n in tostring(s):gmatch('%d+') do chunks[#chunks+1] = tonumber(n) end
+    if #chunks >= 3 then return chunks[1]*24 + chunks[2] + chunks[3]/60 end
+    if #chunks == 2 then return chunks[1] + chunks[2]/60 end
+    return chunks[1]
+end
+local function playerController()
+    local ok, obj = pcall(FindFirstOf, 'PlayerController')
+    return (ok and valid(obj)) and obj or nil
+end
+local function playerPawn()
+    local pc = playerController()
+    if not pc then return nil, nil end
+    local ok,p = pcall(function() return pc.Pawn end)
+    return pc, ((ok and valid(p)) and p or nil)
+end
+local function getGameRank()
+    local _, pawn = playerPawn()
+    if not pawn then return nil end
+    local ok, r = pcall(function() return pawn:GetRank() end)
+    return (ok and r) and tonumber(r) or nil
+end
+
+-- GAMMA rank names/thresholds. Only 4 actual engine values exist.
+local XP_THRESHOLDS = {0,2000,3000,5000,8000,12000,17000,24000}
+local NAMES = {
+    ru={'Новичок','Стажёр','Опытный','Профессионал','Ветеран','Эксперт','Мастер','Легенда'},
+    en={'Rookie','Trainee','Experienced','Professional','Veteran','Expert','Master','Legend'},
+    uk={'Новачок','Стажер','Досвідчений','Професіонал','Ветеран','Експерт','Майстер','Легенда'},
+}
+-- Translations for the eight ESR tiers, not the four vanilla engine tiers.
+local UI_TEXT = {
+    ru={'Звание:', 'Опыт:'}, en={'Rank:', 'Experience:'}, uk={'Звання:', 'Досвід:'},
+    ar={'الرتبة:', 'الخبرة:'}, cs={'Hodnost:', 'Zkušenosti:'}, de={'Rang:', 'Erfahrung:'},
+    es={'Rango:', 'Experiencia:'}, fr={'Rang:', 'Expérience:'}, it={'Grado:', 'Esperienza:'},
+    ja={'ランク：', '経験値：'}, ko={'계급:', '경험치:'}, pl={'Ranga:', 'Doświadczenie:'},
+    ['pt-BR']={'Patente:', 'Experiência:'}, sr={'Чин:', 'Искуство:'}, tr={'Rütbe:', 'Deneyim:'},
+    ['zh-Hans']={'等级：', '经验：'}, ['zh-Hant']={'等級：', '經驗：'},
+}
+UI_TEXT['es-419']=UI_TEXT.es
+NAMES.ar={'مبتدئ','متدرب','متمرس','محترف','مخضرم','خبير','أستاذ','أسطورة'}
+NAMES.cs={'Nováček','Učeň','Zkušený','Profesionál','Veterán','Expert','Mistr','Legenda'}
+NAMES.de={'Neuling','Anwärter','Erfahren','Profi','Veteran','Experte','Meister','Legende'}
+NAMES.es={'Novato','Aprendiz','Experimentado','Profesional','Veterano','Experto','Maestro','Leyenda'}
+NAMES['es-419']=NAMES.es
+NAMES.fr={'Novice','Apprenti','Expérimenté','Professionnel','Vétéran','Expert','Maître','Légende'}
+NAMES.it={'Novizio','Apprendista','Esperto','Professionista','Veterano','Specialista','Maestro','Leggenda'}
+NAMES.ja={'新人','見習い','熟練者','プロ','ベテラン','エキスパート','マスター','レジェンド'}
+NAMES.ko={'신참','수습생','숙련자','전문가','베테랑','고수','마스터','전설'}
+NAMES.pl={'Nowicjusz','Stażysta','Doświadczony','Profesjonalista','Weteran','Ekspert','Mistrz','Legenda'}
+NAMES['pt-BR']={'Novato','Aprendiz','Experiente','Profissional','Veterano','Especialista','Mestre','Lenda'}
+NAMES.sr={'Почетник','Приправник','Искусни','Професионалац','Ветеран','Стручњак','Мајстор','Легенда'}
+NAMES.tr={'Acemi','Çırak','Deneyimli','Profesyonel','Veteran','Uzman','Usta','Efsane'}
+NAMES['zh-Hans']={'新手','见习者','老手','专业人士','老兵','专家','大师','传奇'}
+NAMES['zh-Hant']={'新手','見習者','老手','專業人士','老兵','專家','大師','傳奇'}
+local displayLanguage='en'
+local languageDiagnostic=nil
+local GAME_RANK = {0,0,1,1,2,2,3,3}
+local COMMANDS={'Newbie','Experienced','Veteran','Master'}
+
+-- XP is counted from independent in-game statistics without a global multiplier.
+-- We intentionally omit the ZoneRanking-only faction bonus and real-rank bonus:
+-- the latter causes feedback loops; the former requires a ZoneRanking-native DLL.
+-- Fixed final XP per in-game statistic, no multiplier.
+-- Do not add quest-failure penalties, faction bonuses, or rank bonuses.
+-- Kill fallback applies only when both per-type kill counters are zero.
+local XP_REWARDS = {
+    stalker = 8, mutant = 4, headshot = 4, stealth = 6, knife = 6,
+    mainQuest = 100, sideQuest = 40, artifact = 60, anomaly = 8,
+    region = 80, blueprint = 40, unknownKill = 6,
+    equipmentRepair = 6, grenadeThrown = 3,
+    moneyEarnedPer2500 = 1, timeInZonePerHour = 2,
+}
+-- Read-only autonomous reader. Opt-in for this session; bind explicitly to loaded slot.
+local DEATH_PENALTY_XP = 0
+local LEGACY_DEATH_RATE = 25
+local deathEnabled, deathBinding, deathSnapshot = false, nil, nil
+local deathGeneration, deathPending = 0, false
+local deathStart, deathStop, deathStatusPath
+local deathError = 'disabled'
+local deathObservedPawn, deathCandidateLogged = nil, nil
+local deathCandidateKey, deathCandidateAt, deathCandidateStable = nil, nil, false
+local function deathConfigPath()
+    local base=os.getenv('LOCALAPPDATA')
+    if base and base~='' then return base..'\\Stalker2\\Saved\\ExpSystemRanks_DeathPenalty.txt' end
+end
+local function validDeathRate(value)
+    local n=tonumber(value)
+    if n and n>=0 and n<=2147483647 and n==math.floor(n) then return math.floor(n) end
+    return nil
+end
+local function deathReadPreference()
+    local path=deathConfigPath(); if not path then return 0 end
+    local f=io.open(path,'rb'); if not f then return 0 end
+    local value=trim(f:read(64) or ''); f:close()
+    -- v1.0.18/19 stored only the old Boolean flag.
+    if value=='1' then return LEGACY_DEATH_RATE end
+    return validDeathRate(value:match('^xp_per_death=(%d+)$')) or 0
+end
+local function deathWritePreference(rate)
+    local path=deathConfigPath(); if not path then return false end
+    local f=io.open(path,'wb'); if not f then return false end
+    local ok=f:write('xp_per_death='..tostring(rate)..'\n'); local closed=f:close(); return ok~=nil and closed~=nil
+end
+local function deathLog(t) log('[DEATH] '..t) end
+local function deathLocate()
+    local candidates={'.\\Mods\\ExpSystemRanks','.\\ue4ss\\Mods\\ExpSystemRanks','.\\Stalker2\\Binaries\\Win64\\ue4ss\\Mods\\ExpSystemRanks'}
+    if debug and debug.getinfo then
+        local info=debug.getinfo(1,'S')
+        local src=info and info.source or ''
+        if src:sub(1,1)=='@' then
+            local base=src:sub(2):gsub('/','\\'):match('^(.*)\\[Ss]cripts\\[^\\]+$')
+            if base then table.insert(candidates,1,base) end
+        end
+    end
+    for _,base in ipairs(candidates) do
+        local dll=base..'\\DCRNative.dll'
+        local f=io.open(dll,'rb')
+        if f then f:close(); return dll,base..'\\DCR_native_status.txt' end
+    end
+end
+local function deathNativeInit()
+    if deathStart and deathStop then return true end
+    if not package or type(package.loadlib)~='function' then return false,'package.loadlib missing' end
+    local dll,status=deathLocate(); if not dll then return false,'DCRNative.dll missing' end
+    local start,e=package.loadlib(dll,'luaopen_dcr_native'); if not start then return false,tostring(e) end
+    local stop,e2=package.loadlib(dll,'luaopen_dcr_stop'); if not stop then return false,tostring(e2) end
+    deathStart,deathStop,deathStatusPath=start,stop,status
+    return true
+end
+local function deathParse(text)
+    if #text>4096 then return nil,'native status too large' end
+    text=text:gsub('\r',''):gsub('\n+$','')
+    local gen,at,body=text:match('^GEN (%d+) AT (%d+)\n(.*)$')
+    gen,at=tonumber(gen),tonumber(at)
+    if gen~=deathGeneration or not at or os.time()-at>12 or at-os.time()>3 then return nil,'waiting for fresh native status' end
+    text=body
+    if #text>4096 or not text:match('\nOK$') or not text:find('\nDECODER source=ooz_standalone_hidden\n',1,true) then return nil,'reader protocol/error: '..text:sub(1,180) end
+    local active,count=text:match('^HEADER active_candidate=(%d+) slots=(%d+) raw=%d+\n')
+    active,count=tonumber(active),tonumber(count)
+    if not active or active>2 or not count or count<1 or count>3 then return nil,'invalid header' end
+    local slots,ids,seen={}, {},0
+    for line in text:gmatch('[^\n]+') do
+        if line:match('^SLOT ') then
+            local slot,id=line:match('^SLOT Slot_([012]) id=([A-F0-9]+) deaths=')
+            if not slot or #id~=32 or slots[tonumber(slot)] or ids[id] then return nil,'invalid/duplicate slot' end
+            slot=tonumber(slot); ids[id]=true; seen=seen+1
+            local deaths,penalty=line:match(' deaths=(%d+) penalty=(%d+) analytics_offset=%d+$')
+            deaths,penalty=tonumber(deaths),tonumber(penalty)
+            if deaths and (deaths>2147483647 or penalty~=deaths*25) then return nil,'invalid penalty' end
+            if not deaths and not line:find(' deaths=UNKNOWN',1,true) then return nil,'invalid count' end
+            slots[slot]={id=id,deaths=deaths}
+        end
+    end
+    if seen~=count or not slots[active] then return nil,'active slot unavailable' end
+    return {active=active,slots=slots,at=at,count=count}
+end
+local function deathAccept(snapshot,err)
+    local prev=deathSnapshot
+    deathSnapshot=snapshot; deathError=err
+    if not snapshot then
+        deathCandidateKey=nil; deathCandidateAt=nil; deathCandidateStable=false
+        if prev or deathBinding then deathLog('Unavailable: '..tostring(err)) end
+        -- Transient reader failure does not by itself prove a campaign switch.
+        -- deathPenalty still refuses to use a missing/stale snapshot.
+        return
+    end
+    local current=snapshot.slots[snapshot.active]
+    local candidateKey=tostring(snapshot.active)..':'..current.id
+    if deathCandidateKey~=candidateKey or (deathCandidateAt and snapshot.at<deathCandidateAt) then
+        deathCandidateKey=candidateKey; deathCandidateAt=snapshot.at; deathCandidateStable=false
+    elseif snapshot.at>deathCandidateAt then
+        deathCandidateStable=true
+    end
+    local old=prev and prev.slots[prev.active]
+    if not prev or prev.active~=snapshot.active or old.id~=current.id or old.deaths~=current.deaths then
+        deathLog(string.format('selected=%d id=%s deaths=%s',snapshot.active,current.id,tostring(current.deaths)))
+    end
+    if deathBinding and (deathBinding.slot~=snapshot.active or deathBinding.id~=current.id or current.deaths==nil or (old and old.id==current.id and old.deaths and current.deaths<old.deaths)) then
+        deathBinding=nil; deathLog('Binding invalidated; automatic rebinding pending')
+    end
+end
+local function deathPoll()
+    -- ExecuteInGameThread serializes the small status read with settings and PDA calculations.
+    if not deathEnabled or deathPending then return false end
+    deathPending=true
+    local queued,e=pcall(ExecuteInGameThread,function()
+        local ok,err=pcall(function()
+            if not deathEnabled or not deathStatusPath then return end
+            local _,pawn=playerPawn(); local pawnName=objname(pawn)
+            if deathBinding and (pawnName=='' or pawnName~=deathBinding.pawn) then
+                deathBinding=nil; deathCandidateLogged=nil
+                deathCandidateKey=nil; deathCandidateAt=nil; deathCandidateStable=false
+                deathLog('Gameplay context changed; waiting for fresh selected candidate')
+            end
+            local f=io.open(deathStatusPath,'rb')
+            if not f then deathAccept(nil,'waiting for native status'); return end
+            local text=f:read(4097) or ''; f:close()
+            local snap,why=deathParse(text); deathAccept(snap,why)
+        end)
+        deathPending=false
+        if not ok then deathAccept(nil,tostring(err)) end
+    end)
+    if not queued then deathPending=false; deathLog('poll scheduling error: '..tostring(e)) end
+    return false
+end
+local function deathObserveGameplay()
+    if not deathEnabled then return end
+    local _,pawn=playerPawn()
+    local pawnName=objname(pawn)
+    if pawnName=='' or getGameRank()==nil then return end
+    if deathObservedPawn and deathObservedPawn~=pawnName then
+        deathBinding=nil; deathCandidateLogged=nil
+        deathCandidateKey=nil; deathCandidateAt=nil; deathCandidateStable=false
+        deathLog('Pawn changed; waiting for fresh selected candidate')
+    end
+    deathObservedPawn=pawnName
+    local snap=deathSnapshot
+    if not snap or os.time()-snap.at>12 then return end
+    local slot=snap.slots[snap.active]
+    if not slot or slot.deaths==nil then return end
+    local key=tostring(snap.active)..':'..slot.id..':'..pawnName
+    if deathCandidateLogged~=key then
+        deathCandidateLogged=key
+        deathLog('PDA candidate slot='..snap.active..' id='..slot.id..' count='..snap.count..' pawn='..pawnName)
+    end
+    if not deathBinding and (snap.count==1 or (deathCandidateStable and deathCandidateKey==tostring(snap.active)..':'..slot.id)) then
+        deathBinding={slot=snap.active,id=slot.id,pawn=pawnName}
+        deathLog('Automatic selected-candidate binding (TEST): slot='..snap.active..' id='..slot.id..' deaths='..slot.deaths)
+    end
+end
+local function deathPenalty()
+    if not deathEnabled then return 0 end
+    local snap=deathSnapshot
+    if not deathBinding or not snap or os.time()-snap.at>12 then return nil end
+    local slot=snap.slots[snap.active]
+    if not slot or deathBinding.slot~=snap.active or deathBinding.id~=slot.id or slot.deaths==nil then return nil end
+    return slot.deaths*DEATH_PENALTY_XP
+end
+local STATS = nil
+local STATE = nil
+local lastConfirmedDisplay = nil
+local LAST_COMMAND_TIME = 0
+local lastLogged = ''
+local WIDGETS = { parent = nil, title = nil, xp = nil }
+local localStateFile = nil
+local currentWorld = nil
+local lastRightColumnLog = ''
+
+local LABELS = {
+    { key = "totalKills", sid = "sid_misc_statisticspack_pda_statistics_totalKills_BTI", texte = { "إجمالي عمليات القتل", "Zářezy celkem", "Gesamte Kills", "Total kills", "Total de muertes", "Asesinatos totales", "Éliminations au total", "Uccisioni totali", "合計キル：", "전체 처치", "Łączna liczba zabójstw", "Total de abatimentos", "Всего убийств", "Укупно убистава", "Toplam öldürme", "Убивств загалом", "总击杀：", "總擊殺：" } },
+    { key = "totalKills_stalkers", sid = "sid_misc_statisticspack_pda_statistics_totalKills_stalkers_sBTI", texte = { "أفراد الستالكر", "Stalkeři", "Stalker", "Stalkers", "ストーカー", "스토커", "Stalkerzy", "Сталкеры", "Сталкери", "潜行者", "潛行者" } },
+    { key = "totalKills_mutants", sid = "sid_misc_statisticspack_pda_statistics_totalKills_mutants_sBTI", texte = { "مسوخ", "Mutanti", "Mutanten", "Mutants", "Mutantes", "ミュータント", "돌연변이", "Mutanty", "Мутанты", "Мутанти", "Mutant", "变异体", "變異體" } },
+    { key = "headshots", sid = "sid_misc_statisticspack_pda_statistics_headshots_BTI", texte = { "إصابات الرأس", "Zásahy do hlavy", "Kopfschüsse", "Headshots", "Tiros a la cabeza", "Disparos a la cabeza", "Tirs en pleine tête", "Colpi alla testa", "ヘッドショット：", "헤드샷", "Strzały w głowę", "Tiros na cabeça", "Выстрелов в голову", "Погодака у главу", "Kafadan vuruş", "Пострілів у голову", "爆头：", "爆頭：" } },
+    { key = "stealthKills", sid = "sid_misc_statisticspack_pda_statistics_stealthKills_BTI", texte = { "القتل المتخفي", "Tiché zářezy", "Heimliches Töten", "Stealth kills", "Muertes con sigilo", "Asesinatos con sigilo", "Éliminations furtives", "Uccisioni furtive", "ステルスキル：", "은신 처치", "Zabójstwa po cichu", "Assassinatos furtivos", "Скрытных убийств", "Убистава кришом", "Sessiz öldürme", "Прихованих убивств", "潜行击杀：", "潛行擊殺：" } },
+    { key = "knifeKills", sid = "sid_misc_statisticspack_pda_statistics_knifeKills_BTI", texte = { "القتل بالسكين", "Zářezy nožem", "Messer-Kills", "Knife kills", "Muertes a cuchillo", "Asesinatos con cuchillo", "Éliminations au couteau", "Uccisioni con il coltello", "ナイフによるキル：", "대검 처치", "Zabójstwa nożem", "Abatimentos com faca", "Убийств ножом", "Убистава ножем", "Bıçakla öldürme", "Убито ножем", "匕首击杀：", "用刀擊殺：" } },
+    { key = "mainQuestsCompleted", sid = "sid_misc_statisticspack_pda_statistics_mainQuestsCompleted_BTI", texte = { "المهام الرئيسيّة المُكتملة", "Dokončené hlavní mise", "Abgeschlossene Hauptmissionen", "Main missions complete", "Misiones principales completadas", "Missions principales accomplies", "Missioni principali completate", "完遂したメインミッション：", "주요 임무 완료", "Wypełnione główne misje", "Missões principais finalizadas", "Завершено основных заданий", "Извршено главних задатака", "Tamamlanan ana görev", "Виконано основних завдань", "主线任务完成：", "完成的主線任務：" } },
+    { key = "sideQuestsCompleted", sid = "sid_misc_statisticspack_pda_statistics_sideQuestsCompleted_BTI", texte = { "المهام الجانبية المُكتملة", "Dokončené vedlejší mise", "Abgeschlossene Nebenmissionen", "Side missions complete", "Misiones secundarias completadas", "Missions annexes accomplies", "Missioni secondarie completate", "完遂したサブミッション：", "보조 임무 완료", "Ukończone misje poboczne", "Missões secundárias finalizadas", "Завершено побочных заданий", "Извршено споредних задатака", "Tamamlanan yan görev", "Виконано другорядних завдань", "支线任务完成：", "完成的支線任務：" } },
+    { key = "questsFailed", sid = "sid_misc_statisticspack_pda_statistics_questsFailed_BTI", texte = { "المهام الفاشلة", "Neúspěšné mise", "Gescheiterte Missionen", "Missions failed", "Misiones fallidas", "Missions échouées", "Missioni fallite", "任務失敗：", "임무 실패", "Nieudane misje", "Missões fracassadas", "Заданий провалено", "Неуспелих задатака", "Başarısız olunan görev", "Завдань провалено", "任务失败：", "失敗的任務：" } },
+    { key = "artifactsFound", sid = "sid_misc_statisticspack_pda_statistics_artifactsFound_BTI", texte = { "القطع الأثرية المُكتشفة", "Nalezené artefakty", "Gefundene Artefakte", "Artifacts found", "Artefactos encontrados", "Artefacts trouvés", "Reperti trovati", "発見したアーティファクト：", "아티팩트 발견", "Znalezione artefakty", "Artefatos encontrados", "Найдено артефактов", "Пронађено артефаката", "Bulunan artefakt", "Знайдено артефактів", "已发现的超自然体：", "已找到的神器：" } },
+    { key = "anomaliesDiscovered", sid = "sid_misc_statisticspack_pda_statistics_anomaliesDiscovered_BTI", texte = { "حالات الشذوذ المُكتشفة", "Nalezené anomálie", "Gefundene Anomalien", "Anomalies found", "Anomalías encontradas", "Anomalies trouvées", "Anomalie trovate", "発見したアノマリー：", "이상 현상 발견", "Znalezione anomalie", "Anomalias encontradas", "Найдено аномалий", "Пронађено аномалија", "Bulunan anomali", "Знайдено аномалій", "已发现的特异点：", "已找到的特異點：" } },
+    { key = "regionsDiscovered", sid = "sid_misc_statisticspack_pda_statistics_regionsDiscovered_BTI", texte = { "الأقاليم المُكتشفة", "Objevené oblasti", "Entdeckte Regionen", "Regions discovered", "Regiones descubiertas", "Régions découvertes", "Regioni scoperte", "発見した地域：", "지역 발견", "Odkryte regiony", "Regiões descobertas", "Открыто регионов", "Откривено региона", "Keşfedilen bölge", "Відкрито регіонів", "已发现区域：", "已發現的區域：" } },
+    { key = "blueprintsFound", sid = "sid_misc_statisticspack_pda_statistics_blueprintsFound_BTI", texte = { "المخططات المُكتشفة", "Nalezené nákresy", "Gefundene Blaupausen", "Blueprints found", "Planos encontrados", "Plans trouvés", "Progetti trovati", "発見した設計図：", "설계도 발견", "Znalezione schematy", "Projetos encontrados", "Чертежей найдено", "Пронађено нацрта", "Bulunan şema", "Знайдено креслень", "已发现的蓝图：", "已找到的藍圖：" } },
+    -- Additional PDA counters. Do not depend on localized string IDs being present.
+    { key = "equipmentRepairs", sid = "sid_esr_equipmentRepairs", texte = { "Починок снаряжения", "Починок спорядження", "Equipment repairs", "Equipment repaired", "Gear repairs", "Repairs performed" } },
+    { key = "grenadesThrown", sid = "sid_esr_grenadesThrown", texte = { "Гранат брошено", "Кинуто гранат", "Grenades thrown", "Grenades used", "Thrown grenades" } },
+    { key = "timeInZone", sid = "sid_misc_statisticspack_pda_statistics_timeInZone_BTI", texte = { "الوقت في المنطقة", "Čas strávený v Zóně", "Zeit in der Zone", "Time in the Zone", "Tiempo en la Zona", "Temps passé dans la Zone", "Tempo trascorso nella Zona", "ゾーン滞在時間：", "존의 시간", "Czas spędzony w Zonie", "Tempo na Zona", "Время в Зоне", "Времена у Зони", "Bölge'de geçirilen zaman", "Часу в Зоні", "在变异区度过的时间：", "身處特異區的時間：" } },
+    { key = "moneyEarned", sid = "sid_misc_statisticspack_pda_statistics_moneyEarned_BTI", texte = { "القسائم المستلمة", "Obdržené kupony", "Erhaltene Marken", "Coupons received", "Cupones recibidos", "Coupons reçus", "Buoni ricevuti", "受け取ったクーポン：", "쿠폰 획득", "Otrzymane kupony", "Cupons recebidos", "Купонов получено", "Добијено купона", "Alınan kupon", "Купонів отримано", "收到配给券：", "已取得代金券：" } },
+}
+local SPIELTEXT = {
+    ["ar"] = { totalKills = "إجمالي عمليات القتل", totalKills_stalkers = "أفراد الستالكر", totalKills_mutants = "مسوخ", headshots = "إصابات الرأس", stealthKills = "القتل المتخفي", knifeKills = "القتل بالسكين", mainQuestsCompleted = "المهام الرئيسيّة المُكتملة", sideQuestsCompleted = "المهام الجانبية المُكتملة", questsFailed = "المهام الفاشلة", artifactsFound = "القطع الأثرية المُكتشفة", anomaliesDiscovered = "حالات الشذوذ المُكتشفة", regionsDiscovered = "الأقاليم المُكتشفة", blueprintsFound = "المخططات المُكتشفة", timeInZone = "الوقت في المنطقة", moneyEarned = "القسائم المستلمة", statistik = "الإحصائيات" },
+    ["cs"] = { totalKills = "Zářezy celkem", totalKills_stalkers = "Stalkeři", totalKills_mutants = "Mutanti", headshots = "Zásahy do hlavy", stealthKills = "Tiché zářezy", knifeKills = "Zářezy nožem", mainQuestsCompleted = "Dokončené hlavní mise", sideQuestsCompleted = "Dokončené vedlejší mise", questsFailed = "Neúspěšné mise", artifactsFound = "Nalezené artefakty", anomaliesDiscovered = "Nalezené anomálie", regionsDiscovered = "Objevené oblasti", blueprintsFound = "Nalezené nákresy", timeInZone = "Čas strávený v Zóně", moneyEarned = "Obdržené kupony", statistik = "Statistiky" },
+    ["de"] = { totalKills = "Gesamte Kills", totalKills_stalkers = "Stalker", totalKills_mutants = "Mutanten", headshots = "Kopfschüsse", stealthKills = "Heimliches Töten", knifeKills = "Messer-Kills", mainQuestsCompleted = "Abgeschlossene Hauptmissionen", sideQuestsCompleted = "Abgeschlossene Nebenmissionen", questsFailed = "Gescheiterte Missionen", artifactsFound = "Gefundene Artefakte", anomaliesDiscovered = "Gefundene Anomalien", regionsDiscovered = "Entdeckte Regionen", blueprintsFound = "Gefundene Blaupausen", timeInZone = "Zeit in der Zone", moneyEarned = "Erhaltene Marken", statistik = "Statistik" },
+    ["en"] = { totalKills = "Total kills", totalKills_stalkers = "Stalkers", totalKills_mutants = "Mutants", headshots = "Headshots", stealthKills = "Stealth kills", knifeKills = "Knife kills", mainQuestsCompleted = "Main missions complete", sideQuestsCompleted = "Side missions complete", questsFailed = "Missions failed", artifactsFound = "Artifacts found", anomaliesDiscovered = "Anomalies found", regionsDiscovered = "Regions discovered", blueprintsFound = "Blueprints found", timeInZone = "Time in the Zone", moneyEarned = "Coupons received", statistik = "Statistics" },
+    ["es"] = { totalKills = "Total de muertes", totalKills_stalkers = "Stalkers", totalKills_mutants = "Mutantes", headshots = "Tiros a la cabeza", stealthKills = "Muertes con sigilo", knifeKills = "Muertes a cuchillo", mainQuestsCompleted = "Misiones principales completadas", sideQuestsCompleted = "Misiones secundarias completadas", questsFailed = "Misiones fallidas", artifactsFound = "Artefactos encontrados", anomaliesDiscovered = "Anomalías encontradas", regionsDiscovered = "Regiones descubiertas", blueprintsFound = "Planos encontrados", timeInZone = "Tiempo en la Zona", moneyEarned = "Cupones recibidos", statistik = "Estadísticas" },
+    ["es-419"] = { totalKills = "Asesinatos totales", totalKills_stalkers = "Stalkers", totalKills_mutants = "Mutantes", headshots = "Disparos a la cabeza", stealthKills = "Asesinatos con sigilo", knifeKills = "Asesinatos con cuchillo", mainQuestsCompleted = "Misiones principales completadas", sideQuestsCompleted = "Misiones secundarias completadas", questsFailed = "Misiones fallidas", artifactsFound = "Artefactos encontrados", anomaliesDiscovered = "Anomalías encontradas", regionsDiscovered = "Regiones descubiertas", blueprintsFound = "Planos encontrados", timeInZone = "Tiempo en la Zona", moneyEarned = "Cupones recibidos", statistik = "Estadísticas" },
+    ["fr"] = { totalKills = "Éliminations au total", totalKills_stalkers = "Stalkers", totalKills_mutants = "Mutants", headshots = "Tirs en pleine tête", stealthKills = "Éliminations furtives", knifeKills = "Éliminations au couteau", mainQuestsCompleted = "Missions principales accomplies", sideQuestsCompleted = "Missions annexes accomplies", questsFailed = "Missions échouées", artifactsFound = "Artefacts trouvés", anomaliesDiscovered = "Anomalies trouvées", regionsDiscovered = "Régions découvertes", blueprintsFound = "Plans trouvés", timeInZone = "Temps passé dans la Zone", moneyEarned = "Coupons reçus", statistik = "Statistiques" },
+    ["it"] = { totalKills = "Uccisioni totali", totalKills_stalkers = "Stalker", totalKills_mutants = "Mutanti", headshots = "Colpi alla testa", stealthKills = "Uccisioni furtive", knifeKills = "Uccisioni con il coltello", mainQuestsCompleted = "Missioni principali completate", sideQuestsCompleted = "Missioni secondarie completate", questsFailed = "Missioni fallite", artifactsFound = "Reperti trovati", anomaliesDiscovered = "Anomalie trovate", regionsDiscovered = "Regioni scoperte", blueprintsFound = "Progetti trovati", timeInZone = "Tempo trascorso nella Zona", moneyEarned = "Buoni ricevuti", statistik = "Statistiche" },
+    ["ja"] = { totalKills = "合計キル", totalKills_stalkers = "ストーカー", totalKills_mutants = "ミュータント", headshots = "ヘッドショット", stealthKills = "ステルスキル", knifeKills = "ナイフによるキル", mainQuestsCompleted = "完遂したメインミッション", sideQuestsCompleted = "完遂したサブミッション", questsFailed = "任務失敗", artifactsFound = "発見したアーティファクト", anomaliesDiscovered = "発見したアノマリー", regionsDiscovered = "発見した地域", blueprintsFound = "発見した設計図", timeInZone = "ゾーン滞在時間", moneyEarned = "受け取ったクーポン", statistik = "統計" },
+    ["ko"] = { totalKills = "전체 처치", totalKills_stalkers = "스토커", totalKills_mutants = "돌연변이", headshots = "헤드샷", stealthKills = "은신 처치", knifeKills = "대검 처치", mainQuestsCompleted = "주요 임무 완료", sideQuestsCompleted = "보조 임무 완료", questsFailed = "임무 실패", artifactsFound = "아티팩트 발견", anomaliesDiscovered = "이상 현상 발견", regionsDiscovered = "지역 발견", blueprintsFound = "설계도 발견", timeInZone = "존의 시간", moneyEarned = "쿠폰 획득", statistik = "통계" },
+    ["pl"] = { totalKills = "Łączna liczba zabójstw", totalKills_stalkers = "Stalkerzy", totalKills_mutants = "Mutanty", headshots = "Strzały w głowę", stealthKills = "Zabójstwa po cichu", knifeKills = "Zabójstwa nożem", mainQuestsCompleted = "Wypełnione główne misje", sideQuestsCompleted = "Ukończone misje poboczne", questsFailed = "Nieudane misje", artifactsFound = "Znalezione artefakty", anomaliesDiscovered = "Znalezione anomalie", regionsDiscovered = "Odkryte regiony", blueprintsFound = "Znalezione schematy", timeInZone = "Czas spędzony w Zonie", moneyEarned = "Otrzymane kupony", statistik = "Statystyki" },
+    ["pt-BR"] = { totalKills = "Total de abatimentos", totalKills_stalkers = "Stalkers", totalKills_mutants = "Mutantes", headshots = "Tiros na cabeça", stealthKills = "Assassinatos furtivos", knifeKills = "Abatimentos com faca", mainQuestsCompleted = "Missões principais finalizadas", sideQuestsCompleted = "Missões secundárias finalizadas", questsFailed = "Missões fracassadas", artifactsFound = "Artefatos encontrados", anomaliesDiscovered = "Anomalias encontradas", regionsDiscovered = "Regiões descobertas", blueprintsFound = "Projetos encontrados", timeInZone = "Tempo na Zona", moneyEarned = "Cupons recebidos", statistik = "Estatísticas" },
+    ["ru"] = { totalKills = "Всего убийств", totalKills_stalkers = "Сталкеры", totalKills_mutants = "Мутанты", headshots = "Выстрелов в голову", stealthKills = "Скрытных убийств", knifeKills = "Убийств ножом", mainQuestsCompleted = "Завершено основных заданий", sideQuestsCompleted = "Завершено побочных заданий", questsFailed = "Заданий провалено", artifactsFound = "Найдено артефактов", anomaliesDiscovered = "Найдено аномалий", regionsDiscovered = "Открыто регионов", blueprintsFound = "Чертежей найдено", timeInZone = "Время в Зоне", moneyEarned = "Купонов получено", statistik = "Статистика" },
+    ["sr"] = { totalKills = "Укупно убистава", totalKills_stalkers = "Сталкери", totalKills_mutants = "Мутанти", headshots = "Погодака у главу", stealthKills = "Убистава кришом", knifeKills = "Убистава ножем", mainQuestsCompleted = "Извршено главних задатака", sideQuestsCompleted = "Извршено споредних задатака", questsFailed = "Неуспелих задатака", artifactsFound = "Пронађено артефаката", anomaliesDiscovered = "Пронађено аномалија", regionsDiscovered = "Откривено региона", blueprintsFound = "Пронађено нацрта", timeInZone = "Времена у Зони", moneyEarned = "Добијено купона", statistik = "Статистика" },
+    ["tr"] = { totalKills = "Toplam öldürme", totalKills_stalkers = "Stalker", totalKills_mutants = "Mutant", headshots = "Kafadan vuruş", stealthKills = "Sessiz öldürme", knifeKills = "Bıçakla öldürme", mainQuestsCompleted = "Tamamlanan ana görev", sideQuestsCompleted = "Tamamlanan yan görev", questsFailed = "Başarısız olunan görev", artifactsFound = "Bulunan artefakt", anomaliesDiscovered = "Bulunan anomali", regionsDiscovered = "Keşfedilen bölge", blueprintsFound = "Bulunan şema", timeInZone = "Bölge'de geçirilen zaman", moneyEarned = "Alınan kupon", statistik = "İstatistikler" },
+    ["uk"] = { totalKills = "Убивств загалом", totalKills_stalkers = "Сталкери", totalKills_mutants = "Мутанти", headshots = "Пострілів у голову", stealthKills = "Прихованих убивств", knifeKills = "Убито ножем", mainQuestsCompleted = "Виконано основних завдань", sideQuestsCompleted = "Виконано другорядних завдань", questsFailed = "Завдань провалено", artifactsFound = "Знайдено артефактів", anomaliesDiscovered = "Знайдено аномалій", regionsDiscovered = "Відкрито регіонів", blueprintsFound = "Знайдено креслень", timeInZone = "Часу в Зоні", moneyEarned = "Купонів отримано", statistik = "Статистика" },
+    ["zh-Hans"] = { totalKills = "总击杀", totalKills_stalkers = "潜行者", totalKills_mutants = "变异体", headshots = "爆头", stealthKills = "潜行击杀", knifeKills = "匕首击杀", mainQuestsCompleted = "主线任务完成", sideQuestsCompleted = "支线任务完成", questsFailed = "任务失败", artifactsFound = "已发现的超自然体", anomaliesDiscovered = "已发现的特异点", regionsDiscovered = "已发现区域", blueprintsFound = "已发现的蓝图", timeInZone = "在变异区度过的时间", moneyEarned = "收到配给券", statistik = "统计数据" },
+    ["zh-Hant"] = { totalKills = "總擊殺", totalKills_stalkers = "潛行者", totalKills_mutants = "變異體", headshots = "爆頭", stealthKills = "潛行擊殺", knifeKills = "用刀擊殺", mainQuestsCompleted = "完成的主線任務", sideQuestsCompleted = "完成的支線任務", questsFailed = "失敗的任務", artifactsFound = "已找到的神器", anomaliesDiscovered = "已找到的特異點", regionsDiscovered = "已發現的區域", blueprintsFound = "已找到的藍圖", timeInZone = "身處特異區的時間", moneyEarned = "已取得代金券", statistik = "統計數據" },
+}
+
+-- Language evidence comes from the same native FText labels used by the XP reader.
+-- No OS locale, new UObject reflection, or settings mutation is needed.
+local function detectDisplayLanguage(slots, source)
+    local root=objname(source):match('(/Engine/Transient.-%.StatisticPage)')
+    local evidence={}
+    for _,slot in ipairs(slots or {}) do
+        local name=objname(slot)
+        if name:find('.StatisticPage.',1,true) and (not root or name:find(root,1,true)) then
+            local label=normalize(textOf(slot.Text))
+            if label~='' then evidence[label:lower()]=true end
+        end
+    end
+    local scores={}
+    local best,bestScore,tie=nil,0,false
+    for locale,dict in pairs(SPIELTEXT) do
+        local score,seen=0,{}
+        for key,label in pairs(dict) do
+            if key~='statistik' then
+                local normalized=normalize(label):lower()
+                if evidence[normalized] and not seen[normalized] then
+                    score=score+1; seen[normalized]=true
+                end
+            end
+        end
+        scores[locale]=score
+        if score>bestScore then best,bestScore,tie=locale,score,false
+        elseif score==bestScore and score>0 then
+            -- Both Spanish variants deliberately have the same ESR translations.
+            if best and UI_TEXT[locale]==UI_TEXT[best] then
+                if locale=='es' then best=locale end
+            else tie=true end
+        end
+    end
+    local chosen=(bestScore>=2 and not tie and best) or 'en'
+    local diagnostic=chosen..' matches='..bestScore..' tie='..tostring(tie)
+    if languageDiagnostic~=diagnostic then
+        languageDiagnostic=diagnostic
+        log('[LANG] '..diagnostic..' source=native_PDA_labels')
+    end
+    displayLanguage=chosen
+    return chosen
+end
+
+local keyMap = nil
+local function metricKey(s)
+    if not s or s == '' then return nil end
+    if not keyMap then
+        keyMap = {}
+        for _,entry in ipairs(LABELS) do
+            keyMap[entry.sid] = entry.key
+            for _,text in ipairs(entry.texte) do
+                local normalized = normalize(text)
+                if keyMap[normalized] == nil then keyMap[normalized] = entry.key end
+            end
+        end
+    end
+    return keyMap[s] or keyMap[normalize(s)]
+end
+local function readStatistics()
+    local ok, slots = pcall(FindAllOf, 'PDAStatisticsSlot')
+    if not ok or not slots then return false, nil end
+    local values, samples, count = {}, {}, 0
+    for _,s in ipairs(slots) do
+        if valid(s) then
+            local label = textOf(s.Text) or fieldText(s, 'Text')
+            local raw = textOf(s.AdditionalText) or fieldText(s,'AdditionalText')
+            local key = metricKey(label) or metricKey(fieldText(s,'Text'))
+            if key and raw and raw ~= '' then
+                local n = (key == 'timeInZone') and asHours(raw) or asNumber(raw)
+                if n ~= nil then
+                    if values[key] == nil then count=count+1 end
+                    values[key] = math.max(values[key] or 0, n)
+                    samples[#samples+1] = s
+                end
+            end
+        end
+    end
+    -- Fail closed if full statistics page has not been constructed.
+    if count < 5 then return false, samples end
+    -- FAIL CLOSED: incomplete/zeroed PDA widgets must never reset a progressed save.
+    local progress = (values.totalKills or 0) + (values.totalKills_stalkers or 0)
+        + (values.totalKills_mutants or 0) + (values.mainQuestsCompleted or 0)
+        + (values.sideQuestsCompleted or 0) + (values.artifactsFound or 0)
+    if progress <= 0 then
+        return false, samples
+    end
+    STATS=values
+    return true, samples
+end
+local function xpFromStats(s)
+    if not s then return nil end
+    local function w(k) return tonumber(s[k]) or 0 end
+    local xp = w('totalKills_stalkers') * XP_REWARDS.stalker
+        + w('totalKills_mutants') * XP_REWARDS.mutant
+        + w('headshots') * XP_REWARDS.headshot
+        + w('stealthKills') * XP_REWARDS.stealth
+        + w('knifeKills') * XP_REWARDS.knife
+        + w('mainQuestsCompleted') * XP_REWARDS.mainQuest
+        + w('sideQuestsCompleted') * XP_REWARDS.sideQuest
+        + w('artifactsFound') * XP_REWARDS.artifact
+        + w('anomaliesDiscovered') * XP_REWARDS.anomaly
+        + w('regionsDiscovered') * XP_REWARDS.region
+        + w('blueprintsFound') * XP_REWARDS.blueprint
+        + w('equipmentRepairs') * XP_REWARDS.equipmentRepair
+        + w('grenadesThrown') * XP_REWARDS.grenadeThrown
+        -- Both rewards use completed units only: no fractional XP for minutes/coins.
+        + math.floor(w('moneyEarned') / 2500) * XP_REWARDS.moneyEarnedPer2500
+        + math.floor(w('timeInZone')) * XP_REWARDS.timeInZonePerHour
+    if w('totalKills_stalkers') == 0 and w('totalKills_mutants') == 0 then
+        xp = xp + w('totalKills') * XP_REWARDS.unknownKill
+    end
+    local penalty=deathPenalty()
+    if penalty==nil then return nil,math.floor(xp),nil end
+    return math.max(0, math.floor(xp-penalty)), math.floor(xp), penalty
+end
+local function tierFor(xp)
+    local tier=1
+    for i=2,#XP_THRESHOLDS do
+        if xp >= XP_THRESHOLDS[i] then tier=i else break end
+    end
+    return tier
+end
+local function titleFor(tier)
+    return (NAMES[displayLanguage] or NAMES.en)[tier] or '?'
+end
+local function stateFile()
+    if localStateFile then return localStateFile end
+    local path = os.getenv('LOCALAPPDATA')
+    if path and path ~= '' then
+        localStateFile=path .. '\\Stalker2\\Saved\\ExpSystemRanks_State.txt'
+    end
+    return localStateFile
+end
+local function saveExternalState(state)
+    local path=stateFile()
+    if not path then return end
+    local ok,err=pcall(function()
+        local f=io.open(path,'w')
+        if not f then return end
+        f:write('format_version=1\n')
+        f:write('status=ready\n')
+        f:write('language='..displayLanguage..'\n')
+        f:write('death_penalty_per_death='..tostring(DEATH_PENALTY_XP)..'\n')
+        f:write('experience=' .. tostring(state.xp) .. '\n')
+        f:write('death_penalty_enabled=' .. tostring(deathEnabled) .. '\n')
+        f:write('death_penalty_total=' .. tostring(state.death_penalty) .. '\n')
+        f:write('experience_before_death_penalty=' .. tostring(state.base_xp) .. '\n')
+        f:write('death_campaign_id=' .. tostring(deathBinding and deathBinding.id or 'NONE') .. '\n')
+        f:write('next_rank_experience=' .. tostring(state.next_xp or 'MAX') .. '\n')
+        f:write('experience_to_next_rank=' .. tostring(state.remaining_xp) .. '\n')
+        f:write('experience_display=' .. tostring(state.xp_display) .. '\n')
+        f:write('gamma_tier=' .. tostring(state.tier) .. '\n')
+        f:write('gamma_title_ru=' .. tostring(NAMES.ru[state.tier]) .. '\n')
+        f:write('gamma_title_en=' .. tostring(NAMES.en[state.tier]) .. '\n')
+        f:write('gamma_title_localized=' .. tostring(state.title) .. '\n')
+        f:write('game_rank=' .. tostring(state.actual or -1) .. '\n')
+        f:write('game_rank_target=' .. tostring(state.target) .. '\n')
+        f:close()
+    end)
+    if not ok then log('state export error: '..tostring(err)) end
+end
+local function recalc()
+    local xp,base,penalty=xpFromStats(STATS)
+    if xp==nil then
+        if base==nil then return nil end
+        -- Unverified campaign: keep both cards visible, but do not publish a fake
+        -- score, reuse a score from another campaign, or issue a rank command.
+        STATE=nil
+        local signature='pending|'..displayLanguage..'|'..tostring(base)..'|'..tostring(DEATH_PENALTY_XP)
+        if lastLogged~=signature then
+            lastLogged=signature
+            deathLog('Waiting for confirmed campaign; PDA cards remain visible; rank update suspended')
+            local path=stateFile()
+            if path then
+                local f=io.open(path,'w')
+                if f then
+                    f:write('format_version=1\nstatus=pending\nlanguage='..displayLanguage..'\n')
+                    f:write('death_penalty_enabled=true\ndeath_penalty_per_death='..tostring(DEATH_PENALTY_XP)..'\n')
+                    f:close()
+                end
+            end
+        end
+        -- Never blank the values while the native reader or binding is pending.
+        -- A provisional display must not be exported or change the real rank.
+        local _,pawn=playerPawn()
+        local pawnName=objname(pawn)
+        local cached=lastConfirmedDisplay
+        local shown=base
+        local snap=deathSnapshot
+        if cached and pawnName~='' and cached.pawn==pawnName
+           and deathBinding and cached.id==deathBinding.id
+           and cached.rate==DEATH_PENALTY_XP
+           and (not snap or (snap.active==deathBinding.slot and snap.slots[snap.active] and snap.slots[snap.active].id==cached.id)) then
+            shown=math.max(0,base-cached.penalty)
+        end
+        local tier=tierFor(shown)
+        local threshold=XP_THRESHOLDS[tier+1]
+        return {pending=true,title=titleFor(tier)..' *',xp_display=tostring(shown)..' / '..(threshold and tostring(threshold) or 'MAX')..' *'}
+    end
+    local t=tierFor(xp)
+    local nextThreshold=XP_THRESHOLDS[t+1]
+    local nextState={ base_xp=base, death_penalty=penalty, xp=xp, tier=t, title=titleFor(t), target=GAME_RANK[t], actual=getGameRank(),
+        next_xp=nextThreshold, remaining_xp=nextThreshold and math.max(0,nextThreshold-xp) or 0,
+        xp_display=tostring(xp)..' / '..(nextThreshold and tostring(nextThreshold) or 'MAX') }
+    local signature=string.format('%d|%d|%s|%d|%d|%s|%s|%s|%d',xp,t,tostring(nextState.actual),base,penalty,tostring(deathEnabled),deathBinding and deathBinding.id or '',displayLanguage,DEATH_PENALTY_XP)
+    STATE=nextState
+    if deathEnabled and deathBinding then
+        local _,pawn=playerPawn()
+        lastConfirmedDisplay={pawn=objname(pawn),id=deathBinding.id,rate=DEATH_PENALTY_XP,penalty=penalty}
+    else
+        lastConfirmedDisplay=nil
+    end
+    if lastLogged ~= signature then
+        lastLogged=signature
+        log(string.format('XP=%d title=%s game=%s target=%s',xp,nextState.title,tostring(nextState.actual),tostring(nextState.target)))
+        deathLog(string.format('baseXP=%d penalty=%d finalXP=%d enabled=%s',base,penalty,xp,tostring(deathEnabled)))
+        saveExternalState(nextState)
+    end
+    return nextState
+end
+local function updateEngineRank(state)
+    if not state or state.pending or state.actual == nil or state.actual == state.target then return end
+    local pc,pawn=playerPawn()
+    if not pc or not pawn then return end
+    local now=os.time()
+    if (now-LAST_COMMAND_TIME)<20 then return end
+    local command=COMMANDS[state.target+1]
+    if not command then return end
+    local ok,lib=pcall(StaticFindObject,'/Script/Engine.Default__KismetSystemLibrary')
+    if not ok or not valid(lib) then log('KismetSystemLibrary missing'); return end
+    LAST_COMMAND_TIME=now
+    log('COMMAND XSwitchPlayerRank '..command)
+    local sent,err=pcall(function()
+        lib:ExecuteConsoleCommand(pc,'XSwitchPlayerRank '..command,nil)
+    end)
+    if not sent then log('command error '..tostring(err)); return end
+    local after=getGameRank()
+    log('VERIFY actual='..tostring(after)..' target='..tostring(state.target))
+    if after == state.target then recalc() end
+end
+
+-- Compact utilities retained from the safe tested builds.
+local function short(s, maxLen)
+    s=tostring(s or ''):gsub('%c',' ')
+    maxLen=maxLen or 150
+    if #s>maxLen then return s:sub(1,maxLen)..'...' end
+    return s
+end
+local function describe(o)
+    if not valid(o) then return '<invalid>' end
+    local ok,fullname=pcall(function() return o:GetFullName() end)
+    return ok and short(fullname,180) or '<fullname-unavailable>'
+end
+local function safeRead(o, getter)
+    if not valid(o) then return nil, 'invalid' end
+    local ok,v=pcall(getter,o)
+    if not ok then return nil,short(v,75) end
+    return valid(v) and v or nil,valid(v) and 'ok' or 'nil-or-invalid'
+end
+
+-- 0.1.5: Use the already-working game-authored W_StatsBarSlot_C for both
+-- cards. Mount them inside ONE HorizontalBox, attached to the same VerticalBox
+-- that previously hosted the two stacked cards. No vanilla widget is removed.
+-- The HorizontalBox is constructed with the original WidgetTree as Outer;
+-- constructing a UMG panel with another panel as Outer caused crashes in 0.1.0.
+local rows = { page = '', rank = nil, xp = nil, panel = nil, container = nil, tried = {} }
+local function ftext(s)
+    local ok,lib=pcall(StaticFindObject,'/Script/Engine.Default__KismetTextLibrary')
+    if not ok or not valid(lib) then return nil end
+    local success,t=pcall(function() return lib:Conv_StringToText(s) end)
+    return success and t or nil
+end
+local function setWidgetText(w,s)
+    if not valid(w) then return false end
+    local txt=ftext(s)
+    if not txt then return false end
+    return pcall(function() w:SetText(txt) end)
+end
+-- 1.0.11: find the real RIGHT statistics COLUMN, not the first statistical row.
+-- Find the nearest common VerticalBox ancestor of multiple native right-column
+-- stat slots (coupons + artifact/region/blueprint counters). We do not rely on
+-- FindAllOf() iteration order, nor on the immediate parent type of the slot.
+-- Fail closed rather than insert cards into the left/middle column.
+local function statAncestors(slot)
+    local chain={}
+    local w=slot
+    for depth=1,20 do
+        if not valid(w) then break end
+        local name=objname(w)
+        if name:find('.StatisticPage.',1,true) == nil then break end
+        chain[#chain+1]={widget=w,name=name,cls=childClass(w)}
+        w=safeRead(w,function(o) return o:GetParent() end)
+    end
+    return chain
+end
+local function nativePageRow(slots)
+    local anchors={}
+    for _,s in ipairs(slots or {}) do
+        if valid(s) and objname(s):find('.StatisticPage.',1,true) then
+            local label=textOf(s.Text) or fieldText(s,'Text')
+            local key=metricKey(label) or metricKey(fieldText(s,'Text'))
+            if key and (key=='moneyEarned' or key=='artifactsFound'
+                    or key=='anomaliesDiscovered' or key=='regionsDiscovered'
+                    or key=='blueprintsFound') then
+                anchors[key]=s
+            end
+        end
+    end
+    local coupon=anchors.moneyEarned
+    if not valid(coupon) then
+        log('UI111 WAIT: native coupon stat slot not found, no placement')
+        return nil,nil
+    end
+    local firstChain=statAncestors(coupon)
+    local otherKeys={'artifactsFound','regionsDiscovered','blueprintsFound','anomaliesDiscovered'}
+    local chains={}
+    for _,key in ipairs(otherKeys) do
+        if valid(anchors[key]) then chains[#chains+1]=statAncestors(anchors[key]) end
+    end
+    -- Find the deepest common native right-column VerticalBox, spanning
+    -- the upper artifact counter and lower coupon counter.
+    for _,entry in ipairs(firstChain) do
+        if entry.cls:find('VerticalBox',1,true) or entry.cls:find('ScrollBox',1,true) then
+            local matched=0
+            local upperArtifactMatch=false
+            for index,chain in ipairs(chains) do
+                for _,other in ipairs(chain) do
+                    if entry.name==other.name then
+                        matched=matched+1
+                        if index==1 and valid(anchors.artifactsFound) then upperArtifactMatch=true end
+                        break
+                    end
+                end
+            end
+            if upperArtifactMatch then
+                local msg='UI111 RIGHT COLUMN selected matched='..matched..' target='..short(entry.name,180)
+                if msg~=lastRightColumnLog then lastRightColumnLog=msg; log(msg) end
+                return coupon,entry.widget
+            end
+        end
+    end
+    log('UI111 WAIT: no common right-column vertical container (couponChain='
+       ..#firstChain..' otherAnchors='..#chains..')')
+    return nil,nil
+end
+local function copyStyling(target, source)
+    if not valid(target) or not valid(source) then return end
+    -- Copy the existing PDA font and colors onto the two *new* text widgets.
+    pcall(function() target:SetFont(source:GetFont()) end)
+    pcall(function() target:SetColorAndOpacity(source:GetColorAndOpacity()) end)
+    pcall(function() target:SetShadowColorAndOpacity(source:GetShadowColorAndOpacity()) end)
+    pcall(function() target:SetShadowOffset(source:GetShadowOffset()) end)
+    pcall(function() target:SetJustification(source:GetJustification()) end)
+end
+local function copyPanelAppearance(dst,src,depth)
+    if not valid(dst) or not valid(src) or depth>8 then return end
+    -- A game-authored row can carry an uninitialized white background when
+    -- instantiated outside its usual blueprint setup. Reuse the styles from
+    -- a nearby existing row instead of inventing arbitrary colors/assets.
+    pcall(function() dst:SetBrush(src:GetBrush()) end)
+    pcall(function() dst:SetBrushColor(src:GetBrushColor()) end)
+    pcall(function() dst:SetBackgroundColor(src:GetBackgroundColor()) end)
+    pcall(function() dst:SetColorAndOpacity(src:GetColorAndOpacity()) end)
+    local okA,a=pcall(function() return dst:GetChildrenCount() end)
+    local okB,b=pcall(function() return src:GetChildrenCount() end)
+    if okA and okB and type(a)=='number' and type(b)=='number' then
+        for i=0,math.min(a,b,16)-1 do
+            local o=select(1,safeRead(dst,function(x) return x:GetChildAt(i) end))
+            local s=select(1,safeRead(src,function(x) return x:GetChildAt(i) end))
+            copyPanelAppearance(o,s,depth+1)
+        end
+    elseif depth==0 then
+        -- UserWidgets may expose their visual root only via WidgetTree.
+        local oa=safeRead(dst,function(x) return x.WidgetTree.RootWidget end)
+        local ob=safeRead(src,function(x) return x.WidgetTree.RootWidget end)
+        if valid(oa) and valid(ob) then copyPanelAppearance(oa,ob,depth+1) end
+    end
+end
+-- 0.1.7: Copy real visual elements from a live, dark vanilla PDA widget.
+-- The previous color factory was unavailable in this UE4SS environment.
+-- Using the actual source widget avoids constructing FLinearColor.
+local function widgetChildren(widget)
+    if not valid(widget) then return {} end
+    local out,seen={},{}
+    local function add(w)
+        if not valid(w) then return end
+        local id=objname(w)
+        if id~='' and seen[id] then return end
+        if id~='' then seen[id]=true end
+        out[#out+1]=w
+    end
+    local tree=safeRead(widget,function(x) return x.WidgetTree end)
+    if valid(tree) then
+        local root=safeRead(tree,function(x) return x.RootWidget end)
+        local function traverse(w,d)
+            if d>12 or not valid(w) then return end
+            add(w)
+            local ok,n=pcall(function() return w:GetChildrenCount() end)
+            if ok and type(n)=='number' and n>=0 and n<=64 then
+                for i=0,n-1 do
+                    traverse(safeRead(w,function(x) return x:GetChildAt(i) end),d+1)
+                end
+            end
+        end
+        traverse(root,0)
+        local ok,all=pcall(function() return tree:GetAllWidgets() end)
+        if ok and all then
+            local yes,n=pcall(function() return #all end)
+            if yes and type(n)=='number' and n>=0 and n<=256 then
+                for i=1,n do add(all[i]) end
+            end
+        end
+    end
+    return out
+end
+-- 0.1.8: UE4SS can marshal Lua tables to Unreal UScriptStruct parameters.
+-- Avoid previous FLinearColor factory failure and rejected brush struct copies.
+-- Only paint freshly-created card backgrounds, never existing PDA widgets.
+local function copyVisuals(dst,src)
+    if not valid(dst) then return 0,0 end
+    local widgets=widgetChildren(dst)
+    local matched,painted=0,0
+    for _,w in ipairs(widgets) do
+        local cls=childClass(w)
+        if cls:find('Border',1,true) or cls:find('Image',1,true) then
+            matched=matched+1
+            local success=0
+            local black={R=0.025,G=0.025,B=0.025,A=1.0}
+            -- UBorder uses SetBrushColor and UImage uses SetColorAndOpacity.
+            local methods= cls:find('Border',1,true)
+                and {'SetBrushColor','SetBackgroundColor'}
+                or {'SetColorAndOpacity','SetBrushTintColor'}
+            for _,method in ipairs(methods) do
+                local ok,err=pcall(function() w[method](w,black) end)
+                if ok then
+                    success=success+1
+                else
+                end
+            end
+            if success>0 then painted=painted+1 end
+        end
+    end
+    return matched,painted
+end
+
+local function makeNativeCard(sample,caption,value)
+    local pc=playerController()
+    if not valid(pc) then return nil,'no player controller' end
+    local ok,lib=pcall(StaticFindObject,'/Script/UMG.Default__WidgetBlueprintLibrary')
+    if not ok or not valid(lib) then return nil,'UMG widget factory unavailable' end
+    local co,typ=pcall(function() return sample:GetClass() end)
+    if not co or not valid(typ) then return nil,'game row class unavailable' end
+    local created,w=pcall(function() return lib:Create(pc,typ,pc) end)
+    if not created or not valid(w) then return nil,'native row Create failed: '..tostring(w) end
+    local l=safeRead(w,function(x) return x.Text end)
+    local r=safeRead(w,function(x) return x.AdditionalText end)
+    if not valid(l) or not valid(r) then return nil,'native text fields unavailable' end
+    -- Existing game row is our safe source of style and font settings.
+    copyPanelAppearance(w,sample,0)
+    copyStyling(l,safeRead(sample,function(x) return x.Text end))
+    copyStyling(r,safeRead(sample,function(x) return x.AdditionalText end))
+    local count,painted=copyVisuals(w,sample)
+    if painted==0 then
+        log('UI18 WARNING: inline color methods failed; card may remain white')
+    end
+    if not (setWidgetText(l,caption) and setWidgetText(r,value)) then
+        return nil,'unable to populate native card'
+    end
+    return {widget=w,label=l,value=r},nil
+end
+local function makeHorizontalContainer(sample)
+    local tree=safeRead(sample,function(x) return x:GetOuter() end)
+    if not valid(tree) or not childClass(tree):find('WidgetTree',1,true) then
+        return nil,'source WidgetTree unavailable'
+    end
+    local ok,typ=pcall(StaticFindObject,'/Script/UMG.HorizontalBox')
+    if not ok or not valid(typ) then
+        ok,typ=pcall(StaticFindObject,'/Script/UMG.Default__HorizontalBox')
+    end
+    if not ok or not valid(typ) then return nil,'HorizontalBox class unavailable' end
+    local made,hb=pcall(StaticConstructObject,typ,tree)
+    if not made or not valid(hb) then
+        return nil,'HorizontalBox construction failed: '..tostring(hb)
+    end
+    return hb,nil
+end
+local function setHalfWidth(boxSlot)
+    -- UE5 UHorizontalBoxSlot uses FSlateChildSize; prefer Fill (1) and 1.0.
+    -- All attempts are isolated, so unsupported reflected setters are skipped.
+    pcall(function()
+        local sz=boxSlot.Size
+        sz.Value=1.0
+        sz.SizeRule=1
+        boxSlot:SetSize(sz)
+    end)
+    pcall(function() boxSlot:SetHorizontalAlignment(3) end) -- HAlign_Fill
+    pcall(function() boxSlot:SetVerticalAlignment(3) end)   -- VAlign_Fill
+end
+local function safeRemove(panel,child)
+    if valid(panel) and valid(child) then
+        pcall(function() panel:RemoveChild(child) end)
+    end
+end
+local function updateStatsUI(slots,state,source,panel)
+    if not state then return end
+    if not valid(source) or not valid(panel) then source,panel=nativePageRow(slots) end
+    local labels=UI_TEXT[displayLanguage] or UI_TEXT.en
+    if not valid(source) or not valid(panel) then return end
+    local page=objname(panel)
+    if rows.rank and rows.xp and rows.container and rows.page==page
+       and valid(rows.rank.widget) and valid(rows.xp.widget) and valid(rows.container) then
+        if rows.language~=displayLanguage then
+            local a=setWidgetText(rows.rank.label,labels[1])
+            local b=setWidgetText(rows.xp.label,labels[2])
+            if a and b then rows.language=displayLanguage end
+        end
+        setWidgetText(rows.rank.value,state.title)
+        setWidgetText(rows.xp.value,state.xp_display)
+        return
+    end
+    if rows.tried[page] then return end
+    rows.tried[page]=true
+    log('UI18 building horizontal rank/XP cards on '..describe(panel))
+    local rank,err=makeNativeCard(source,labels[1],state.title)
+    if not rank then log('UI18 card creation aborted: '..tostring(err)); return end
+    local xp,xerr=makeNativeCard(source,labels[2],state.xp_display)
+    if not xp then log('UI18 card creation aborted: '..tostring(xerr)); return end
+    local hb,herr=makeHorizontalContainer(source)
+    if not hb then log('UI18 horizontal container unavailable: '..tostring(herr)); return end
+    local ok1,slot1=pcall(function() return hb:AddChildToHorizontalBox(rank.widget) end)
+    local ok2,slot2=pcall(function() return hb:AddChildToHorizontalBox(xp.widget) end)
+    if not (ok1 and valid(slot1) and ok2 and valid(slot2)) then
+        log('UI18 card attachment to horizontal container failed')
+        return
+    end
+    setHalfWidth(slot1)
+    setHalfWidth(slot2)
+    -- 1.0.3: Preserve grid width/gap, shift rank alone 2 units to the left,
+    -- and move both cards down 10 units to meet the bottom of vanilla panels.
+    -- Equal/opposite margins retain the total desired size and parent layout.
+    local nativeGap = 10
+    local rankNudgeLeft = 2
+    local rowNudgeDown = 10
+    local gapOK,gapError=pcall(function()
+        slot1:SetPadding({Left=-rankNudgeLeft, Top=0, Right=nativeGap+rankNudgeLeft, Bottom=0})
+    end)
+    local mounted,mountSlot=pcall(function() return panel:AddChild(hb) end)
+    if not mounted or not valid(mountSlot) then
+        log('UI18 panel attachment failed: '..tostring(mountSlot))
+        return
+    end
+    pcall(function() mountSlot:SetHorizontalAlignment(3) end)
+    local insetOK,insetError=pcall(function()
+        mountSlot:SetPadding({Left=-nativeGap, Top=rowNudgeDown, Right=0, Bottom=-rowNudgeDown})
+    end)
+    if not gapOK or not insetOK then
+        log('GRID103 WARNING: gap='..tostring(gapOK)..' leftOffset='..tostring(insetOK)
+            ..' reason='..tostring(not gapOK and gapError or insetError))
+    else
+        log('GRID103 configured: gap=10 leftOffset=-10 rankLeft=-2 rowDown=10')
+    end
+    rows={page=page,rank=rank,xp=xp,panel=panel,container=hb,tried=rows.tried,language=displayLanguage}
+    log('UI18 inserted SIDE BY SIDE cards: '..state.title..' | '..state.xp_display)
+end
+
+-- Live originals: only known native SizeBox_85 containers may be resized.
+local function panelXY(w)
+    local ok,v=pcall(function() return w:GetDesiredSize() end)
+    if not ok or not v then return nil,nil end
+    return tonumber(v.X),tonumber(v.Y)
+end
+local function liveNative(w)
+    local p=objname(w)
+    return p:find('.StatisticPage.WidgetTree',1,true)~=nil
+       and p:find('ExpSystemRanks',1,true)==nil
+end
+
+-- UI23: robust targeted panel lookup. UI22 incorrectly demanded identical
+-- nested WidgetTree IDs; original StatsWeapon and StatsMutants are separate trees.
+-- Only exact SizeBox_85 roots of each existing native panel may be resized.
+local resizedOriginalPages={}
+local probe23Count={}
+local function adjustOriginalPanels(source)
+    if not valid(source) or not liveNative(source) then return end
+    local sourceName=objname(source)
+    local root=sourceName:match('(/Engine/Transient.-%.StatisticPage)')
+    if not root or resizedOriginalPages[root] then return end
+    local attempt=(probe23Count[root] or 0)+1
+    probe23Count[root]=attempt
+    if attempt>3 then return end
+    local ok,all=pcall(FindAllOf,'SizeBox')
+    if not ok or not all then log('UI23 enumerating SizeBox failed'); return end
+    local found={StatsWeapon={},StatsMutants={}}
+    for _,w in ipairs(all) do
+        if valid(w) then
+            local n=objname(w)
+            if n:find(root,1,true) and n:find('SizeBox_85',1,true) then
+                local label=nil
+                if n:find('.StatsWeapon.',1,true) then label='StatsWeapon'
+                elseif n:find('.StatsMutants.',1,true) then label='StatsMutants' end
+                if label then
+                    local x,y=panelXY(w)
+                    if n:match('%.SizeBox_85$') and x and y
+                        and x>=570 and x<=650
+                        and ((label=='StatsWeapon' and y>=385 and y<=470)
+                         or (label=='StatsMutants' and y>=345 and y<=450)) then
+                        found[label][#found[label]+1]={widget=w,x=x,y=y,name=n}
+                    end
+                end
+            end
+        end
+    end
+    local nw,nm=#found.StatsWeapon,#found.StatsMutants
+    if nw~=1 or nm~=1 then
+        if attempt==3 then log(string.format('Layout unchanged: native targets not uniquely matched (weapon=%d mutants=%d)',nw,nm)) end
+        return
+    end
+    resizedOriginalPages[root]=true
+    for _,label in ipairs({'StatsWeapon','StatsMutants'}) do
+        local v=found[label][1]
+        local target=math.floor(v.y+0.5)+90
+        local success,err=pcall(function() v.widget:SetHeightOverride(target) end)
+        local readOk,readHeight=pcall(function() return v.widget:GetHeightOverride() end)
+        log(string.format('Layout %s size=%.0fx%.0f targetHeight=%d result=%s%s readback=%s',
+            label,v.x,v.y,target,success and 'OK' or 'FAILED',
+            success and '' or (' error='..tostring(err)),
+            readOk and tostring(readHeight) or '<unavailable>'))
+        if success then pcall(function() v.widget:InvalidateLayoutAndVolatility() end) end
+    end
+end
+
+local function pdaOpen()
+    local ok,ui=pcall(FindFirstOf,'UIManagerEx')
+    if not ok or not valid(ui) then return false end
+    local okViews, views=pcall(function() return ui.OpenViews end)
+    if not okViews or not views then return false end
+    local okSize,n=pcall(function() return #views end)
+    if not okSize or n<0 or n>64 then return false end
+    for i=1,n do
+        local okV,v=pcall(function() return views[i] end)
+        if okV and valid(v) then
+            local cn=childClass(v)
+            if cn:find('PDABookView',1,true) or cn:find('PDAView',1,true) then return true end
+        end
+    end
+    return false
+end
+
+-- Optional in-state Lua API. UE4SS Lua state separation is not guaranteed;
+-- external mods should prefer Saved/ExpSystemRanks_State.txt for interop.
+_G.ExpSystemRanks = {
+    GetState=function()
+        if not STATE then return nil end
+        return {experience=STATE.xp, nextRankExperience=STATE.next_xp, remainingExperience=STATE.remaining_xp, experienceDisplay=STATE.xp_display, tier=STATE.tier, title=NAMES.ru[STATE.tier], localizedTitle=STATE.title, language=displayLanguage, gameRank=STATE.actual}
+    end,
+    GetExperience=function() return STATE and STATE.xp or nil end,
+    GetExperienceDisplay=function() return STATE and STATE.xp_display or nil end,
+    GetNextRankExperience=function() return STATE and STATE.next_xp or nil end,
+    GetTitle=function() return STATE and NAMES.ru[STATE.tier] or nil end,
+    GetLocalizedTitle=function() return STATE and STATE.title or nil end,
+    GetLanguage=function() return displayLanguage end,
+}
+
+-- MCM -> UE4SS console-command bridge. All XP coefficients are retroactive:
+-- xpFromStats(STATS) recomputes the full historical total with current rewards.
+-- This bridge changes only coefficients; the existing PDA update loop recalculates XP,
+-- updates rank and refreshes the two original tiles when Statistics is opened.
+-- Supported: ESRSetXP <key> <value>, ESRSetStalkerXP <value>, ESRSetMutantXP <value>, ESRSetRankThreshold <tier> <xp>.
+-- Intentionally do not use unsafe reflection into MCM UI objects.
+local ESR_MCM_XP_KEYS = {
+    stalker=true, mutant=true, headshot=true, stealth=true, knife=true,
+    mainQuest=true, sideQuest=true, artifact=true, anomaly=true,
+    region=true, blueprint=true, unknownKill=true,
+    equipmentRepair=true, grenadeThrown=true,
+    moneyEarnedPer2500=true, timeInZonePerHour=true,
+}
+local function esrMcmApplyXP(key, raw, fullCommand, outputDevice)
+    if not ESR_MCM_XP_KEYS[key] then
+        log('[MCM] rejected unknown XP source: '..tostring(key))
+        return true
+    end
+    local amount=tonumber(raw)
+    -- All XP rates are nonnegative integral amounts. Prevent runaway input.
+    if not amount or amount~=math.floor(amount) or amount<0 or amount>100000 then
+        log('[MCM] rejected '..tostring(fullCommand)..' (integer 0..100000 required)')
+        if outputDevice then
+            pcall(function() outputDevice:Log('[ExpSystemRanks] Invalid XP (allowed 0..100000)') end)
+        end
+        return true
+    end
+    local before=XP_REWARDS[key]
+    XP_REWARDS[key]=amount
+    log(string.format('[MCM] XP_REWARDS.%s changed %d -> %d; full-history recalculation pending',key,before,amount))
+    if outputDevice then
+        pcall(function() outputDevice:Log('[ExpSystemRanks] '..key..' XP='..tostring(amount)) end)
+    end
+    return true
+end
+local function esrRegisterConsole(name, handler)
+    local ok,err=pcall(function() RegisterConsoleCommandHandler(name,handler) end)
+    if ok then
+        log('[MCM] command registered: '..name)
+    else
+        log('[MCM] command FAILED: '..name..' - '..tostring(err))
+    end
+end
+local function deathSetRate(rate,persist)
+    rate=validDeathRate(rate)
+    if rate==nil then deathLog('Invalid XP per death (integer 0..2147483647 required)'); return end
+    local requested=rate>0
+    if requested==deathEnabled then
+        local before=DEATH_PENALTY_XP
+        DEATH_PENALTY_XP=rate
+        if before~=rate then
+            deathLog('XP per recorded death '..before..' -> '..rate)
+            if persist and not deathWritePreference(rate) then deathLog('Preference write failed') end
+        end
+        return
+    end
+    if requested then
+        local ok,e=deathNativeInit()
+        if not ok then deathLog('Native init failed: '..tostring(e)); return end
+        local started,why=pcall(deathStart)
+        if not started then deathLog('Native start failed: '..tostring(why)); return end
+        deathGeneration=deathGeneration+1; deathEnabled=true
+        deathBinding=nil; deathSnapshot=nil; deathError='waiting for native status'
+        deathLog('Enabled; automatic selected-candidate binding on PDA (TEST)')
+    else
+        local stopped,why=pcall(deathStop)
+        if not stopped then deathLog('Native stop failed: '..tostring(why)) end
+        deathGeneration=deathGeneration+1; deathEnabled=false
+        deathBinding=nil; deathSnapshot=nil; deathError='disabled'
+        deathLog('Disabled; reopen PDA Statistics to restore base XP')
+    end
+    lastConfirmedDisplay=nil
+    DEATH_PENALTY_XP=rate
+    deathLog('XP per recorded death='..rate)
+    deathObservedPawn=nil; deathCandidateLogged=nil
+    deathCandidateKey=nil; deathCandidateAt=nil; deathCandidateStable=false
+    if persist and not deathWritePreference(rate) then deathLog('Preference write failed') end
+end
+if type(RegisterConsoleCommandHandler)=='function' then
+    esrRegisterConsole('ESRSetXP',function(fullCommand,parameters,outputDevice)
+        local key=parameters and parameters[1] or nil
+        local value=parameters and parameters[2] or nil
+        return esrMcmApplyXP(key,value,fullCommand,outputDevice)
+    end)
+    -- Rank thresholds (1=Rookie fixed at 0, 2..8 configurable).
+    -- The entire accumulated XP is re-evaluated against these thresholds
+    -- when the Statistics screen refreshes. Existing rank/PDA code is unchanged.
+    esrRegisterConsole('ESRSetRankThreshold',function(fullCommand,parameters,outputDevice)
+        local tier=tonumber(parameters and parameters[1])
+        local amount=tonumber(parameters and parameters[2])
+        if not tier or tier~=math.floor(tier) or tier<2 or tier>8
+            or not amount or amount~=math.floor(amount) or amount<1 or amount>100000000 then
+            log('[MCM] rejected rank threshold: '..tostring(fullCommand)..' (tier 2..8, integer XP 1..100000000 required)')
+            if outputDevice then
+                pcall(function() outputDevice:Log('[ExpSystemRanks] Invalid rank tier or threshold') end)
+            end
+            return true
+        end
+        local previous=XP_THRESHOLDS[tier-1]
+        local following=XP_THRESHOLDS[tier+1]
+        if amount<=previous or (following and amount>=following) then
+            log(string.format('[MCM] rejected rank %d threshold %d: must be >%d%s',tier,amount,previous,
+                following and (' and <'..tostring(following)) or ''))
+            if outputDevice then
+                pcall(function() outputDevice:Log('[ExpSystemRanks] Rank thresholds must be strictly increasing') end)
+            end
+            return true
+        end
+        local before=XP_THRESHOLDS[tier]
+        XP_THRESHOLDS[tier]=amount
+        log(string.format('[MCM] XP_THRESHOLDS[%d] changed %d -> %d; full-history rank recalculation pending',tier,before,amount))
+        if outputDevice then
+            pcall(function() outputDevice:Log('[ExpSystemRanks] Rank '..tier..' threshold='..amount) end)
+        end
+        return true
+    end)
+    esrRegisterConsole('ESRDeathPenalty',function(_,parameters)
+        local value=parameters and parameters[1]
+        if value~='0' and value~='1' then deathLog('Usage: ESRDeathPenalty 0 or 1'); return true end
+        ExecuteInGameThread(function() deathSetRate(value=='1' and (DEATH_PENALTY_XP>0 and DEATH_PENALTY_XP or LEGACY_DEATH_RATE) or 0,true) end)
+        return true
+    end)
+    esrRegisterConsole('ESRSetDeathPenalty',function(_,parameters)
+        local rate=validDeathRate(parameters and parameters[1])
+        if rate==nil then deathLog('Usage: ESRSetDeathPenalty <non-negative integer>'); return true end
+        ExecuteInGameThread(function() deathSetRate(rate,true) end)
+        return true
+    end)
+    esrRegisterConsole('ESRDeathConfirm',function(_,parameters)
+        local slot=tonumber(parameters and parameters[1])
+        ExecuteInGameThread(function()
+            local snap=deathSnapshot
+            local _,pawn=playerPawn(); local pawnName=objname(pawn)
+            if pawnName=='' or getGameRank()==nil or not deathEnabled or not snap or os.time()-snap.at>12 or slot~=snap.active or not snap.slots[slot] or snap.slots[slot].deaths==nil then
+                deathLog('Confirmation refused: enable penalty and verify loaded slot; fresh known count required'); return
+            end
+            deathObservedPawn=pawnName
+            deathBinding={slot=slot,id=snap.slots[slot].id,pawn=pawnName}
+            deathLog('Confirmed slot='..slot..' id='..deathBinding.id..'; reopen PDA Statistics')
+        end)
+        return true
+    end)
+    esrRegisterConsole('ESRDeathStatus',function()
+        ExecuteInGameThread(function()
+            local snap=deathSnapshot
+            deathLog('enabled='..tostring(deathEnabled)..' rate='..tostring(DEATH_PENALTY_XP)..' selected='..tostring(snap and snap.active)..' binding='..tostring(deathBinding and deathBinding.id)..' penalty='..tostring(deathPenalty())..' error='..tostring(deathError))
+        end)
+        return true
+    end)
+    -- Backwards compatibility with the working Stalker Blueprint.
+    esrRegisterConsole('ESRSetStalkerXP',function(fullCommand,parameters,outputDevice)
+        return esrMcmApplyXP('stalker',parameters and parameters[1],fullCommand,outputDevice)
+    end)
+    -- Backwards compatibility with the newly generated mutant Blueprint.
+    esrRegisterConsole('ESRSetMutantXP',function(fullCommand,parameters,outputDevice)
+        return esrMcmApplyXP('mutant',parameters and parameters[1],fullCommand,outputDevice)
+    end)
+else
+    log('[MCM] console bridge unavailable: RegisterConsoleCommandHandler is missing')
+end
+
+if type(LoopAsync)=='function' and type(ExecuteInGameThread)=='function' and package and type(package.loadlib)=='function' then
+    LoopAsync(1000,deathPoll)
+    deathLog('Native reader ready; penalty OFF unless saved rate is positive')
+    local savedRate=deathReadPreference()
+    if savedRate>0 then ExecuteInGameThread(function() deathSetRate(savedRate,false) end) end
+else deathLog('Reader unavailable; penalty cannot be applied') end
+
+local running=false
+if type(LoopAsync)=='function' and type(ExecuteInGameThread)=='function' then
+    LoopAsync(1000,function()
+        if running then return false end
+        running=true
+        local okay,err=pcall(ExecuteInGameThread,function()
+            local success,message=pcall(function()
+                if not pdaOpen() then return end
+                local got,slots=readStatistics()
+                if not got then return end
+                local source,panel=nativePageRow(slots)
+                detectDisplayLanguage(slots,source)
+                deathObserveGameplay()
+                local state=recalc()
+                if not state then return end
+                updateEngineRank(state)
+                updateStatsUI(slots, STATE or state,source,panel)
+                if valid(source) then adjustOriginalPanels(source) end
+            end)
+            if not success then log('tick error '..tostring(message)) end
+            running=false
+        end)
+        if not okay then running=false; log('game thread error '..tostring(err)) end
+        return false
+    end)
+    log('v'..VERSION..' enabled; standalone rank/XP, dark horizontal PDA cards, native panel layout')
+else
+    log('missing LoopAsync or ExecuteInGameThread')
+end
