@@ -1,0 +1,7 @@
+Windows x64 cross-build (clang/lld-link):
+lld-link /lib /def:kernel32.def /machine:x64 /out:kernel32.lib
+clang --target=x86_64-pc-windows-msvc -O2 -ffreestanding -fno-stack-protector -funwind-tables -c native.c -o native.obj
+lld-link /dll /entry:DllMain /nodefaultlib /machine:x64 /out:ESRLive.dll native.obj kernel32.lib
+Offline tests: python test_beta.py (Linux, Lua 5.4, cc, baseline Vortex archive and files in test locations); python classification_test.py.
+
+python test_ui.py — mock Unreal widget attachment regression test in Lua 5.4.
