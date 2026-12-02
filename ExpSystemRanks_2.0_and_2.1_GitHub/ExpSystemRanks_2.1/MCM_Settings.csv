@@ -1,0 +1,48 @@
+﻿Category,Setting ID,Default,Command prefix
+Mutants,Rat,1,ESRSetXP mutants_Rat 
+Mutants,Tushkano,1,ESRSetXP mutants_Tushkan 
+Mutants,Blind Dog,2,ESRSetXP mutants_Blinddog 
+Mutants,Flesh,3,ESRSetXP mutants_Flesh 
+Mutants,Boar,4,ESRSetXP mutants_Boar 
+Mutants,Snork,5,ESRSetXP mutants_Snork 
+Mutants,Pseudodog,6,ESRSetXP mutants_PseudoDog 
+Mutants,Bayun,8,ESRSetXP mutants_Bayun 
+Mutants,Bloodsucker,10,ESRSetXP mutants_Bloodsucker 
+Mutants,Poltergeist,10,ESRSetXP mutants_Poltergeist 
+Mutants,Burer,20,ESRSetXP mutants_Burer 
+Mutants,Controller,25,ESRSetXP mutants_Controller 
+Mutants,Chimera,40,ESRSetXP mutants_Chimera 
+Mutants,Pseudogiant,50,ESRSetXP mutants_Pseudogiant 
+Mutants,Deer,50,ESRSetXP mutants_Deer 
+Stalkers,Fallback Stalker,2,ESRSetXP stalkers_BandFallback 
+Stalkers,Soft Stalker,4,ESRSetXP stalkers_BandSoft 
+Stalkers,Standard Stalker,6,ESRSetXP stalkers_BandStandard 
+Stalkers,Reinforced Stalker,8,ESRSetXP stalkers_BandReinforced 
+Stalkers,Heavy Stalker,10,ESRSetXP stalkers_BandHeavy 
+Stalkers,Extreme Stalker,12,ESRSetXP stalkers_BandExtreme 
+Stalkers,Named NPC,8,ESRSetXP stalkers_Named 
+Stalkers,Unclassified NPC,8,ESRSetXP stalkers_Unknown 
+Stalkers,Zombified Stalker,4,ESRSetXP stalkers_Zombie 
+Combat,Headshot,4,ESRSetXP headshot 
+Combat,Stealth Kill,6,ESRSetXP stealth 
+Combat,Knife Kill,6,ESRSetXP knife 
+Combat,Grenade Throw,3,ESRSetXP grenadeThrown 
+Quests,Main Quest,100,ESRSetXP mainQuest 
+Quests,Side Quest,40,ESRSetXP sideQuest 
+Exploration,Artifact Found,60,ESRSetXP artifact 
+Exploration,Anomaly Discovery,8,ESRSetXP anomaly 
+Exploration,Region Discovery,80,ESRSetXP region 
+Exploration,Location Discovery,20,ESRSetXP location 
+Exploration,Hub Discovery,40,ESRSetXP hub 
+Exploration,Blueprint Discovery,40,ESRSetXP blueprint 
+Other Experience,Equipment Repair,6,ESRSetXP equipmentRepair 
+Other Experience,Coupons Earned (per 2500),1,ESRSetXP moneyEarnedPer2500 
+Other Experience,Time in Zone (per Hour),2,ESRSetXP timeInZonePerHour 
+Death Penalty,Death Penalty,0,ESRSetDeathPenalty 
+Ranks,Trainee,2000,ESRSetRankThreshold 2 
+Ranks,Experienced,3000,ESRSetRankThreshold 3 
+Ranks,Professional,5000,ESRSetRankThreshold 4 
+Ranks,Veteran,8000,ESRSetRankThreshold 5 
+Ranks,Expert,12000,ESRSetRankThreshold 6 
+Ranks,Master,17000,ESRSetRankThreshold 7 
+Ranks,Legend,24000,ESRSetRankThreshold 8 

@@ -1,0 +1,7 @@
+2.0.2 (TEST) - PDA warmup and faster layout
+- Prepare a uniquely identified native statistics page even while PDA is closed, if it exists.
+- Reuse the existing 250 ms game-thread callback; bounded discovery retries, immediate retry on opening.
+- Apply original panel height changes on the first ready layout pass and verify subsequent passes.
+- Preserve original +90 sizing, identity-aware caching, and unchanged-text updates.
+- No changes to experience, ranks, death reader, native core, MCM, or cooked assets.
+- Eight offline regression suites passed. Actual hidden-page availability, visual latency and game-thread cost require in-game validation.
