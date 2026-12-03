@@ -7,19 +7,25 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Install LLVM compiler and linker
+        run: sudo apt-get update -qq && sudo apt-get install -y clang lld
       - name: Build Windows x64 ESRLive
         shell: bash
         run: |
           set -eux
           cd Compatibility_2.3/UE4SS
+          clang -O2 -Wall -Wextra -Werror test_resolver.c -o /tmp/esr_resolver_test
+          /tmp/esr_resolver_test
           lld-link /lib /def:kernel32.def /machine:x64 /out:kernel32.lib
           clang --target=x86_64-pc-windows-msvc -O2 -ffreestanding -fno-stack-protector -funwind-tables -c native.c -o native.obj
           lld-link /dll /entry:DllMain /nodefaultlib /machine:x64 /dynamicbase /nxcompat /out:ESRLive.dll native.obj kernel32.lib
           mkdir -p "${GITHUB_WORKSPACE}/candidate"
           cp -a "${GITHUB_WORKSPACE}/ExpSystemRanks_UE4SS_2.2/ExpSystemRanks_UE4SS_2.2/Stalker2" "${GITHUB_WORKSPACE}/candidate/"
+          cp "${GITHUB_WORKSPACE}/ExpSystemRanks_UE4SS_2.2/ExpSystemRanks_UE4SS_2.2/OOZ_COPYING.txt" "${GITHUB_WORKSPACE}/candidate/"
+          cp "${GITHUB_WORKSPACE}/ExpSystemRanks_UE4SS_2.2/ExpSystemRanks_UE4SS_2.2/THIRD_PARTY_NOTICES.md" "${GITHUB_WORKSPACE}/candidate/"
           cp ESRLive.dll "${GITHUB_WORKSPACE}/candidate/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/"
           sed -i "s/local VERSION = '2.2'/local VERSION = '2.3-compat'/" "${GITHUB_WORKSPACE}/candidate/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/main.lua"
       - uses: actions/upload-artifact@v4
