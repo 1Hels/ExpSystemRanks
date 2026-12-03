@@ -1,0 +1,22 @@
+Linux x64 / GNU C++ 14.2.0 / CMake Release
+Static library build: PASS
+Boundary test: PASS (6 checks)
+Lua 5.4 parse only: PASS
+Reverse exact Lua changes: PASS
+12 upstream sample streams:
+dickens.bitknit.raw: PASS 10192446 bytes SHA256 b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a
+dickens.kraken.raw: PASS 10192446 bytes SHA256 b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a
+dickens.leviathan.raw: PASS 10192446 bytes SHA256 b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a
+dickens.lzna.raw: PASS 10192446 bytes SHA256 b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a
+dickens.mermaid.raw: PASS 10192446 bytes SHA256 b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a
+dickens.selkie.raw: PASS 10192446 bytes SHA256 b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a
+xml.bitknit.raw: PASS 5345280 bytes SHA256 0e82e54e695c1938e4193448022543845b33020c8be6bf3bf3ead2224903e08c
+xml.kraken.raw: PASS 5345280 bytes SHA256 0e82e54e695c1938e4193448022543845b33020c8be6bf3bf3ead2224903e08c
+xml.leviathan.raw: PASS 5345280 bytes SHA256 0e82e54e695c1938e4193448022543845b33020c8be6bf3bf3ead2224903e08c
+xml.lzna.raw: PASS 5345280 bytes SHA256 0e82e54e695c1938e4193448022543845b33020c8be6bf3bf3ead2224903e08c
+xml.mermaid.raw: PASS 5345280 bytes SHA256 0e82e54e695c1938e4193448022543845b33020c8be6bf3bf3ead2224903e08c
+xml.selkie.raw: PASS 5345280 bytes SHA256 0e82e54e695c1938e4193448022543845b33020c8be6bf3bf3ead2224903e08c
+All six codecs produced identical bytes per dataset.
+No independent original uncompressed reference used.
+Windows / real game saves / DLL integration: NOT TESTED.
+Malformed-input fuzz safety: NOT ESTABLISHED.

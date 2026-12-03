@@ -1,0 +1,86 @@
+{
+  "repository": "1Hels/ExpSystemRanks",
+  "original_directory": "ExpSystemRanks_2.0_and_2.1_GitHub/ExpSystemRanks_2.1/",
+  "files": [
+    {
+      "name": "ArtifactCatalog_2.0.5.csv",
+      "git_blob_sha1": "0bc862bd28a417c335cb982cbaef6dbf75354c73"
+    },
+    {
+      "name": "BUILD.txt",
+      "git_blob_sha1": "91111f924cb387b801509a666690b9815f738555"
+    },
+    {
+      "name": "DEVELOPMENT_HISTORY.txt",
+      "git_blob_sha1": "289925e1322a87a41d4e7536df548e12fff0bc97"
+    },
+    {
+      "name": "MCM_Blueprint.txt",
+      "git_blob_sha1": "d89272cd15a9e86d67474d3935f11e8d21930892"
+    },
+    {
+      "name": "MCM_Migration.lua",
+      "git_blob_sha1": "9a557401f8fb20001ada0c47dda87ad90cb5b927"
+    },
+    {
+      "name": "MCM_Settings.csv",
+      "git_blob_sha1": "6490be7101519214fe07967ee335f41f63304e7e"
+    },
+    {
+      "name": "MarkerCatalog_2.0.5.csv",
+      "git_blob_sha1": "af684603360b9054e59f045f12e8d5ebcf664a1b"
+    },
+    {
+      "name": "NamedNPC_Catalog_2.0.5.txt",
+      "git_blob_sha1": "6c5a5947fd48a7bd9ae39da6383c0ba6cdc0c00c"
+    },
+    {
+      "name": "QuestCatalog_2.0.5.csv",
+      "git_blob_sha1": "af72069cc0a9aedc9c501f87301071d9b983123b"
+    },
+    {
+      "name": "classification_test.py",
+      "git_blob_sha1": "6f7ac469c1334ba51d929829dcf9a4ce2768e8b9"
+    },
+    {
+      "name": "kernel32.def",
+      "git_blob_sha1": "7df8c5bd59ae00796b598a58f712a5d8ea3b9cfd"
+    },
+    {
+      "name": "native.c",
+      "git_blob_sha1": "53e9d4c010b0fd7e0d27442710f6a7c0fce7d730"
+    },
+    {
+      "name": "test_artifacts.py",
+      "git_blob_sha1": "a3612b915bc14d63fe0b0aa570de5ca3a1f9a9ea"
+    },
+    {
+      "name": "test_beta.py",
+      "git_blob_sha1": "103d74f207afaf266c77ca79760423a260b57be7"
+    },
+    {
+      "name": "test_layout.py",
+      "git_blob_sha1": "39eab20ff6ba8c639950fb1a4a8e9ccf6efe1f1d"
+    },
+    {
+      "name": "test_migration.lua",
+      "git_blob_sha1": "8c0a570bd5a40ba1cd6cd25574ecc83cbbf5ff09"
+    },
+    {
+      "name": "test_migration.py",
+      "git_blob_sha1": "10498e7446885edcdf167f6c8b582f43c98c458e"
+    },
+    {
+      "name": "test_time.py",
+      "git_blob_sha1": "b2fb82801a4dd5aa2549d0730d55ba427e8e6e14"
+    },
+    {
+      "name": "test_ui.py",
+      "git_blob_sha1": "f78bd55c1e646776f8dfd94b67bffd3f38d1dc07"
+    },
+    {
+      "name": "test_ui_warmup.py",
+      "git_blob_sha1": "73e78999e56dd079ebee40ae02e15f482a6e6777"
+    }
+  ]
+}

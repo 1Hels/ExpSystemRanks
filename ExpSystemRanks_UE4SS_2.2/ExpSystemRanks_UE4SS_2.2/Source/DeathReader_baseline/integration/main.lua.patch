@@ -1,0 +1,29 @@
+--- original/main.lua
++++ embedded/main.lua
+@@ -165,15 +165,14 @@
+         local f=io.open(dll,'rb')
+         if f then
+             f:close()
+-            local decoder=io.open(base..'\\ooz.exe','rb')
+-            if decoder then decoder:close(); return dll,base..'\\DCR_multi_status.txt' end
++            return dll,base..'\\DCR_multi_status.txt'
+         end
+     end
+ end
+ local function deathNativeInit()
+     if deathStart and deathStop then return true end
+     if not package or type(package.loadlib)~='function' then return false,'package.loadlib missing' end
+-    local dll,status=deathLocate(); if not dll then return false,'DCRNativeMulti.dll or ooz.exe missing' end
++    local dll,status=deathLocate(); if not dll then return false,'DCRNativeMulti.dll missing' end
+     local start,e=package.loadlib(dll,'luaopen_dcr_native'); if not start then return false,tostring(e) end
+     local stop,e2=package.loadlib(dll,'luaopen_dcr_stop'); if not stop then return false,tostring(e2) end
+     deathStart,deathStop,deathStatusPath=start,stop,status
+@@ -186,7 +185,7 @@
+     gen,at=tonumber(gen),tonumber(at)
+     if gen~=deathGeneration or not at or os.time()-at>12 or at-os.time()>3 then return nil,'waiting for fresh native status' end
+     text=body
+-    if #text>4096 or not text:match('\nOK$') or not text:find('\nDECODER source=ooz_standalone_hidden\n',1,true) then return nil,'reader protocol/error: '..text:sub(1,180) end
++    if #text>4096 or not text:match('\nOK$') or not text:find('\nDECODER source=ooz_embedded\n',1,true) then return nil,'reader protocol/error: '..text:sub(1,180) end
+     local active,count=text:match('^HEADER active_candidate=(%d+) slots=(%d+) raw=%d+\n')
+     active,count=tonumber(active),tonumber(count)
+     if not active or active>2 or not count or count<1 or count>3 then return nil,'invalid header' end

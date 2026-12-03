@@ -1,0 +1,24 @@
+HEADER active_candidate=0 slots=1 raw=82
+SLOT Slot_0 id=0102030405060708090A0B0C0D0E0F10 deaths=0 penalty=0 analytics_offset=50
+
+HEADER active_candidate=0 slots=1 raw=82
+SLOT Slot_0 id=0102030405060708090A0B0C0D0E0F10 deaths=3 penalty=75 analytics_offset=50
+
+HEADER active_candidate=0 slots=1 raw=82
+SLOT Slot_0 id=0102030405060708090A0B0C0D0E0F10 deaths=2147483647 penalty=53687091175 analytics_offset=50
+
+ERROR negative_deaths
+
+Synthetic campaign checks: PASS (7 cases)
+PASS /mnt/data/work/testdata/ooz-master/testdata/dickens.bitknit 10192446 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/dickens.kraken 10192446 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/dickens.leviathan 10192446 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/dickens.lzna 10192446 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/dickens.mermaid 10192446 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/dickens.selkie 10192446 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/xml.bitknit 5345280 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/xml.kraken 5345280 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/xml.leviathan 5345280 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/xml.lzna 5345280 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/xml.mermaid 5345280 bytes
+PASS /mnt/data/work/testdata/ooz-master/testdata/xml.selkie 5345280 bytes

@@ -1,0 +1,16 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+CloseHandle
+CreateFileW
+CreateThread
+DeleteFileW
+GetEnvironmentVariableW
+GetFileAttributesW
+GetFileSize
+GetModuleFileNameW
+GetModuleHandleExW
+GetSystemTimeAsFileTime
+MoveFileExW
+ReadFile
+Sleep
+WriteFile

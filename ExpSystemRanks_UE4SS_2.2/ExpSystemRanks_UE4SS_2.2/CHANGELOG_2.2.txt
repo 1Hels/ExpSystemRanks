@@ -1,0 +1,7 @@
+2.2 - UE4SS Edition / shared ASI icons
+- Added eight dynamic rank icons and one XP icon, identical to ASI 1.0.1.
+- Load PNG via KismetRenderingLibrary on the existing game-thread update.
+- Retain native icon size; update only on rank change or card creation.
+- Missing icons never prevent rank/XP display; bounded retry per card and tier.
+- No changes to experience, ranks, death reader, native DLLs, MCM, or cooked assets.
+- Offline Lua syntax and mocked icon lifecycle tests; in-game verification pending.
