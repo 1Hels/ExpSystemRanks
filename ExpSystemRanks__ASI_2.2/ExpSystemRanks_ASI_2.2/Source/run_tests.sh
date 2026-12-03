@@ -1,0 +1,21 @@
+#!/bin/sh
+# Portable logic, mocked engine transaction and original OOZ decoder tests.
+# Optional argument: directory containing upstream xml.kraken, xml.mermaid, xml.selkie.
+set -eu
+cd "$(dirname "$0")"
+b=$(mktemp -d); trap 'rm -rf "$b"' EXIT
+for f in test_combined test_gate test_rank_policy test_mcm test_death_policy test_locale test_text_storage; do
+ cc -O2 "$f.c" -o "$b/$f"; "$b/$f"
+done
+clang -O1 -g -fsanitize=address,undefined test_mcm_transaction.c -o "$b/test_mcm_transaction"
+"$b/test_mcm_transaction"
+for f in EmbeddedOozC.cpp ooz/kraken.cpp ooz/bitknit.cpp ooz/lzna.cpp; do
+ g++ -O2 -DNDEBUG -msse4.1 -c "$f" -o "$b/$(basename "$f").o"
+done
+cc -O2 -c test_death_parser.c -o "$b/test_death_parser.o"
+g++ "$b/test_death_parser.o" "$b/EmbeddedOozC.cpp.o" "$b/kraken.cpp.o" "$b/bitknit.cpp.o" "$b/lzna.cpp.o" -o "$b/test_death_parser"
+"$b/test_death_parser"
+if [ "$#" -gt 0 ]; then
+ g++ -O2 -msse4.1 test_ooz_vectors.cpp "$b/EmbeddedOozC.cpp.o" "$b/kraken.cpp.o" "$b/bitknit.cpp.o" "$b/lzna.cpp.o" -o "$b/test_ooz_vectors"
+ "$b/test_ooz_vectors" "$1/xml.kraken" "$1/xml.mermaid" "$1/xml.selkie"
+fi

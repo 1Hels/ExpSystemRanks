@@ -1,0 +1,55 @@
+/* Host simulation of the actual native cleaner. It exercises the real code
+   against mock property virtual methods; it does not verify Unreal ABI. */
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stddef.h>
+typedef uint32_t D;typedef uint64_t U;typedef uint16_t W;
+typedef struct {U obj,cls,item;D serial,index,size;} Binding;
+#define __try if(1)
+#define __except(x) else
+static int rd(U a,void*p,U n){if(a<65536)return 0;memcpy(p,(void*)(uintptr_t)a,(size_t)n);return 1;}
+static U q(U a){U v=0;rd(a,&v,8);return v;}static D d(U a){D v=0;rd(a,&v,4);return v;}
+static U from(const unsigned char*p){U v;memcpy(&v,p,8);return v;}
+static D u32(const unsigned char*p){D v;memcpy(&v,p,4);return v;}
+static int samebytes(const unsigned char*a,const unsigned char*b,D n){return memcmp(a,b,n)==0;}
+static int eq(const char*a,const char*b){return !strcmp(a,b);}
+static int executable(U a){return a!=0;}static int code_page(U a){return a!=0;}
+static int valid_binding(Binding b){return b.obj!=0;}static int object_valid(U a){return a!=0;}
+static int derives(U a,const char*b){(void)a;(void)b;return 0;}
+static Binding capture_binding(U o){return (Binding){.obj=o};}
+static U findprop(U a,const char*b){(void)a;(void)b;return 0;}
+static void str(const char*s){(void)s;}static void metric(const char*s,U v){(void)s;(void)v;}static void field(const char*s,U v){(void)s;(void)v;}static void dec(U a){(void)a;}static void describe_obj(U a){(void)a;}static void prop_list(U a,int b,U c){(void)a;(void)b;(void)c;}
+static D settings_generation,sync_cooldown;
+#include "mcm_policy.inc"
+static void export_state(const U*f,int ready){(void)f;(void)ready;}
+#include "mcm.inc"
+#include "named_catalog.inc"
+typedef struct{W*data;D num,cap;} S;
+typedef struct{S mod,id;D value,pad;S note;U extra;} Row;
+static S make_string(const char*s){D n=(D)strlen(s)+1;S r={calloc(n,2),n,n};assert(r.data);for(D i=0;i<n;i++)r.data[i]=(unsigned char)s[i];return r;}
+static void free_string(S*s){free(s->data);*s=(S){0};}
+static S copy_string(S s){S r={0};if(s.num){r.data=malloc(s.num*2);assert(r.data);memcpy(r.data,s.data,s.num*2);r.num=r.cap=s.num;}return r;}
+static int eq_string(S a,S b){return a.num==b.num&&(!a.num||!memcmp(a.data,b.data,a.num*2));}
+static void row_clear(U p,U a){(void)p;Row*r=(Row*)(uintptr_t)a;free_string(&r->mod);free_string(&r->id);free_string(&r->note);r->value=0;r->extra=0;}
+static void row_init(U p,U a){(void)p;memset((void*)(uintptr_t)a,0,sizeof(Row));}
+static unsigned char row_eq(U p,U a,U b,D flags){(void)p;(void)flags;Row*x=(Row*)(uintptr_t)a,*y=(Row*)(uintptr_t)b;return eq_string(x->mod,y->mod)&&eq_string(x->id,y->id)&&eq_string(x->note,y->note)&&x->value==y->value&&x->extra==y->extra;}
+static void row_copy(U p,U a,U b,int n){assert(n==1);Row*x=(Row*)(uintptr_t)a,*y=(Row*)(uintptr_t)b;row_clear(p,a);*x=*y;x->mod=copy_string(y->mod);x->id=copy_string(y->id);x->note=copy_string(y->note);}
+static void arr_init(U p,U a){(void)p;*(McmHeader*)(uintptr_t)a=(McmHeader){0};}
+static void arr_clear(U p,U a){(void)p;McmHeader*h=(McmHeader*)(uintptr_t)a;for(D i=0;i<h->num;i++)row_clear(0,h->data+i*sizeof(Row));free((void*)(uintptr_t)h->data);*h=(McmHeader){0};}
+static unsigned char arr_eq(U p,U a,U b,D flags){(void)p;McmHeader*x=(McmHeader*)(uintptr_t)a,*y=(McmHeader*)(uintptr_t)b;if(x->num!=y->num)return 0;for(D i=0;i<x->num;i++)if(!row_eq(0,x->data+i*sizeof(Row),y->data+i*sizeof(Row),flags))return 0;return 1;}
+static int shallow;
+static void arr_copy(U p,U a,U b,int n){assert(n==1);McmHeader*x=(McmHeader*)(uintptr_t)a,*y=(McmHeader*)(uintptr_t)b;arr_clear(p,a);if(shallow){*x=*y;return;}if(!y->num)return;x->data=(U)(uintptr_t)calloc(y->num,sizeof(Row));assert(x->data);x->num=x->cap=y->num;for(D i=0;i<y->num;i++)row_copy(0,x->data+i*sizeof(Row),y->data+i*sizeof(Row),1);}
+static U av[0x168/8],iv[0x168/8];static U ap,ip;
+static void setup(void){av[0xc8/8]=(U)(uintptr_t)arr_eq;av[0x100/8]=(U)(uintptr_t)arr_copy;av[0x148/8]=(U)(uintptr_t)arr_clear;av[0x160/8]=(U)(uintptr_t)arr_init;iv[0xc8/8]=(U)(uintptr_t)row_eq;iv[0x100/8]=(U)(uintptr_t)row_copy;iv[0x148/8]=(U)(uintptr_t)row_clear;iv[0x160/8]=(U)(uintptr_t)row_init;ap=(U)(uintptr_t)av;ip=(U)(uintptr_t)iv;}
+static Row make_row(const char*m,const char*i,D v){return(Row){make_string(m),make_string(i),v,0,make_string("preserve nested data"),123456};}
+int main(void){setup();assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;assert(mcm_id_kind("ExpSystemRanks",mcm_ids[i],&j)==1&&j==i);assert(!mcm_id_kind("OtherMod",mcm_ids[i],&j));}for(D i=0;i<24;i++){D j=99;assert(mcm_id_kind("ExpSystemRanks",mcm_old_ids[i],&j)==2&&j==i);assert(!mcm_id_kind("OtherMod",mcm_old_ids[i],&j));}
+ D j=0;assert(!mcm_id_kind("ExpSystemRanks","Unknown future setting",&j));assert(sizeof(named_catalog)/sizeof(*named_catalog)==1470);D h=2166136261u;for(D i=0;i<1470;i++){assert(named_sid(named_catalog[i]));if(i)assert(strcmp(named_catalog[i-1],named_catalog[i])<0);const char*s=named_catalog[i];do{h=(h^(unsigned char)*s)*16777619u;}while(*s++);}assert(h==0x8454a7f2u);assert(!named_sid("NotAnNPC_123"));assert(named_sid("Agata"));
+ McmHeader live={(U)(uintptr_t)calloc(6,sizeof(Row)),6,6};Row*r=(Row*)(uintptr_t)live.data;r[0]=make_row("ExpSystemRanks","XP_Headshot",25);r[1]=make_row("OtherMod","XP_Headshot",999);r[2]=make_row("ExpSystemRanks","Master",17000);r[3]=make_row("ExpSystemRanks","Death_Penalty",6);r[4]=make_row("ExpSystemRanks","Future setting",22);r[5]=make_row("OtherMod","Rank_Master",123);
+ McmArray a={(U)(uintptr_t)&live,(U)(uintptr_t)&ap,(U)(uintptr_t)&ip,0,sizeof(Row),offsetof(Row,mod),offsetof(Row,id),offsetof(Row,value)};McmTx*t=&mcm_tx[0];t->a=a;assert(mcm_scan(a,&t->before,0));assert(t->before.old==2&&t->before.ncurrent==1);assert(t->before.value[45]==17000);
+ McmHeader alias={0};int ready=0;shallow=1;assert(!mcm_clone(a,&alias,&ready)&&!ready);assert(live.num==6&&alias.data==live.data);alias=(McmHeader){0};shallow=0;
+ assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));assert(mcm_compact(t));assert(mcm_verify_retained(t));assert(t->clean.num==4&&live.num==6);assert(mcm_clone(mcm_at(a,(U)(uintptr_t)&t->backup),&t->probe,&t->have_probe));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));
+ t->attempted=1;assert(mcm_copy(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(live.num==4&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(mcm_rollback()&&live.num==6&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->backup));mcm_tx_release();arr_clear(0,(U)(uintptr_t)&live);
+ puts("PASS actual cleaner selection, deep clone, alias rejection, retained rows, round-trip, rollback (mock Unreal property ABI); named catalog 1470/FNV 8454a7f2");return 0;}

@@ -1,0 +1,3878 @@
+=== ExpSystemRanksASI.asi
+asi/Stalker2/Binaries/Win64/ExpSystemRanksASI.asi: PE32+ executable for MS Windows 6.00 (DLL), x86-64, 5 sections
+
+asi/Stalker2/Binaries/Win64/ExpSystemRanksASI.asi:     file format pei-x86-64
+
+Characteristics 0x2022
+	executable
+	large address aware
+	DLL
+
+Time/Date		Thu Dec  3 13:19:36 2026
+Magic			020b	(PE32+)
+MajorLinkerVersion	14
+MinorLinkerVersion	0
+SizeOfCode		000000000001c800
+SizeOfInitializedData	000000000000e200
+SizeOfUninitializedData	0000000000000000
+AddressOfEntryPoint	0000000000001100
+BaseOfCode		0000000000001000
+ImageBase		0000000180000000
+SectionAlignment	00001000
+FileAlignment		00000200
+MajorOSystemVersion	6
+MinorOSystemVersion	0
+MajorImageVersion	0
+MinorImageVersion	0
+MajorSubsystemVersion	6
+MinorSubsystemVersion	0
+Win32Version		00000000
+SizeOfImage		00117000
+SizeOfHeaders		00000400
+CheckSum		00000000
+Subsystem		00000002	(Windows GUI)
+DllCharacteristics	00000160
+					HIGH_ENTROPY_VA
+					DYNAMIC_BASE
+					NX_COMPAT
+SizeOfStackReserve	0000000000100000
+SizeOfStackCommit	0000000000001000
+SizeOfHeapReserve	0000000000100000
+SizeOfHeapCommit	0000000000001000
+LoaderFlags		00000000
+NumberOfRvaAndSizes	00000010
+
+The Data Directory
+Entry 0 0000000000000000 00000000 Export Directory [.edata (or where ever we found it)]
+Entry 1 0000000000029e98 00000078 Import Directory [parts of .idata]
+Entry 2 0000000000000000 00000000 Resource Directory [.rsrc]
+Entry 3 0000000000115000 0000048c Exception Directory [.pdata]
+Entry 4 0000000000000000 00000000 Security Directory
+Entry 5 0000000000116000 00000fac Base Relocation Directory [.reloc]
+Entry 6 0000000000000000 00000000 Debug Directory
+Entry 7 0000000000000000 00000000 Description Directory
+Entry 8 0000000000000000 00000000 Special Directory
+Entry 9 0000000000000000 00000000 Thread Storage Directory [.tls]
+Entry a 0000000000000000 00000000 Load Configuration Directory
+Entry b 0000000000000000 00000000 Bound Import Directory
+Entry c 0000000000029fe0 000000d0 Import Address Table Directory
+Entry d 0000000000000000 00000000 Delay Import Directory
+Entry e 0000000000000000 00000000 CLR Runtime Header
+Entry f 0000000000000000 00000000 Reserved
+
+There is an import table in .rdata at 0x180029e98
+
+The Import Tables (interpreted .rdata section contents)
+ vma:            Hint    Time      Forward  DLL       First
+                 Table   Stamp     Chain    Name      Thunk
+ 00029e98	00029f10 00000000 00000000 0002a224 00029fe0
+
+	DLL Name: KERNEL32.dll
+	vma:     Ordinal  Hint  Member-Name  Bound-To
+	00029fe0  <none>  0000  CloseHandle
+	00029fe8  <none>  0000  CreateFileW
+	00029ff0  <none>  0000  CreateThread
+	00029ff8  <none>  0000  GetCurrentProcess
+	0002a000  <none>  0000  GetCurrentThreadId
+	0002a008  <none>  0000  GetEnvironmentVariableW
+	0002a010  <none>  0000  GetModuleFileNameW
+	0002a018  <none>  0000  GetModuleHandleExW
+	0002a020  <none>  0000  GetModuleHandleW
+	0002a028  <none>  0000  MoveFileExW
+	0002a030  <none>  0000  ReadProcessMemory
+	0002a038  <none>  0000  Sleep
+	0002a040  <none>  0000  VirtualProtect
+	0002a048  <none>  0000  VirtualQuery
+	0002a050  <none>  0000  WriteFile
+
+ 00029eac	00029f90 00000000 00000000 0002a231 0002a060
+
+	DLL Name: USER32.dll
+	vma:     Ordinal  Hint  Member-Name  Bound-To
+	0002a060  <none>  0000  GetAsyncKeyState
+
+ 00029ec0	00029fa0 00000000 00000000 0002a23c 0002a070
+
+	DLL Name: ntdll.dll
+	vma:     Ordinal  Hint  Member-Name  Bound-To
+	0002a070  <none>  0000  __C_specific_handler
+
+ 00029ed4	00029fb0 00000000 00000000 0002a246 0002a080
+
+	DLL Name: msvcrt.dll
+	vma:     Ordinal  Hint  Member-Name  Bound-To
+	0002a080  <none>  0000  malloc
+
+ 00029ee8	00029fc0 00000000 00000000 0002a251 0002a090
+
+	DLL Name: DCRNativeMultiASI.dll
+	vma:     Ordinal  Hint  Member-Name  Bound-To
+	0002a090  <none>  0000  esr_death_error
+	0002a098  <none>  0000  esr_death_read
+	0002a0a0  <none>  0000  esr_death_reset
+
+ 00029efc	00000000 00000000 00000000 00000000 00000000
+
+The Function Table (interpreted .pdata section contents)
+vma:			BeginAddress	 EndAddress	  UnwindData
+ 0000000180115000:	0000000180001100 0000000180001208 000000018002a268
+ 000000018011500c:	0000000180001210 0000000180006008 000000018002a270
+ 0000000180115018:	0000000180006010 0000000180006073 000000018002a2ac
+ 0000000180115024:	0000000180006080 0000000180006134 000000018002a2b4
+ 0000000180115030:	0000000180006140 0000000180006199 000000018002a2c0
+ 000000018011503c:	00000001800061a0 0000000180006e08 000000018002a2c8
+ 0000000180115048:	0000000180006e10 000000018000b3f6 000000018002a2e0
+ 0000000180115054:	000000018000b400 000000018000b45c 000000018002a2fc
+ 0000000180115060:	000000018000b460 000000018000b583 000000018002a304
+ 000000018011506c:	000000018000b590 000000018000c4b7 000000018002a310
+ 0000000180115078:	000000018000c4c0 000000018000c6cc 000000018002a33c
+ 0000000180115084:	000000018000c6d0 000000018000ca9e 000000018002a348
+ 0000000180115090:	000000018000caa0 000000018000cf21 000000018002a360
+ 000000018011509c:	000000018000cf30 000000018000d580 000000018002a378
+ 00000001801150a8:	000000018000d580 000000018000d7d6 000000018002a388
+ 00000001801150b4:	000000018000d7e0 000000018000d94c 000000018002a394
+ 00000001801150c0:	000000018000d950 000000018000d9d5 000000018002a39c
+ 00000001801150cc:	000000018000d9e0 000000018000da25 000000018002a3a4
+ 00000001801150d8:	000000018000da30 000000018000dbb9 000000018002a3ac
+ 00000001801150e4:	000000018000dbc0 000000018000dc1f 000000018002a3b4
+ 00000001801150f0:	000000018000dc20 000000018000dd74 000000018002a3c0
+ 00000001801150fc:	000000018000dd80 000000018000de2b 000000018002a3cc
+ 0000000180115108:	000000018000de30 000000018000dffd 000000018002a3d4
+ 0000000180115114:	000000018000e000 000000018000e0db 000000018002a3e0
+ 0000000180115120:	000000018000e0e0 000000018000e558 000000018002a3ec
+ 000000018011512c:	000000018000e560 000000018000e5a8 000000018002a444
+ 0000000180115138:	000000018000e5d0 000000018000fabe 000000018002a44c
+ 0000000180115144:	000000018000fac0 000000018000fb77 000000018002a480
+ 0000000180115150:	000000018000fb80 000000018000fbb7 000000018002a488
+ 000000018011515c:	000000018000fbc0 0000000180010521 000000018002a4ac
+ 0000000180115168:	0000000180010530 0000000180010595 000000018002a4c4
+ 0000000180115174:	00000001800105a0 00000001800107cf 000000018002a4cc
+ 0000000180115180:	00000001800107d0 0000000180010892 000000018002a4dc
+ 000000018011518c:	00000001800108a0 0000000180010e58 000000018002a4e8
+ 0000000180115198:	0000000180010f90 0000000180011319 000000018002a500
+ 00000001801151a4:	0000000180011320 0000000180011c08 000000018002a510
+ 00000001801151b0:	0000000180011c10 0000000180011c82 000000018002a528
+ 00000001801151bc:	0000000180011c90 0000000180012081 000000018002a530
+ 00000001801151c8:	0000000180012090 00000001800122fd 000000018002a568
+ 00000001801151d4:	0000000180012300 0000000180012d67 000000018002a580
+ 00000001801151e0:	0000000180012d70 0000000180012ee1 000000018002a598
+ 00000001801151ec:	0000000180012ef0 0000000180013018 000000018002a5b0
+ 00000001801151f8:	0000000180013020 00000001800130e9 000000018002a5c0
+ 0000000180115204:	00000001800130f0 0000000180013293 000000018002a5c8
+ 0000000180115210:	00000001800132a0 000000018001357b 000000018002a5d8
+ 000000018011521c:	0000000180013580 0000000180013642 000000018002a5f0
+ 0000000180115228:	0000000180013650 00000001800138b6 000000018002a5fc
+ 0000000180115234:	00000001800138c0 0000000180013be6 000000018002a60c
+ 0000000180115240:	0000000180013bf0 000000018001464f 000000018002a624
+ 000000018011524c:	0000000180014650 00000001800146fe 000000018002a644
+ 0000000180115258:	0000000180014700 00000001800147f7 000000018002a670
+ 0000000180115264:	0000000180014800 0000000180014aef 000000018002a6a8
+ 0000000180115270:	0000000180014af0 0000000180014d81 000000018002a6c0
+ 000000018011527c:	0000000180014d90 000000018001505a 000000018002a6d4
+ 0000000180115288:	0000000180015060 00000001800150a2 000000018002a6f4
+ 0000000180115294:	00000001800150b0 00000001800150f5 000000018002a700
+ 00000001801152a0:	0000000180015100 000000018001540e 000000018002a710
+ 00000001801152ac:	0000000180015410 0000000180015533 000000018002a728
+ 00000001801152b8:	0000000180015540 0000000180015572 000000018002a734
+ 00000001801152c4:	0000000180015580 00000001800158c2 000000018002a740
+ 00000001801152d0:	00000001800158d0 00000001800158fe 000000018002a768
+ 00000001801152dc:	0000000180015900 0000000180015df8 000000018002a774
+ 00000001801152e8:	0000000180015e00 0000000180015f23 000000018002a78c
+ 00000001801152f4:	0000000180015f30 0000000180016106 000000018002a798
+ 0000000180115300:	0000000180016110 000000018001623d 000000018002a7b0
+ 000000018011530c:	0000000180016240 0000000180016445 000000018002a7bc
+ 0000000180115318:	0000000180016450 00000001800168c6 000000018002a7c8
+ 0000000180115324:	00000001800168d0 0000000180016dfe 000000018002a7e0
+ 0000000180115330:	0000000180016e00 000000018001768d 000000018002a7f4
+ 000000018011533c:	0000000180017690 000000018001786d 000000018002a80c
+ 0000000180115348:	0000000180017870 0000000180017893 000000018002a814
+ 0000000180115354:	00000001800178a0 0000000180017960 000000018002a81c
+ 0000000180115360:	0000000180017960 0000000180017d2c 000000018002a828
+ 000000018011536c:	0000000180017d30 0000000180017d6c 000000018002a840
+ 0000000180115378:	0000000180017d70 0000000180017ffb 000000018002a848
+ 0000000180115384:	0000000180018000 000000018001838f 000000018002a85c
+ 0000000180115390:	0000000180018390 00000001800185ba 000000018002a874
+ 000000018011539c:	00000001800185c0 000000018001870c 000000018002a8a4
+ 00000001801153a8:	0000000180018710 00000001800188be 000000018002a8b0
+ 00000001801153b4:	00000001800188c0 0000000180018d54 000000018002a8c8
+ 00000001801153c0:	0000000180018d60 0000000180019852 000000018002a8e0
+ 00000001801153cc:	0000000180019860 000000018001995e 000000018002a8f8
+ 00000001801153d8:	0000000180019960 0000000180019d99 000000018002a904
+ 00000001801153e4:	0000000180019da0 000000018001afb5 000000018002a91c
+ 00000001801153f0:	000000018001afc0 000000018001b1cf 000000018002a934
+ 00000001801153fc:	000000018001b1d0 000000018001c3a4 000000018002a948
+ 0000000180115408:	000000018001c3b0 000000018001c4d0 000000018002a970
+ 0000000180115414:	000000018001c4d0 000000018001c61b 000000018002a97c
+ 0000000180115420:	000000018001c620 000000018001c71f 000000018002a988
+ 000000018011542c:	000000018001c7a0 000000018001c80e 000000018002a990
+ 0000000180115438:	000000018001c810 000000018001c878 000000018002a99c
+ 0000000180115444:	000000018001c8e0 000000018001c94d 000000018002a9a4
+ 0000000180115450:	000000018001c950 000000018001caf1 000000018002a9ac
+ 000000018011545c:	000000018001cb00 000000018001ce50 000000018002a9b4
+ 0000000180115468:	000000018001ce50 000000018001d0f5 000000018002a9c8
+ 0000000180115474:	000000018001d100 000000018001d60a 000000018002a9d4
+ 0000000180115480:	000000018001d610 000000018001d68b 000000018002a9e4
+
+Dump of .rdata
+ 000000018002a268 (rva: 0002a268): 0000000180001100 - 0000000180001208
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x30
+	  pc+0x01: push rsi
+ 000000018002a270 (rva: 0002a270): 0000000180001210 - 0000000180006008
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 15, Prologue size: 0x2a, Frame offset: 0x8, Frame reg: rbp
+	  pc+0x2a: save xmm6 at rsp + 0x4d0
+	  pc+0x23: save xmm7 at rsp + 0x4e0
+	  pc+0x1b: FPReg: rbp = rsp + 0x80 (info = 0x0)
+	  pc+0x13: alloc large area: rsp = rsp - 0x4f8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rdi
+	  pc+0x0a: push rsi
+	  pc+0x09: push r12
+	  pc+0x07: push r13
+	  pc+0x05: push r14
+	  pc+0x03: push r15
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 01 00 00 00 fb 24 00 00 10 25 00 00 01 00 00 00
+	  010: b6 2a 00 00
+ 000000018002a2ac (rva: 0002a2ac): 0000000180006010 - 0000000180006073
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x30
+	  pc+0x01: push rsi
+ 000000018002a2b4 (rva: 0002a2b4): 0000000180006080 - 0000000180006134
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x38
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a2c0 (rva: 0002a2c0): 0000000180006140 - 0000000180006199
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x38
+ 000000018002a2c8 (rva: 0002a2c8): 00000001800061a0 - 0000000180006e08
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x78
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a2e0 (rva: 0002a2e0): 0000000180006e10 - 000000018000b3f6
+	Version: 1, Flags: none
+	Nbr codes: 12, Prologue size: 0x1b, Frame offset: 0x0, Frame reg: none
+	  pc+0x1b: save xmm6 at rsp + 0x310
+	  pc+0x13: alloc large area: rsp = rsp - 0x328
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a2fc (rva: 0002a2fc): 000000018000b400 - 000000018000b45c
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x38
+ 000000018002a304 (rva: 0002a304): 000000018000b460 - 000000018000b583
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x38
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a310 (rva: 0002a310): 000000018000b590 - 000000018000c4b7
+	Version: 1, Flags: none
+	Nbr codes: 20, Prologue size: 0x43, Frame offset: 0x0, Frame reg: none
+	  pc+0x43: save xmm6 at rsp + 0x210
+	  pc+0x3a: save xmm7 at rsp + 0x220
+	  pc+0x31: save xmm8 at rsp + 0x230
+	  pc+0x27: save xmm9 at rsp + 0x240
+	  pc+0x1d: save xmm10 at rsp + 0x250
+	  pc+0x13: alloc large area: rsp = rsp - 0x268
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a33c (rva: 0002a33c): 000000018000c4c0 - 000000018000c6cc
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x07, Frame offset: 0x0, Frame reg: none
+	  pc+0x07: alloc small area: rsp = rsp - 0x40
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a348 (rva: 0002a348): 000000018000c6d0 - 000000018000ca9e
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x78
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a360 (rva: 0002a360): 000000018000caa0 - 000000018000cf21
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x68
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a378 (rva: 0002a378): 000000018000cf30 - 000000018000d580
+	Version: 1, Flags: none
+	Nbr codes: 6, Prologue size: 0x0c, Frame offset: 0x0, Frame reg: none
+	  pc+0x0c: alloc large area: rsp = rsp - 0x88
+	  pc+0x05: push rbx
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 000000018002a388 (rva: 0002a388): 000000018000d580 - 000000018000d7d6
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x58
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a394 (rva: 0002a394): 000000018000d7e0 - 000000018000d94c
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x50
+	  pc+0x01: push rsi
+ 000000018002a39c (rva: 0002a39c): 000000018000d950 - 000000018000d9d5
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x48
+ 000000018002a3a4 (rva: 0002a3a4): 000000018000d9e0 - 000000018000da25
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x28
+ 000000018002a3ac (rva: 0002a3ac): 000000018000da30 - 000000018000dbb9
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x50
+	  pc+0x01: push rsi
+ 000000018002a3b4 (rva: 0002a3b4): 000000018000dbc0 - 000000018000dc1f
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x38
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a3c0 (rva: 0002a3c0): 000000018000dc20 - 000000018000dd74
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x48
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a3cc (rva: 0002a3cc): 000000018000dd80 - 000000018000de2b
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x50
+	  pc+0x01: push rsi
+ 000000018002a3d4 (rva: 0002a3d4): 000000018000de30 - 000000018000dffd
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x09, Frame offset: 0x0, Frame reg: none
+	  pc+0x09: alloc large area: rsp = rsp - 0x138
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a3e0 (rva: 0002a3e0): 000000018000e000 - 000000018000e0db
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x38
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a3ec (rva: 0002a3ec): 000000018000e0e0 - 000000018000e558
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 5, Prologue size: 0x11, Frame offset: 0x8, Frame reg: rbp
+	  pc+0x11: FPReg: rbp = rsp + 0x80 (info = 0x0)
+	  pc+0x09: alloc large area: rsp = rsp - 0xa8
+	  pc+0x02: push rsi
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 04 00 00 00 9e e2 00 00 f4 e4 00 00 01 00 00 00
+	  010: 30 e5 00 00 0d e5 00 00 13 e5 00 00 01 00 00 00
+	  020: 51 e5 00 00 12 e5 00 00 18 e5 00 00 01 00 00 00
+	  030: 43 e5 00 00 17 e5 00 00 1d e5 00 00 01 00 00 00
+	  040: 3c e5 00 00
+ 000000018002a444 (rva: 0002a444): 000000018000e560 - 000000018000e5a8
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x50
+	  pc+0x01: push rsi
+ 000000018002a44c (rva: 0002a44c): 000000018000e5d0 - 000000018000fabe
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 11, Prologue size: 0x1b, Frame offset: 0x8, Frame reg: rbp
+	  pc+0x1b: FPReg: rbp = rsp + 0x80 (info = 0x0)
+	  pc+0x13: alloc large area: rsp = rsp - 0x458
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rdi
+	  pc+0x0a: push rsi
+	  pc+0x09: push r12
+	  pc+0x07: push r13
+	  pc+0x05: push r14
+	  pc+0x03: push r15
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 01 00 00 00 0c f2 00 00 12 f2 00 00 01 00 00 00
+	  010: 74 fa 00 00
+ 000000018002a480 (rva: 0002a480): 000000018000fac0 - 000000018000fb77
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x38
+ 000000018002a488 (rva: 0002a488): 000000018000fb80 - 000000018000fbb7
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 3, Prologue size: 0x0a, Frame offset: 0x2, Frame reg: rbp
+	  pc+0x0a: FPReg: rbp = rsp + 0x20 (info = 0x0)
+	  pc+0x05: alloc small area: rsp = rsp - 0x20
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 01 00 00 00 93 fb 00 00 99 fb 00 00 01 00 00 00
+	  010: 9f fb 00 00
+ 000000018002a4ac (rva: 0002a4ac): 000000018000fbc0 - 0000000180010521
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x16, Frame offset: 0x0, Frame reg: none
+	  pc+0x16: save xmm6 at rsp + 0xb0
+	  pc+0x0e: alloc large area: rsp = rsp - 0xc0
+	  pc+0x07: push rbx
+	  pc+0x06: push rdi
+	  pc+0x05: push rsi
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a4c4 (rva: 0002a4c4): 0000000180010530 - 0000000180010595
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x38
+ 000000018002a4cc (rva: 0002a4cc): 00000001800105a0 - 00000001800107cf
+	Version: 1, Flags: none
+	Nbr codes: 6, Prologue size: 0x0a, Frame offset: 0x0, Frame reg: none
+	  pc+0x0a: alloc small area: rsp = rsp - 0x40
+	  pc+0x06: push rbx
+	  pc+0x05: push rbp
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 000000018002a4dc (rva: 0002a4dc): 00000001800107d0 - 0000000180010892
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x38
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a4e8 (rva: 0002a4e8): 00000001800108a0 - 0000000180010e58
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x148
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a500 (rva: 0002a500): 0000000180010f90 - 0000000180011319
+	Version: 1, Flags: none
+	Nbr codes: 5, Prologue size: 0x0a, Frame offset: 0x0, Frame reg: none
+	  pc+0x0a: alloc large area: rsp = rsp - 0x140
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a510 (rva: 0002a510): 0000000180011320 - 0000000180011c08
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x78
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a528 (rva: 0002a528): 0000000180011c10 - 0000000180011c82
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x40
+	  pc+0x01: push rsi
+ 000000018002a530 (rva: 0002a530): 0000000180011c90 - 0000000180012081
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 14, Prologue size: 0x2e, Frame offset: 0x8, Frame reg: rbp
+	  pc+0x2e: save xmm6 at rsp + 0x260
+	  pc+0x26: save xmm7 at rsp + 0x270
+	  pc+0x1e: save xmm8 at rsp + 0x280
+	  pc+0x15: FPReg: rbp = rsp + 0x80 (info = 0x0)
+	  pc+0x0d: alloc large area: rsp = rsp - 0x290
+	  pc+0x06: push rbx
+	  pc+0x05: push rdi
+	  pc+0x04: push rsi
+	  pc+0x03: push r14
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 01 00 00 00 23 1e 01 00 e2 1e 01 00 01 00 00 00
+	  010: 67 20 01 00
+ 000000018002a568 (rva: 0002a568): 0000000180012090 - 00000001800122fd
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x158
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a580 (rva: 0002a580): 0000000180012300 - 0000000180012d67
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x198
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a598 (rva: 0002a598): 0000000180012d70 - 0000000180012ee1
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x148
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a5b0 (rva: 0002a5b0): 0000000180012ef0 - 0000000180013018
+	Version: 1, Flags: none
+	Nbr codes: 6, Prologue size: 0x0b, Frame offset: 0x0, Frame reg: none
+	  pc+0x0b: alloc small area: rsp = rsp - 0x40
+	  pc+0x07: push rbx
+	  pc+0x06: push rdi
+	  pc+0x05: push rsi
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a5c0 (rva: 0002a5c0): 0000000180013020 - 00000001800130e9
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x30
+	  pc+0x01: push rsi
+ 000000018002a5c8 (rva: 0002a5c8): 00000001800130f0 - 0000000180013293
+	Version: 1, Flags: none
+	Nbr codes: 6, Prologue size: 0x0b, Frame offset: 0x0, Frame reg: none
+	  pc+0x0b: alloc large area: rsp = rsp - 0x228
+	  pc+0x04: push rbx
+	  pc+0x03: push rbp
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a5d8 (rva: 0002a5d8): 00000001800132a0 - 000000018001357b
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x1c, Frame offset: 0x0, Frame reg: none
+	  pc+0x1c: save xmm6 at rsp + 0x250
+	  pc+0x13: save xmm7 at rsp + 0x260
+	  pc+0x0a: alloc large area: rsp = rsp - 0x270
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a5f0 (rva: 0002a5f0): 0000000180013580 - 0000000180013642
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x38
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a5fc (rva: 0002a5fc): 0000000180013650 - 00000001800138b6
+	Version: 1, Flags: none
+	Nbr codes: 5, Prologue size: 0x09, Frame offset: 0x0, Frame reg: none
+	  pc+0x09: alloc small area: rsp = rsp - 0x38
+	  pc+0x05: push rbx
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 000000018002a60c (rva: 0002a60c): 00000001800138c0 - 0000000180013be6
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x68
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a624 (rva: 0002a624): 0000000180013bf0 - 000000018001464f
+	Version: 1, Flags: none
+	Nbr codes: 14, Prologue size: 0x24, Frame offset: 0x0, Frame reg: none
+	  pc+0x24: save xmm6 at rsp + 0xf0
+	  pc+0x1c: save xmm7 at rsp + 0x100
+	  pc+0x13: alloc large area: rsp = rsp - 0x118
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a644 (rva: 0002a644): 0000000180014650 - 00000001800146fe
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 8, Prologue size: 0x11, Frame offset: 0x2, Frame reg: rbp
+	  pc+0x11: FPReg: rbp = rsp + 0x20 (info = 0x0)
+	  pc+0x0c: alloc small area: rsp = rsp - 0x28
+	  pc+0x08: push rbx
+	  pc+0x07: push rdi
+	  pc+0x06: push rsi
+	  pc+0x05: push r14
+	  pc+0x03: push r15
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 01 00 00 00 c2 46 01 00 e7 46 01 00 01 00 00 00
+	  010: 79 46 01 00
+ 000000018002a670 (rva: 0002a670): 0000000180014700 - 00000001800147f7
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 6, Prologue size: 0x0d, Frame offset: 0x2, Frame reg: rbp
+	  pc+0x0d: FPReg: rbp = rsp + 0x20 (info = 0x0)
+	  pc+0x08: alloc small area: rsp = rsp - 0x28
+	  pc+0x04: push rbx
+	  pc+0x03: push rdi
+	  pc+0x02: push rsi
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 02 00 00 00 6b 47 01 00 af 47 01 00 01 00 00 00
+	  010: 1f 47 01 00 c0 47 01 00 cd 47 01 00 01 00 00 00
+	  020: e9 47 01 00
+ 000000018002a6a8 (rva: 0002a6a8): 0000000180014800 - 0000000180014aef
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x58
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a6c0 (rva: 0002a6c0): 0000000180014af0 - 0000000180014d81
+	Version: 1, Flags: none
+	Nbr codes: 8, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc large area: rsp = rsp - 0xa8
+	  pc+0x09: push rbx
+	  pc+0x08: push rdi
+	  pc+0x07: push rsi
+	  pc+0x06: push r12
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a6d4 (rva: 0002a6d4): 0000000180014d90 - 000000018001505a
+	Version: 1, Flags: none
+	Nbr codes: 14, Prologue size: 0x23, Frame offset: 0x0, Frame reg: none
+	  pc+0x23: save xmm6 at rsp + 0x90
+	  pc+0x1b: save xmm7 at rsp + 0xa0
+	  pc+0x13: alloc large area: rsp = rsp - 0xb8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a6f4 (rva: 0002a6f4): 0000000180015060 - 00000001800150a2
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x07, Frame offset: 0x0, Frame reg: none
+	  pc+0x07: alloc small area: rsp = rsp - 0x20
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a700 (rva: 0002a700): 00000001800150b0 - 00000001800150f5
+	Version: 1, Flags: none
+	Nbr codes: 5, Prologue size: 0x08, Frame offset: 0x0, Frame reg: none
+	  pc+0x08: alloc small area: rsp = rsp - 0x28
+	  pc+0x04: push rbx
+	  pc+0x03: push rbp
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a710 (rva: 0002a710): 0000000180015100 - 000000018001540e
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x48
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a728 (rva: 0002a728): 0000000180015410 - 0000000180015533
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x68
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a734 (rva: 0002a734): 0000000180015540 - 0000000180015572
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x28
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a740 (rva: 0002a740): 0000000180015580 - 00000001800158c2
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 5, Prologue size: 0x11, Frame offset: 0x8, Frame reg: rbp
+	  pc+0x11: FPReg: rbp = rsp + 0x80 (info = 0x0)
+	  pc+0x09: alloc large area: rsp = rsp - 0x118
+	  pc+0x02: push rsi
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 01 00 00 00 8c 57 01 00 f4 57 01 00 d0 58 01 00
+	  010: 00 00 00 00
+ 000000018002a768 (rva: 0002a768): 00000001800158d0 - 00000001800158fe
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x12, Frame offset: 0x0, Frame reg: none
+	  pc+0x0b: alloc small area: rsp = rsp - 0x28
+	  pc+0x07: push rsi
+	  pc+0x06: push rbp
+ 000000018002a774 (rva: 0002a774): 0000000180015900 - 0000000180015df8
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x88
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a78c (rva: 0002a78c): 0000000180015e00 - 0000000180015f23
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x68
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a798 (rva: 0002a798): 0000000180015f30 - 0000000180016106
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x48
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a7b0 (rva: 0002a7b0): 0000000180016110 - 000000018001623d
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x07, Frame offset: 0x0, Frame reg: none
+	  pc+0x07: alloc small area: rsp = rsp - 0x40
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a7bc (rva: 0002a7bc): 0000000180016240 - 0000000180016445
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x03, Frame offset: 0x0, Frame reg: none
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a7c8 (rva: 0002a7c8): 0000000180016450 - 00000001800168c6
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0xd8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a7e0 (rva: 0002a7e0): 00000001800168d0 - 0000000180016dfe
+	Version: 1, Flags: none
+	Nbr codes: 8, Prologue size: 0x0f, Frame offset: 0x0, Frame reg: none
+	  pc+0x0f: alloc large area: rsp = rsp - 0xd8
+	  pc+0x08: push rbx
+	  pc+0x07: push rbp
+	  pc+0x06: push rdi
+	  pc+0x05: push rsi
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a7f4 (rva: 0002a7f4): 0000000180016e00 - 000000018001768d
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x1f, Frame offset: 0x0, Frame reg: none
+	  pc+0x1f: save xmm6 at rsp + 0x70
+	  pc+0x1a: save xmm7 at rsp + 0x80
+	  pc+0x12: save xmm8 at rsp + 0x90
+	  pc+0x09: alloc large area: rsp = rsp - 0xa8
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a80c (rva: 0002a80c): 0000000180017690 - 000000018001786d
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x30
+	  pc+0x01: push rbx
+ 000000018002a814 (rva: 0002a814): 0000000180017870 - 0000000180017893
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x28
+ 000000018002a81c (rva: 0002a81c): 00000001800178a0 - 0000000180017960
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x58
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a828 (rva: 0002a828): 0000000180017960 - 0000000180017d2c
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x568
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a840 (rva: 0002a840): 0000000180017d30 - 0000000180017d6c
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x38
+ 000000018002a848 (rva: 0002a848): 0000000180017d70 - 0000000180017ffb
+	Version: 1, Flags: none
+	Nbr codes: 8, Prologue size: 0x0e, Frame offset: 0x0, Frame reg: none
+	  pc+0x0e: alloc small area: rsp = rsp - 0x40
+	  pc+0x0a: push rbx
+	  pc+0x09: push rbp
+	  pc+0x08: push rdi
+	  pc+0x07: push rsi
+	  pc+0x06: push r12
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a85c (rva: 0002a85c): 0000000180018000 - 000000018001838f
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x178
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a874 (rva: 0002a874): 0000000180018390 - 00000001800185ba
+	Version: 1, Flags: UNW_FLAG_EHANDLER | UNW_FLAG_UHANDLER
+	Nbr codes: 10, Prologue size: 0x15, Frame offset: 0x4, Frame reg: rbp
+	  pc+0x15: FPReg: rbp = rsp + 0x40 (info = 0x0)
+	  pc+0x10: alloc small area: rsp = rsp - 0x48
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rdi
+	  pc+0x0a: push rsi
+	  pc+0x09: push r12
+	  pc+0x07: push r13
+	  pc+0x05: push r14
+	  pc+0x03: push r15
+	  pc+0x01: push rbp
+	Handler: 000000018001d6d0.
+	User data:
+	  000: 01 00 00 00 9f 84 01 00 3c 85 01 00 01 00 00 00
+	  010: 95 85 01 00
+ 000000018002a8a4 (rva: 0002a8a4): 00000001800185c0 - 000000018001870c
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x07, Frame offset: 0x0, Frame reg: none
+	  pc+0x07: alloc small area: rsp = rsp - 0x40
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a8b0 (rva: 0002a8b0): 0000000180018710 - 00000001800188be
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x958
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a8c8 (rva: 0002a8c8): 00000001800188c0 - 0000000180018d54
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x248
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a8e0 (rva: 0002a8e0): 0000000180018d60 - 0000000180019852
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x978
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a8f8 (rva: 0002a8f8): 0000000180019860 - 000000018001995e
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x07, Frame offset: 0x0, Frame reg: none
+	  pc+0x07: alloc small area: rsp = rsp - 0x60
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a904 (rva: 0002a904): 0000000180019960 - 0000000180019d99
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0xf8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a91c (rva: 0002a91c): 0000000180019da0 - 000000018001afb5
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x198
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a934 (rva: 0002a934): 000000018001afc0 - 000000018001b1cf
+	Version: 1, Flags: none
+	Nbr codes: 7, Prologue size: 0x0e, Frame offset: 0x0, Frame reg: none
+	  pc+0x0e: alloc large area: rsp = rsp - 0x160
+	  pc+0x07: push rbx
+	  pc+0x06: push rdi
+	  pc+0x05: push rsi
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a948 (rva: 0002a948): 000000018001b1d0 - 000000018001c3a4
+	Version: 1, Flags: none
+	Nbr codes: 18, Prologue size: 0x36, Frame offset: 0x0, Frame reg: none
+	  pc+0x36: save xmm6 at rsp + 0x1e0
+	  pc+0x2e: save xmm7 at rsp + 0x1f0
+	  pc+0x26: save xmm8 at rsp + 0x200
+	  pc+0x1d: save xmm9 at rsp + 0x210
+	  pc+0x13: alloc large area: rsp = rsp - 0x228
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a970 (rva: 0002a970): 000000018001c3b0 - 000000018001c4d0
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x58
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a97c (rva: 0002a97c): 000000018001c4d0 - 000000018001c61b
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: alloc small area: rsp = rsp - 0x38
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a988 (rva: 0002a988): 000000018001c620 - 000000018001c71f
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x60
+	  pc+0x01: push rsi
+ 000000018002a990 (rva: 0002a990): 000000018001c7a0 - 000000018001c80e
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x03, Frame offset: 0x0, Frame reg: none
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a99c (rva: 0002a99c): 000000018001c810 - 000000018001c878
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x01, Frame offset: 0x0, Frame reg: none
+	  pc+0x01: push rsi
+ 000000018002a9a4 (rva: 0002a9a4): 000000018001c8e0 - 000000018001c94d
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x48
+ 000000018002a9ac (rva: 0002a9ac): 000000018001c950 - 000000018001caf1
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x48
+ 000000018002a9b4 (rva: 0002a9b4): 000000018001cb00 - 000000018001ce50
+	Version: 1, Flags: none
+	Nbr codes: 7, Prologue size: 0x0e, Frame offset: 0x0, Frame reg: none
+	  pc+0x0e: alloc large area: rsp = rsp - 0x980
+	  pc+0x07: push rbx
+	  pc+0x06: push rdi
+	  pc+0x05: push rsi
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018002a9c8 (rva: 0002a9c8): 000000018001ce50 - 000000018001d0f5
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x09, Frame offset: 0x0, Frame reg: none
+	  pc+0x09: alloc large area: rsp = rsp - 0x158
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 000000018002a9d4 (rva: 0002a9d4): 000000018001d100 - 000000018001d60a
+	Version: 1, Flags: none
+	Nbr codes: 6, Prologue size: 0x0a, Frame offset: 0x0, Frame reg: none
+	  pc+0x0a: alloc small area: rsp = rsp - 0x50
+	  pc+0x06: push rbx
+	  pc+0x05: push rbp
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 000000018002a9e4 (rva: 0002a9e4): 000000018001d610 - 000000018001d68b
+	Version: 1, Flags: none
+	Nbr codes: 5, Prologue size: 0x08, Frame offset: 0x0, Frame reg: none
+	  pc+0x08: alloc small area: rsp = rsp - 0x28
+	  pc+0x04: push rbx
+	  pc+0x03: push rbp
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+
+
+PE File Base Relocations (interpreted .reloc section contents)
+
+Virtual Address: 0001e000 Chunk size 764 (0x2fc) Number of fixups 378
+	reloc    0 offset  1c0 [1e1c0] DIR64
+	reloc    1 offset  1c8 [1e1c8] DIR64
+	reloc    2 offset  1d0 [1e1d0] DIR64
+	reloc    3 offset  1d8 [1e1d8] DIR64
+	reloc    4 offset  1e0 [1e1e0] DIR64
+	reloc    5 offset  1e8 [1e1e8] DIR64
+	reloc    6 offset  1f0 [1e1f0] DIR64
+	reloc    7 offset  1f8 [1e1f8] DIR64
+	reloc    8 offset  200 [1e200] DIR64
+	reloc    9 offset  208 [1e208] DIR64
+	reloc   10 offset  210 [1e210] DIR64
+	reloc   11 offset  218 [1e218] DIR64
+	reloc   12 offset  220 [1e220] DIR64
+	reloc   13 offset  228 [1e228] DIR64
+	reloc   14 offset  230 [1e230] DIR64
+	reloc   15 offset  238 [1e238] DIR64
+	reloc   16 offset  240 [1e240] DIR64
+	reloc   17 offset  248 [1e248] DIR64
+	reloc   18 offset  250 [1e250] DIR64
+	reloc   19 offset  258 [1e258] DIR64
+	reloc   20 offset  260 [1e260] DIR64
+	reloc   21 offset  268 [1e268] DIR64
+	reloc   22 offset  270 [1e270] DIR64
+	reloc   23 offset  278 [1e278] DIR64
+	reloc   24 offset  280 [1e280] DIR64
+	reloc   25 offset  288 [1e288] DIR64
+	reloc   26 offset  290 [1e290] DIR64
+	reloc   27 offset  298 [1e298] DIR64
+	reloc   28 offset  2a0 [1e2a0] DIR64
+	reloc   29 offset  2a8 [1e2a8] DIR64
+	reloc   30 offset  2b0 [1e2b0] DIR64
+	reloc   31 offset  2b8 [1e2b8] DIR64
+	reloc   32 offset  2c0 [1e2c0] DIR64
+	reloc   33 offset  2c8 [1e2c8] DIR64
+	reloc   34 offset  2d0 [1e2d0] DIR64
+	reloc   35 offset  2d8 [1e2d8] DIR64
+	reloc   36 offset  2e0 [1e2e0] DIR64
+	reloc   37 offset  2e8 [1e2e8] DIR64
+	reloc   38 offset  2f0 [1e2f0] DIR64
+	reloc   39 offset  2f8 [1e2f8] DIR64
+	reloc   40 offset  300 [1e300] DIR64
+	reloc   41 offset  308 [1e308] DIR64
+	reloc   42 offset  310 [1e310] DIR64
+	reloc   43 offset  318 [1e318] DIR64
+	reloc   44 offset  320 [1e320] DIR64
+	reloc   45 offset  328 [1e328] DIR64
+	reloc   46 offset  330 [1e330] DIR64
+	reloc   47 offset  338 [1e338] DIR64
+	reloc   48 offset  340 [1e340] DIR64
+	reloc   49 offset  348 [1e348] DIR64
+	reloc   50 offset  350 [1e350] DIR64
+	reloc   51 offset  358 [1e358] DIR64
+	reloc   52 offset  360 [1e360] DIR64
+	reloc   53 offset  368 [1e368] DIR64
+	reloc   54 offset  370 [1e370] DIR64
+	reloc   55 offset  378 [1e378] DIR64
+	reloc   56 offset  380 [1e380] DIR64
+	reloc   57 offset  388 [1e388] DIR64
+	reloc   58 offset  390 [1e390] DIR64
+	reloc   59 offset  398 [1e398] DIR64
+	reloc   60 offset  3a0 [1e3a0] DIR64
+	reloc   61 offset  3a8 [1e3a8] DIR64
+	reloc   62 offset  3b0 [1e3b0] DIR64
+	reloc   63 offset  3b8 [1e3b8] DIR64
+	reloc   64 offset  3c0 [1e3c0] DIR64
+	reloc   65 offset  3c8 [1e3c8] DIR64
+	reloc   66 offset  3d0 [1e3d0] DIR64
+	reloc   67 offset  3d8 [1e3d8] DIR64
+	reloc   68 offset  3e0 [1e3e0] DIR64
+	reloc   69 offset  3e8 [1e3e8] DIR64
+	reloc   70 offset  3f0 [1e3f0] DIR64
+	reloc   71 offset  3f8 [1e3f8] DIR64
+	reloc   72 offset  400 [1e400] DIR64
+	reloc   73 offset  408 [1e408] DIR64
+	reloc   74 offset  410 [1e410] DIR64
+	reloc   75 offset  418 [1e418] DIR64
+	reloc   76 offset  420 [1e420] DIR64
+	reloc   77 offset  428 [1e428] DIR64
+	reloc   78 offset  430 [1e430] DIR64
+	reloc   79 offset  438 [1e438] DIR64
+	reloc   80 offset  440 [1e440] DIR64
+	reloc   81 offset  448 [1e448] DIR64
+	reloc   82 offset  450 [1e450] DIR64
+	reloc   83 offset  458 [1e458] DIR64
+	reloc   84 offset  460 [1e460] DIR64
+	reloc   85 offset  468 [1e468] DIR64
+	reloc   86 offset  470 [1e470] DIR64
+	reloc   87 offset  478 [1e478] DIR64
+	reloc   88 offset  480 [1e480] DIR64
+	reloc   89 offset  488 [1e488] DIR64
+	reloc   90 offset  490 [1e490] DIR64
+	reloc   91 offset  498 [1e498] DIR64
+	reloc   92 offset  4a0 [1e4a0] DIR64
+	reloc   93 offset  4a8 [1e4a8] DIR64
+	reloc   94 offset  4b0 [1e4b0] DIR64
+	reloc   95 offset  4b8 [1e4b8] DIR64
+	reloc   96 offset  4c0 [1e4c0] DIR64
+	reloc   97 offset  4c8 [1e4c8] DIR64
+	reloc   98 offset  4d0 [1e4d0] DIR64
+	reloc   99 offset  4d8 [1e4d8] DIR64
+	reloc  100 offset  4e0 [1e4e0] DIR64
+	reloc  101 offset  4e8 [1e4e8] DIR64
+	reloc  102 offset  4f0 [1e4f0] DIR64
+	reloc  103 offset  4f8 [1e4f8] DIR64
+	reloc  104 offset  500 [1e500] DIR64
+	reloc  105 offset  508 [1e508] DIR64
+	reloc  106 offset  510 [1e510] DIR64
+	reloc  107 offset  518 [1e518] DIR64
+	reloc  108 offset  520 [1e520] DIR64
+	reloc  109 offset  528 [1e528] DIR64
+	reloc  110 offset  530 [1e530] DIR64
+	reloc  111 offset  538 [1e538] DIR64
+	reloc  112 offset  540 [1e540] DIR64
+	reloc  113 offset  548 [1e548] DIR64
+	reloc  114 offset  550 [1e550] DIR64
+	reloc  115 offset  558 [1e558] DIR64
+	reloc  116 offset  560 [1e560] DIR64
+	reloc  117 offset  568 [1e568] DIR64
+	reloc  118 offset  570 [1e570] DIR64
+	reloc  119 offset  578 [1e578] DIR64
+	reloc  120 offset  580 [1e580] DIR64
+	reloc  121 offset  588 [1e588] DIR64
+	reloc  122 offset  590 [1e590] DIR64
+	reloc  123 offset  598 [1e598] DIR64
+	reloc  124 offset  5a0 [1e5a0] DIR64
+	reloc  125 offset  5a8 [1e5a8] DIR64
+	reloc  126 offset  5b0 [1e5b0] DIR64
+	reloc  127 offset  5b8 [1e5b8] DIR64
+	reloc  128 offset  5c0 [1e5c0] DIR64
+	reloc  129 offset  5c8 [1e5c8] DIR64
+	reloc  130 offset  5d0 [1e5d0] DIR64
+	reloc  131 offset  5d8 [1e5d8] DIR64
+	reloc  132 offset  5e0 [1e5e0] DIR64
+	reloc  133 offset  5e8 [1e5e8] DIR64
+	reloc  134 offset  5f0 [1e5f0] DIR64
+	reloc  135 offset  5f8 [1e5f8] DIR64
+	reloc  136 offset  600 [1e600] DIR64
+	reloc  137 offset  608 [1e608] DIR64
+	reloc  138 offset  610 [1e610] DIR64
+	reloc  139 offset  618 [1e618] DIR64
+	reloc  140 offset  620 [1e620] DIR64
+	reloc  141 offset  628 [1e628] DIR64
+	reloc  142 offset  630 [1e630] DIR64
+	reloc  143 offset  638 [1e638] DIR64
+	reloc  144 offset  640 [1e640] DIR64
+	reloc  145 offset  648 [1e648] DIR64
+	reloc  146 offset  650 [1e650] DIR64
+	reloc  147 offset  658 [1e658] DIR64
+	reloc  148 offset  660 [1e660] DIR64
+	reloc  149 offset  668 [1e668] DIR64
+	reloc  150 offset  670 [1e670] DIR64
+	reloc  151 offset  678 [1e678] DIR64
+	reloc  152 offset  680 [1e680] DIR64
+	reloc  153 offset  688 [1e688] DIR64
+	reloc  154 offset  690 [1e690] DIR64
+	reloc  155 offset  698 [1e698] DIR64
+	reloc  156 offset  6a0 [1e6a0] DIR64
+	reloc  157 offset  6a8 [1e6a8] DIR64
+	reloc  158 offset  6b0 [1e6b0] DIR64
+	reloc  159 offset  6b8 [1e6b8] DIR64
+	reloc  160 offset  6c0 [1e6c0] DIR64
+	reloc  161 offset  6c8 [1e6c8] DIR64
+	reloc  162 offset  6d0 [1e6d0] DIR64
+	reloc  163 offset  6d8 [1e6d8] DIR64
+	reloc  164 offset  6e0 [1e6e0] DIR64
+	reloc  165 offset  6e8 [1e6e8] DIR64
+	reloc  166 offset  6f0 [1e6f0] DIR64
+	reloc  167 offset  6f8 [1e6f8] DIR64
+	reloc  168 offset  700 [1e700] DIR64
+	reloc  169 offset  708 [1e708] DIR64
+	reloc  170 offset  710 [1e710] DIR64
+	reloc  171 offset  718 [1e718] DIR64
+	reloc  172 offset  720 [1e720] DIR64
+	reloc  173 offset  728 [1e728] DIR64
+	reloc  174 offset  730 [1e730] DIR64
+	reloc  175 offset  738 [1e738] DIR64
+	reloc  176 offset  740 [1e740] DIR64
+	reloc  177 offset  748 [1e748] DIR64
+	reloc  178 offset  750 [1e750] DIR64
+	reloc  179 offset  758 [1e758] DIR64
+	reloc  180 offset  760 [1e760] DIR64
+	reloc  181 offset  768 [1e768] DIR64
+	reloc  182 offset  770 [1e770] DIR64
+	reloc  183 offset  778 [1e778] DIR64
+	reloc  184 offset  780 [1e780] DIR64
+	reloc  185 offset  788 [1e788] DIR64
+	reloc  186 offset  790 [1e790] DIR64
+	reloc  187 offset  798 [1e798] DIR64
+	reloc  188 offset  7a0 [1e7a0] DIR64
+	reloc  189 offset  7a8 [1e7a8] DIR64
+	reloc  190 offset  7b0 [1e7b0] DIR64
+	reloc  191 offset  7b8 [1e7b8] DIR64
+	reloc  192 offset  7c0 [1e7c0] DIR64
+	reloc  193 offset  7c8 [1e7c8] DIR64
+	reloc  194 offset  7d0 [1e7d0] DIR64
+	reloc  195 offset  7d8 [1e7d8] DIR64
+	reloc  196 offset  7e0 [1e7e0] DIR64
+	reloc  197 offset  7e8 [1e7e8] DIR64
+	reloc  198 offset  7f0 [1e7f0] DIR64
+	reloc  199 offset  7f8 [1e7f8] DIR64
+	reloc  200 offset  800 [1e800] DIR64
+	reloc  201 offset  808 [1e808] DIR64
+	reloc  202 offset  810 [1e810] DIR64
+	reloc  203 offset  818 [1e818] DIR64
+	reloc  204 offset  820 [1e820] DIR64
+	reloc  205 offset  828 [1e828] DIR64
+	reloc  206 offset  830 [1e830] DIR64
+	reloc  207 offset  838 [1e838] DIR64
+	reloc  208 offset  840 [1e840] DIR64
+	reloc  209 offset  848 [1e848] DIR64
+	reloc  210 offset  850 [1e850] DIR64
+	reloc  211 offset  858 [1e858] DIR64
+	reloc  212 offset  860 [1e860] DIR64
+	reloc  213 offset  868 [1e868] DIR64
+	reloc  214 offset  870 [1e870] DIR64
+	reloc  215 offset  878 [1e878] DIR64
+	reloc  216 offset  880 [1e880] DIR64
+	reloc  217 offset  888 [1e888] DIR64
+	reloc  218 offset  890 [1e890] DIR64
+	reloc  219 offset  898 [1e898] DIR64
+	reloc  220 offset  8a0 [1e8a0] DIR64
+	reloc  221 offset  8a8 [1e8a8] DIR64
+	reloc  222 offset  8b0 [1e8b0] DIR64
+	reloc  223 offset  8b8 [1e8b8] DIR64
+	reloc  224 offset  8c0 [1e8c0] DIR64
+	reloc  225 offset  8c8 [1e8c8] DIR64
+	reloc  226 offset  8d0 [1e8d0] DIR64
+	reloc  227 offset  8d8 [1e8d8] DIR64
+	reloc  228 offset  8e0 [1e8e0] DIR64
+	reloc  229 offset  8e8 [1e8e8] DIR64
+	reloc  230 offset  8f0 [1e8f0] DIR64
+	reloc  231 offset  8f8 [1e8f8] DIR64
+	reloc  232 offset  900 [1e900] DIR64
+	reloc  233 offset  908 [1e908] DIR64
+	reloc  234 offset  910 [1e910] DIR64
+	reloc  235 offset  918 [1e918] DIR64
+	reloc  236 offset  920 [1e920] DIR64
+	reloc  237 offset  928 [1e928] DIR64
+	reloc  238 offset  930 [1e930] DIR64
+	reloc  239 offset  938 [1e938] DIR64
+	reloc  240 offset  940 [1e940] DIR64
+	reloc  241 offset  948 [1e948] DIR64
+	reloc  242 offset  950 [1e950] DIR64
+	reloc  243 offset  958 [1e958] DIR64
+	reloc  244 offset  960 [1e960] DIR64
+	reloc  245 offset  ac0 [1eac0] DIR64
+	reloc  246 offset  ac8 [1eac8] DIR64
+	reloc  247 offset  ad0 [1ead0] DIR64
+	reloc  248 offset  ae0 [1eae0] DIR64
+	reloc  249 offset  ae8 [1eae8] DIR64
+	reloc  250 offset  af0 [1eaf0] DIR64
+	reloc  251 offset  af8 [1eaf8] DIR64
+	reloc  252 offset  b00 [1eb00] DIR64
+	reloc  253 offset  b08 [1eb08] DIR64
+	reloc  254 offset  b10 [1eb10] DIR64
+	reloc  255 offset  b18 [1eb18] DIR64
+	reloc  256 offset  b20 [1eb20] DIR64
+	reloc  257 offset  b28 [1eb28] DIR64
+	reloc  258 offset  b30 [1eb30] DIR64
+	reloc  259 offset  b38 [1eb38] DIR64
+	reloc  260 offset  b40 [1eb40] DIR64
+	reloc  261 offset  b48 [1eb48] DIR64
+	reloc  262 offset  b50 [1eb50] DIR64
+	reloc  263 offset  b58 [1eb58] DIR64
+	reloc  264 offset  b60 [1eb60] DIR64
+	reloc  265 offset  b68 [1eb68] DIR64
+	reloc  266 offset  b70 [1eb70] DIR64
+	reloc  267 offset  b78 [1eb78] DIR64
+	reloc  268 offset  b80 [1eb80] DIR64
+	reloc  269 offset  b88 [1eb88] DIR64
+	reloc  270 offset  b90 [1eb90] DIR64
+	reloc  271 offset  b98 [1eb98] DIR64
+	reloc  272 offset  c80 [1ec80] DIR64
+	reloc  273 offset  c88 [1ec88] DIR64
+	reloc  274 offset  c90 [1ec90] DIR64
+	reloc  275 offset  c98 [1ec98] DIR64
+	reloc  276 offset  ca0 [1eca0] DIR64
+	reloc  277 offset  ca8 [1eca8] DIR64
+	reloc  278 offset  cb0 [1ecb0] DIR64
+	reloc  279 offset  cb8 [1ecb8] DIR64
+	reloc  280 offset  cc0 [1ecc0] DIR64
+	reloc  281 offset  cc8 [1ecc8] DIR64
+	reloc  282 offset  cd0 [1ecd0] DIR64
+	reloc  283 offset  cd8 [1ecd8] DIR64
+	reloc  284 offset  ce0 [1ece0] DIR64
+	reloc  285 offset  ce8 [1ece8] DIR64
+	reloc  286 offset  cf0 [1ecf0] DIR64
+	reloc  287 offset  cf8 [1ecf8] DIR64
+	reloc  288 offset  d00 [1ed00] DIR64
+	reloc  289 offset  d08 [1ed08] DIR64
+	reloc  290 offset  d10 [1ed10] DIR64
+	reloc  291 offset  d18 [1ed18] DIR64
+	reloc  292 offset  d20 [1ed20] DIR64
+	reloc  293 offset  d28 [1ed28] DIR64
+	reloc  294 offset  d30 [1ed30] DIR64
+	reloc  295 offset  d38 [1ed38] DIR64
+	reloc  296 offset  d40 [1ed40] DIR64
+	reloc  297 offset  d48 [1ed48] DIR64
+	reloc  298 offset  d50 [1ed50] DIR64
+	reloc  299 offset  d58 [1ed58] DIR64
+	reloc  300 offset  d60 [1ed60] DIR64
+	reloc  301 offset  d68 [1ed68] DIR64
+	reloc  302 offset  d70 [1ed70] DIR64
+	reloc  303 offset  d78 [1ed78] DIR64
+	reloc  304 offset  d80 [1ed80] DIR64
+	reloc  305 offset  d88 [1ed88] DIR64
+	reloc  306 offset  d90 [1ed90] DIR64
+	reloc  307 offset  d98 [1ed98] DIR64
+	reloc  308 offset  da0 [1eda0] DIR64
+	reloc  309 offset  da8 [1eda8] DIR64
+	reloc  310 offset  db0 [1edb0] DIR64
+	reloc  311 offset  db8 [1edb8] DIR64
+	reloc  312 offset  dc0 [1edc0] DIR64
+	reloc  313 offset  dc8 [1edc8] DIR64
+	reloc  314 offset  dd0 [1edd0] DIR64
+	reloc  315 offset  dd8 [1edd8] DIR64
+	reloc  316 offset  de0 [1ede0] DIR64
+	reloc  317 offset  de8 [1ede8] DIR64
+	reloc  318 offset  df0 [1edf0] DIR64
+	reloc  319 offset  df8 [1edf8] DIR64
+	reloc  320 offset  e00 [1ee00] DIR64
+	reloc  321 offset  e08 [1ee08] DIR64
+	reloc  322 offset  e10 [1ee10] DIR64
+	reloc  323 offset  e18 [1ee18] DIR64
+	reloc  324 offset  e20 [1ee20] DIR64
+	reloc  325 offset  e28 [1ee28] DIR64
+	reloc  326 offset  e30 [1ee30] DIR64
+	reloc  327 offset  e38 [1ee38] DIR64
+	reloc  328 offset  e40 [1ee40] DIR64
+	reloc  329 offset  e48 [1ee48] DIR64
+	reloc  330 offset  e50 [1ee50] DIR64
+	reloc  331 offset  e58 [1ee58] DIR64
+	reloc  332 offset  e60 [1ee60] DIR64
+	reloc  333 offset  e70 [1ee70] DIR64
+	reloc  334 offset  e78 [1ee78] DIR64
+	reloc  335 offset  e80 [1ee80] DIR64
+	reloc  336 offset  e88 [1ee88] DIR64
+	reloc  337 offset  e90 [1ee90] DIR64
+	reloc  338 offset  e98 [1ee98] DIR64
+	reloc  339 offset  ea0 [1eea0] DIR64
+	reloc  340 offset  ea8 [1eea8] DIR64
+	reloc  341 offset  eb0 [1eeb0] DIR64
+	reloc  342 offset  eb8 [1eeb8] DIR64
+	reloc  343 offset  ec0 [1eec0] DIR64
+	reloc  344 offset  ec8 [1eec8] DIR64
+	reloc  345 offset  ed0 [1eed0] DIR64
+	reloc  346 offset  ed8 [1eed8] DIR64
+	reloc  347 offset  ee0 [1eee0] DIR64
+	reloc  348 offset  ee8 [1eee8] DIR64
+	reloc  349 offset  ef0 [1eef0] DIR64
+	reloc  350 offset  ef8 [1eef8] DIR64
+	reloc  351 offset  f00 [1ef00] DIR64
+	reloc  352 offset  f08 [1ef08] DIR64
+	reloc  353 offset  f10 [1ef10] DIR64
+	reloc  354 offset  f18 [1ef18] DIR64
+	reloc  355 offset  f20 [1ef20] DIR64
+	reloc  356 offset  f28 [1ef28] DIR64
+	reloc  357 offset  f30 [1ef30] DIR64
+	reloc  358 offset  f38 [1ef38] DIR64
+	reloc  359 offset  f40 [1ef40] DIR64
+	reloc  360 offset  f50 [1ef50] DIR64
+	reloc  361 offset  f58 [1ef58] DIR64
+	reloc  362 offset  f60 [1ef60] DIR64
+	reloc  363 offset  f68 [1ef68] DIR64
+	reloc  364 offset  f70 [1ef70] DIR64
+	reloc  365 offset  f78 [1ef78] DIR64
+	reloc  366 offset  f80 [1ef80] DIR64
+	reloc  367 offset  f88 [1ef88] DIR64
+	reloc  368 offset  f90 [1ef90] DIR64
+	reloc  369 offset  f98 [1ef98] DIR64
+	reloc  370 offset  fa0 [1efa0] DIR64
+	reloc  371 offset  fa8 [1efa8] DIR64
+	reloc  372 offset  fb0 [1efb0] DIR64
+	reloc  373 offset  fb8 [1efb8] DIR64
+	reloc  374 offset  fc0 [1efc0] DIR64
+	reloc  375 offset  fc8 [1efc8] DIR64
+	reloc  376 offset  fd0 [1efd0] DIR64
+	reloc  377 offset  fd8 [1efd8] DIR64
+
+Virtual Address: 0001f000 Chunk size 1020 (0x3fc) Number of fixups 506
+	reloc    0 offset   30 [1f030] DIR64
+	reloc    1 offset   38 [1f038] DIR64
+	reloc    2 offset   40 [1f040] DIR64
+	reloc    3 offset   48 [1f048] DIR64
+	reloc    4 offset   50 [1f050] DIR64
+	reloc    5 offset   58 [1f058] DIR64
+	reloc    6 offset   60 [1f060] DIR64
+	reloc    7 offset   68 [1f068] DIR64
+	reloc    8 offset   70 [1f070] DIR64
+	reloc    9 offset   78 [1f078] DIR64
+	reloc   10 offset   80 [1f080] DIR64
+	reloc   11 offset   88 [1f088] DIR64
+	reloc   12 offset   90 [1f090] DIR64
+	reloc   13 offset   98 [1f098] DIR64
+	reloc   14 offset   a0 [1f0a0] DIR64
+	reloc   15 offset   a8 [1f0a8] DIR64
+	reloc   16 offset   b0 [1f0b0] DIR64
+	reloc   17 offset   b8 [1f0b8] DIR64
+	reloc   18 offset   c0 [1f0c0] DIR64
+	reloc   19 offset   c8 [1f0c8] DIR64
+	reloc   20 offset   d0 [1f0d0] DIR64
+	reloc   21 offset   d8 [1f0d8] DIR64
+	reloc   22 offset   e0 [1f0e0] DIR64
+	reloc   23 offset   e8 [1f0e8] DIR64
+	reloc   24 offset   f0 [1f0f0] DIR64
+	reloc   25 offset   f8 [1f0f8] DIR64
+	reloc   26 offset  100 [1f100] DIR64
+	reloc   27 offset  108 [1f108] DIR64
+	reloc   28 offset  110 [1f110] DIR64
+	reloc   29 offset  118 [1f118] DIR64
+	reloc   30 offset  120 [1f120] DIR64
+	reloc   31 offset  128 [1f128] DIR64
+	reloc   32 offset  130 [1f130] DIR64
+	reloc   33 offset  138 [1f138] DIR64
+	reloc   34 offset  140 [1f140] DIR64
+	reloc   35 offset  148 [1f148] DIR64
+	reloc   36 offset  150 [1f150] DIR64
+	reloc   37 offset  158 [1f158] DIR64
+	reloc   38 offset  160 [1f160] DIR64
+	reloc   39 offset  168 [1f168] DIR64
+	reloc   40 offset  170 [1f170] DIR64
+	reloc   41 offset  178 [1f178] DIR64
+	reloc   42 offset  180 [1f180] DIR64
+	reloc   43 offset  188 [1f188] DIR64
+	reloc   44 offset  190 [1f190] DIR64
+	reloc   45 offset  198 [1f198] DIR64
+	reloc   46 offset  1a0 [1f1a0] DIR64
+	reloc   47 offset  1a8 [1f1a8] DIR64
+	reloc   48 offset  1b0 [1f1b0] DIR64
+	reloc   49 offset  1b8 [1f1b8] DIR64
+	reloc   50 offset  1c0 [1f1c0] DIR64
+	reloc   51 offset  1c8 [1f1c8] DIR64
+	reloc   52 offset  1d0 [1f1d0] DIR64
+	reloc   53 offset  1d8 [1f1d8] DIR64
+	reloc   54 offset  1e0 [1f1e0] DIR64
+	reloc   55 offset  1e8 [1f1e8] DIR64
+	reloc   56 offset  1f0 [1f1f0] DIR64
+	reloc   57 offset  1f8 [1f1f8] DIR64
+	reloc   58 offset  200 [1f200] DIR64
+	reloc   59 offset  208 [1f208] DIR64
+	reloc   60 offset  210 [1f210] DIR64
+	reloc   61 offset  218 [1f218] DIR64
+	reloc   62 offset  220 [1f220] DIR64
+	reloc   63 offset  228 [1f228] DIR64
+	reloc   64 offset  230 [1f230] DIR64
+	reloc   65 offset  238 [1f238] DIR64
+	reloc   66 offset  240 [1f240] DIR64
+	reloc   67 offset  248 [1f248] DIR64
+	reloc   68 offset  250 [1f250] DIR64
+	reloc   69 offset  258 [1f258] DIR64
+	reloc   70 offset  260 [1f260] DIR64
+	reloc   71 offset  268 [1f268] DIR64
+	reloc   72 offset  270 [1f270] DIR64
+	reloc   73 offset  278 [1f278] DIR64
+	reloc   74 offset  280 [1f280] DIR64
+	reloc   75 offset  288 [1f288] DIR64
+	reloc   76 offset  290 [1f290] DIR64
+	reloc   77 offset  298 [1f298] DIR64
+	reloc   78 offset  2a0 [1f2a0] DIR64
+	reloc   79 offset  2a8 [1f2a8] DIR64
+	reloc   80 offset  2b0 [1f2b0] DIR64
+	reloc   81 offset  2b8 [1f2b8] DIR64
+	reloc   82 offset  2c0 [1f2c0] DIR64
+	reloc   83 offset  2c8 [1f2c8] DIR64
+	reloc   84 offset  2d0 [1f2d0] DIR64
+	reloc   85 offset  2d8 [1f2d8] DIR64
+	reloc   86 offset  2e0 [1f2e0] DIR64
+	reloc   87 offset  2e8 [1f2e8] DIR64
+	reloc   88 offset  2f0 [1f2f0] DIR64
+	reloc   89 offset  2f8 [1f2f8] DIR64
+	reloc   90 offset  300 [1f300] DIR64
+	reloc   91 offset  308 [1f308] DIR64
+	reloc   92 offset  310 [1f310] DIR64
+	reloc   93 offset  318 [1f318] DIR64
+	reloc   94 offset  320 [1f320] DIR64
+	reloc   95 offset  328 [1f328] DIR64
+	reloc   96 offset  330 [1f330] DIR64
+	reloc   97 offset  338 [1f338] DIR64
+	reloc   98 offset  340 [1f340] DIR64
+	reloc   99 offset  348 [1f348] DIR64
+	reloc  100 offset  350 [1f350] DIR64
+	reloc  101 offset  358 [1f358] DIR64
+	reloc  102 offset  360 [1f360] DIR64
+	reloc  103 offset  368 [1f368] DIR64
+	reloc  104 offset  370 [1f370] DIR64
+	reloc  105 offset  378 [1f378] DIR64
+	reloc  106 offset  380 [1f380] DIR64
+	reloc  107 offset  388 [1f388] DIR64
+	reloc  108 offset  390 [1f390] DIR64
+	reloc  109 offset  398 [1f398] DIR64
+	reloc  110 offset  3a0 [1f3a0] DIR64
+	reloc  111 offset  3a8 [1f3a8] DIR64
+	reloc  112 offset  3b0 [1f3b0] DIR64
+	reloc  113 offset  3b8 [1f3b8] DIR64
+	reloc  114 offset  3c0 [1f3c0] DIR64
+	reloc  115 offset  3c8 [1f3c8] DIR64
+	reloc  116 offset  3d0 [1f3d0] DIR64
+	reloc  117 offset  3d8 [1f3d8] DIR64
+	reloc  118 offset  3e0 [1f3e0] DIR64
+	reloc  119 offset  3e8 [1f3e8] DIR64
+	reloc  120 offset  3f0 [1f3f0] DIR64
+	reloc  121 offset  3f8 [1f3f8] DIR64
+	reloc  122 offset  400 [1f400] DIR64
+	reloc  123 offset  408 [1f408] DIR64
+	reloc  124 offset  410 [1f410] DIR64
+	reloc  125 offset  418 [1f418] DIR64
+	reloc  126 offset  420 [1f420] DIR64
+	reloc  127 offset  428 [1f428] DIR64
+	reloc  128 offset  430 [1f430] DIR64
+	reloc  129 offset  438 [1f438] DIR64
+	reloc  130 offset  440 [1f440] DIR64
+	reloc  131 offset  448 [1f448] DIR64
+	reloc  132 offset  450 [1f450] DIR64
+	reloc  133 offset  458 [1f458] DIR64
+	reloc  134 offset  460 [1f460] DIR64
+	reloc  135 offset  468 [1f468] DIR64
+	reloc  136 offset  470 [1f470] DIR64
+	reloc  137 offset  478 [1f478] DIR64
+	reloc  138 offset  480 [1f480] DIR64
+	reloc  139 offset  488 [1f488] DIR64
+	reloc  140 offset  490 [1f490] DIR64
+	reloc  141 offset  498 [1f498] DIR64
+	reloc  142 offset  4a0 [1f4a0] DIR64
+	reloc  143 offset  4a8 [1f4a8] DIR64
+	reloc  144 offset  4b0 [1f4b0] DIR64
+	reloc  145 offset  4b8 [1f4b8] DIR64
+	reloc  146 offset  4c0 [1f4c0] DIR64
+	reloc  147 offset  4c8 [1f4c8] DIR64
+	reloc  148 offset  4d0 [1f4d0] DIR64
+	reloc  149 offset  4d8 [1f4d8] DIR64
+	reloc  150 offset  4e0 [1f4e0] DIR64
+	reloc  151 offset  4e8 [1f4e8] DIR64
+	reloc  152 offset  4f0 [1f4f0] DIR64
+	reloc  153 offset  4f8 [1f4f8] DIR64
+	reloc  154 offset  500 [1f500] DIR64
+	reloc  155 offset  508 [1f508] DIR64
+	reloc  156 offset  510 [1f510] DIR64
+	reloc  157 offset  518 [1f518] DIR64
+	reloc  158 offset  520 [1f520] DIR64
+	reloc  159 offset  528 [1f528] DIR64
+	reloc  160 offset  530 [1f530] DIR64
+	reloc  161 offset  538 [1f538] DIR64
+	reloc  162 offset  540 [1f540] DIR64
+	reloc  163 offset  548 [1f548] DIR64
+	reloc  164 offset  550 [1f550] DIR64
+	reloc  165 offset  558 [1f558] DIR64
+	reloc  166 offset  560 [1f560] DIR64
+	reloc  167 offset  568 [1f568] DIR64
+	reloc  168 offset  570 [1f570] DIR64
+	reloc  169 offset  578 [1f578] DIR64
+	reloc  170 offset  580 [1f580] DIR64
+	reloc  171 offset  588 [1f588] DIR64
+	reloc  172 offset  590 [1f590] DIR64
+	reloc  173 offset  598 [1f598] DIR64
+	reloc  174 offset  5a0 [1f5a0] DIR64
+	reloc  175 offset  5a8 [1f5a8] DIR64
+	reloc  176 offset  5b0 [1f5b0] DIR64
+	reloc  177 offset  5b8 [1f5b8] DIR64
+	reloc  178 offset  5c0 [1f5c0] DIR64
+	reloc  179 offset  5c8 [1f5c8] DIR64
+	reloc  180 offset  5d0 [1f5d0] DIR64
+	reloc  181 offset  5d8 [1f5d8] DIR64
+	reloc  182 offset  5e0 [1f5e0] DIR64
+	reloc  183 offset  5e8 [1f5e8] DIR64
+	reloc  184 offset  5f0 [1f5f0] DIR64
+	reloc  185 offset  5f8 [1f5f8] DIR64
+	reloc  186 offset  600 [1f600] DIR64
+	reloc  187 offset  608 [1f608] DIR64
+	reloc  188 offset  610 [1f610] DIR64
+	reloc  189 offset  618 [1f618] DIR64
+	reloc  190 offset  620 [1f620] DIR64
+	reloc  191 offset  628 [1f628] DIR64
+	reloc  192 offset  630 [1f630] DIR64
+	reloc  193 offset  638 [1f638] DIR64
+	reloc  194 offset  640 [1f640] DIR64
+	reloc  195 offset  648 [1f648] DIR64
+	reloc  196 offset  650 [1f650] DIR64
+	reloc  197 offset  658 [1f658] DIR64
+	reloc  198 offset  660 [1f660] DIR64
+	reloc  199 offset  668 [1f668] DIR64
+	reloc  200 offset  670 [1f670] DIR64
+	reloc  201 offset  678 [1f678] DIR64
+	reloc  202 offset  680 [1f680] DIR64
+	reloc  203 offset  688 [1f688] DIR64
+	reloc  204 offset  690 [1f690] DIR64
+	reloc  205 offset  698 [1f698] DIR64
+	reloc  206 offset  6a0 [1f6a0] DIR64
+	reloc  207 offset  6a8 [1f6a8] DIR64
+	reloc  208 offset  6b0 [1f6b0] DIR64
+	reloc  209 offset  6b8 [1f6b8] DIR64
+	reloc  210 offset  6c0 [1f6c0] DIR64
+	reloc  211 offset  6c8 [1f6c8] DIR64
+	reloc  212 offset  6d0 [1f6d0] DIR64
+	reloc  213 offset  6d8 [1f6d8] DIR64
+	reloc  214 offset  6e0 [1f6e0] DIR64
+	reloc  215 offset  6e8 [1f6e8] DIR64
+	reloc  216 offset  6f0 [1f6f0] DIR64
+	reloc  217 offset  6f8 [1f6f8] DIR64
+	reloc  218 offset  700 [1f700] DIR64
+	reloc  219 offset  708 [1f708] DIR64
+	reloc  220 offset  710 [1f710] DIR64
+	reloc  221 offset  718 [1f718] DIR64
+	reloc  222 offset  720 [1f720] DIR64
+	reloc  223 offset  728 [1f728] DIR64
+	reloc  224 offset  730 [1f730] DIR64
+	reloc  225 offset  738 [1f738] DIR64
+	reloc  226 offset  740 [1f740] DIR64
+	reloc  227 offset  748 [1f748] DIR64
+	reloc  228 offset  750 [1f750] DIR64
+	reloc  229 offset  758 [1f758] DIR64
+	reloc  230 offset  760 [1f760] DIR64
+	reloc  231 offset  768 [1f768] DIR64
+	reloc  232 offset  770 [1f770] DIR64
+	reloc  233 offset  778 [1f778] DIR64
+	reloc  234 offset  780 [1f780] DIR64
+	reloc  235 offset  788 [1f788] DIR64
+	reloc  236 offset  790 [1f790] DIR64
+	reloc  237 offset  798 [1f798] DIR64
+	reloc  238 offset  7a0 [1f7a0] DIR64
+	reloc  239 offset  7a8 [1f7a8] DIR64
+	reloc  240 offset  7b0 [1f7b0] DIR64
+	reloc  241 offset  7b8 [1f7b8] DIR64
+	reloc  242 offset  7c0 [1f7c0] DIR64
+	reloc  243 offset  7c8 [1f7c8] DIR64
+	reloc  244 offset  7d0 [1f7d0] DIR64
+	reloc  245 offset  7d8 [1f7d8] DIR64
+	reloc  246 offset  7e0 [1f7e0] DIR64
+	reloc  247 offset  7e8 [1f7e8] DIR64
+	reloc  248 offset  7f0 [1f7f0] DIR64
+	reloc  249 offset  7f8 [1f7f8] DIR64
+	reloc  250 offset  800 [1f800] DIR64
+	reloc  251 offset  808 [1f808] DIR64
+	reloc  252 offset  810 [1f810] DIR64
+	reloc  253 offset  818 [1f818] DIR64
+	reloc  254 offset  820 [1f820] DIR64
+	reloc  255 offset  828 [1f828] DIR64
+	reloc  256 offset  830 [1f830] DIR64
+	reloc  257 offset  838 [1f838] DIR64
+	reloc  258 offset  840 [1f840] DIR64
+	reloc  259 offset  848 [1f848] DIR64
+	reloc  260 offset  850 [1f850] DIR64
+	reloc  261 offset  858 [1f858] DIR64
+	reloc  262 offset  860 [1f860] DIR64
+	reloc  263 offset  868 [1f868] DIR64
+	reloc  264 offset  870 [1f870] DIR64
+	reloc  265 offset  878 [1f878] DIR64
+	reloc  266 offset  880 [1f880] DIR64
+	reloc  267 offset  888 [1f888] DIR64
+	reloc  268 offset  890 [1f890] DIR64
+	reloc  269 offset  898 [1f898] DIR64
+	reloc  270 offset  8a0 [1f8a0] DIR64
+	reloc  271 offset  8a8 [1f8a8] DIR64
+	reloc  272 offset  8b0 [1f8b0] DIR64
+	reloc  273 offset  8b8 [1f8b8] DIR64
+	reloc  274 offset  8c0 [1f8c0] DIR64
+	reloc  275 offset  8c8 [1f8c8] DIR64
+	reloc  276 offset  8d0 [1f8d0] DIR64
+	reloc  277 offset  8d8 [1f8d8] DIR64
+	reloc  278 offset  8e0 [1f8e0] DIR64
+	reloc  279 offset  8e8 [1f8e8] DIR64
+	reloc  280 offset  8f0 [1f8f0] DIR64
+	reloc  281 offset  8f8 [1f8f8] DIR64
+	reloc  282 offset  900 [1f900] DIR64
+	reloc  283 offset  908 [1f908] DIR64
+	reloc  284 offset  910 [1f910] DIR64
+	reloc  285 offset  918 [1f918] DIR64
+	reloc  286 offset  920 [1f920] DIR64
+	reloc  287 offset  928 [1f928] DIR64
+	reloc  288 offset  930 [1f930] DIR64
+	reloc  289 offset  938 [1f938] DIR64
+	reloc  290 offset  940 [1f940] DIR64
+	reloc  291 offset  948 [1f948] DIR64
+	reloc  292 offset  950 [1f950] DIR64
+	reloc  293 offset  958 [1f958] DIR64
+	reloc  294 offset  960 [1f960] DIR64
+	reloc  295 offset  968 [1f968] DIR64
+	reloc  296 offset  970 [1f970] DIR64
+	reloc  297 offset  978 [1f978] DIR64
+	reloc  298 offset  980 [1f980] DIR64
+	reloc  299 offset  988 [1f988] DIR64
+	reloc  300 offset  990 [1f990] DIR64
+	reloc  301 offset  998 [1f998] DIR64
+	reloc  302 offset  9a0 [1f9a0] DIR64
+	reloc  303 offset  9a8 [1f9a8] DIR64
+	reloc  304 offset  9b0 [1f9b0] DIR64
+	reloc  305 offset  9b8 [1f9b8] DIR64
+	reloc  306 offset  9c0 [1f9c0] DIR64
+	reloc  307 offset  9c8 [1f9c8] DIR64
+	reloc  308 offset  9d0 [1f9d0] DIR64
+	reloc  309 offset  9d8 [1f9d8] DIR64
+	reloc  310 offset  9e0 [1f9e0] DIR64
+	reloc  311 offset  9e8 [1f9e8] DIR64
+	reloc  312 offset  9f0 [1f9f0] DIR64
+	reloc  313 offset  9f8 [1f9f8] DIR64
+	reloc  314 offset  a00 [1fa00] DIR64
+	reloc  315 offset  a08 [1fa08] DIR64
+	reloc  316 offset  a10 [1fa10] DIR64
+	reloc  317 offset  a18 [1fa18] DIR64
+	reloc  318 offset  a20 [1fa20] DIR64
+	reloc  319 offset  a28 [1fa28] DIR64
+	reloc  320 offset  a30 [1fa30] DIR64
+	reloc  321 offset  a38 [1fa38] DIR64
+	reloc  322 offset  a40 [1fa40] DIR64
+	reloc  323 offset  a48 [1fa48] DIR64
+	reloc  324 offset  a50 [1fa50] DIR64
+	reloc  325 offset  a58 [1fa58] DIR64
+	reloc  326 offset  a60 [1fa60] DIR64
+	reloc  327 offset  a68 [1fa68] DIR64
+	reloc  328 offset  a70 [1fa70] DIR64
+	reloc  329 offset  a78 [1fa78] DIR64
+	reloc  330 offset  a80 [1fa80] DIR64
+	reloc  331 offset  a88 [1fa88] DIR64
+	reloc  332 offset  a90 [1fa90] DIR64
+	reloc  333 offset  a98 [1fa98] DIR64
+	reloc  334 offset  aa0 [1faa0] DIR64
+	reloc  335 offset  aa8 [1faa8] DIR64
+	reloc  336 offset  ab0 [1fab0] DIR64
+	reloc  337 offset  ab8 [1fab8] DIR64
+	reloc  338 offset  ac0 [1fac0] DIR64
+	reloc  339 offset  ac8 [1fac8] DIR64
+	reloc  340 offset  ad0 [1fad0] DIR64
+	reloc  341 offset  ad8 [1fad8] DIR64
+	reloc  342 offset  ae0 [1fae0] DIR64
+	reloc  343 offset  ae8 [1fae8] DIR64
+	reloc  344 offset  af0 [1faf0] DIR64
+	reloc  345 offset  af8 [1faf8] DIR64
+	reloc  346 offset  b00 [1fb00] DIR64
+	reloc  347 offset  b08 [1fb08] DIR64
+	reloc  348 offset  b10 [1fb10] DIR64
+	reloc  349 offset  b18 [1fb18] DIR64
+	reloc  350 offset  b20 [1fb20] DIR64
+	reloc  351 offset  b28 [1fb28] DIR64
+	reloc  352 offset  b30 [1fb30] DIR64
+	reloc  353 offset  b38 [1fb38] DIR64
+	reloc  354 offset  b40 [1fb40] DIR64
+	reloc  355 offset  b48 [1fb48] DIR64
+	reloc  356 offset  b50 [1fb50] DIR64
+	reloc  357 offset  b58 [1fb58] DIR64
+	reloc  358 offset  b60 [1fb60] DIR64
+	reloc  359 offset  b68 [1fb68] DIR64
+	reloc  360 offset  b70 [1fb70] DIR64
+	reloc  361 offset  b78 [1fb78] DIR64
+	reloc  362 offset  b80 [1fb80] DIR64
+	reloc  363 offset  b88 [1fb88] DIR64
+	reloc  364 offset  b90 [1fb90] DIR64
+	reloc  365 offset  b98 [1fb98] DIR64
+	reloc  366 offset  ba0 [1fba0] DIR64
+	reloc  367 offset  ba8 [1fba8] DIR64
+	reloc  368 offset  bb0 [1fbb0] DIR64
+	reloc  369 offset  bb8 [1fbb8] DIR64
+	reloc  370 offset  bc0 [1fbc0] DIR64
+	reloc  371 offset  bc8 [1fbc8] DIR64
+	reloc  372 offset  bd0 [1fbd0] DIR64
+	reloc  373 offset  bd8 [1fbd8] DIR64
+	reloc  374 offset  be0 [1fbe0] DIR64
+	reloc  375 offset  be8 [1fbe8] DIR64
+	reloc  376 offset  bf0 [1fbf0] DIR64
+	reloc  377 offset  bf8 [1fbf8] DIR64
+	reloc  378 offset  c00 [1fc00] DIR64
+	reloc  379 offset  c08 [1fc08] DIR64
+	reloc  380 offset  c10 [1fc10] DIR64
+	reloc  381 offset  c18 [1fc18] DIR64
+	reloc  382 offset  c20 [1fc20] DIR64
+	reloc  383 offset  c28 [1fc28] DIR64
+	reloc  384 offset  c30 [1fc30] DIR64
+	reloc  385 offset  c38 [1fc38] DIR64
+	reloc  386 offset  c40 [1fc40] DIR64
+	reloc  387 offset  c48 [1fc48] DIR64
+	reloc  388 offset  c50 [1fc50] DIR64
+	reloc  389 offset  c58 [1fc58] DIR64
+	reloc  390 offset  c60 [1fc60] DIR64
+	reloc  391 offset  c68 [1fc68] DIR64
+	reloc  392 offset  c70 [1fc70] DIR64
+	reloc  393 offset  c78 [1fc78] DIR64
+	reloc  394 offset  c80 [1fc80] DIR64
+	reloc  395 offset  c88 [1fc88] DIR64
+	reloc  396 offset  c90 [1fc90] DIR64
+	reloc  397 offset  c98 [1fc98] DIR64
+	reloc  398 offset  ca0 [1fca0] DIR64
+	reloc  399 offset  ca8 [1fca8] DIR64
+	reloc  400 offset  cb0 [1fcb0] DIR64
+	reloc  401 offset  cb8 [1fcb8] DIR64
+	reloc  402 offset  cc0 [1fcc0] DIR64
+	reloc  403 offset  cc8 [1fcc8] DIR64
+	reloc  404 offset  cd0 [1fcd0] DIR64
+	reloc  405 offset  cd8 [1fcd8] DIR64
+	reloc  406 offset  ce0 [1fce0] DIR64
+	reloc  407 offset  ce8 [1fce8] DIR64
+	reloc  408 offset  cf0 [1fcf0] DIR64
+	reloc  409 offset  cf8 [1fcf8] DIR64
+	reloc  410 offset  d00 [1fd00] DIR64
+	reloc  411 offset  d08 [1fd08] DIR64
+	reloc  412 offset  d10 [1fd10] DIR64
+	reloc  413 offset  d18 [1fd18] DIR64
+	reloc  414 offset  d20 [1fd20] DIR64
+	reloc  415 offset  d28 [1fd28] DIR64
+	reloc  416 offset  d30 [1fd30] DIR64
+	reloc  417 offset  d38 [1fd38] DIR64
+	reloc  418 offset  d40 [1fd40] DIR64
+	reloc  419 offset  d48 [1fd48] DIR64
+	reloc  420 offset  d50 [1fd50] DIR64
+	reloc  421 offset  d58 [1fd58] DIR64
+	reloc  422 offset  d60 [1fd60] DIR64
+	reloc  423 offset  d68 [1fd68] DIR64
+	reloc  424 offset  d70 [1fd70] DIR64
+	reloc  425 offset  d78 [1fd78] DIR64
+	reloc  426 offset  d80 [1fd80] DIR64
+	reloc  427 offset  d88 [1fd88] DIR64
+	reloc  428 offset  d90 [1fd90] DIR64
+	reloc  429 offset  d98 [1fd98] DIR64
+	reloc  430 offset  da0 [1fda0] DIR64
+	reloc  431 offset  da8 [1fda8] DIR64
+	reloc  432 offset  db0 [1fdb0] DIR64
+	reloc  433 offset  db8 [1fdb8] DIR64
+	reloc  434 offset  dc0 [1fdc0] DIR64
+	reloc  435 offset  dc8 [1fdc8] DIR64
+	reloc  436 offset  dd0 [1fdd0] DIR64
+	reloc  437 offset  dd8 [1fdd8] DIR64
+	reloc  438 offset  de0 [1fde0] DIR64
+	reloc  439 offset  de8 [1fde8] DIR64
+	reloc  440 offset  df0 [1fdf0] DIR64
+	reloc  441 offset  df8 [1fdf8] DIR64
+	reloc  442 offset  e00 [1fe00] DIR64
+	reloc  443 offset  e08 [1fe08] DIR64
+	reloc  444 offset  e10 [1fe10] DIR64
+	reloc  445 offset  e18 [1fe18] DIR64
+	reloc  446 offset  e20 [1fe20] DIR64
+	reloc  447 offset  e28 [1fe28] DIR64
+	reloc  448 offset  e30 [1fe30] DIR64
+	reloc  449 offset  e38 [1fe38] DIR64
+	reloc  450 offset  e40 [1fe40] DIR64
+	reloc  451 offset  e48 [1fe48] DIR64
+	reloc  452 offset  e50 [1fe50] DIR64
+	reloc  453 offset  e58 [1fe58] DIR64
+	reloc  454 offset  e60 [1fe60] DIR64
+	reloc  455 offset  e68 [1fe68] DIR64
+	reloc  456 offset  e70 [1fe70] DIR64
+	reloc  457 offset  e78 [1fe78] DIR64
+	reloc  458 offset  e80 [1fe80] DIR64
+	reloc  459 offset  e88 [1fe88] DIR64
+	reloc  460 offset  e90 [1fe90] DIR64
+	reloc  461 offset  e98 [1fe98] DIR64
+	reloc  462 offset  ea0 [1fea0] DIR64
+	reloc  463 offset  ea8 [1fea8] DIR64
+	reloc  464 offset  eb0 [1feb0] DIR64
+	reloc  465 offset  eb8 [1feb8] DIR64
+	reloc  466 offset  ec0 [1fec0] DIR64
+	reloc  467 offset  ec8 [1fec8] DIR64
+	reloc  468 offset  ed0 [1fed0] DIR64
+	reloc  469 offset  ed8 [1fed8] DIR64
+	reloc  470 offset  ee0 [1fee0] DIR64
+	reloc  471 offset  ee8 [1fee8] DIR64
+	reloc  472 offset  ef0 [1fef0] DIR64
+	reloc  473 offset  ef8 [1fef8] DIR64
+	reloc  474 offset  f00 [1ff00] DIR64
+	reloc  475 offset  f08 [1ff08] DIR64
+	reloc  476 offset  f10 [1ff10] DIR64
+	reloc  477 offset  f18 [1ff18] DIR64
+	reloc  478 offset  f20 [1ff20] DIR64
+	reloc  479 offset  f28 [1ff28] DIR64
+	reloc  480 offset  f30 [1ff30] DIR64
+	reloc  481 offset  f38 [1ff38] DIR64
+	reloc  482 offset  f40 [1ff40] DIR64
+	reloc  483 offset  f48 [1ff48] DIR64
+	reloc  484 offset  f50 [1ff50] DIR64
+	reloc  485 offset  f58 [1ff58] DIR64
+	reloc  486 offset  f60 [1ff60] DIR64
+	reloc  487 offset  f68 [1ff68] DIR64
+	reloc  488 offset  f70 [1ff70] DIR64
+	reloc  489 offset  f78 [1ff78] DIR64
+	reloc  490 offset  f80 [1ff80] DIR64
+	reloc  491 offset  f88 [1ff88] DIR64
+	reloc  492 offset  f90 [1ff90] DIR64
+	reloc  493 offset  f98 [1ff98] DIR64
+	reloc  494 offset  fa0 [1ffa0] DIR64
+	reloc  495 offset  fa8 [1ffa8] DIR64
+	reloc  496 offset  fb0 [1ffb0] DIR64
+	reloc  497 offset  fb8 [1ffb8] DIR64
+	reloc  498 offset  fc0 [1ffc0] DIR64
+	reloc  499 offset  fc8 [1ffc8] DIR64
+	reloc  500 offset  fd0 [1ffd0] DIR64
+	reloc  501 offset  fd8 [1ffd8] DIR64
+	reloc  502 offset  fe0 [1ffe0] DIR64
+	reloc  503 offset  fe8 [1ffe8] DIR64
+	reloc  504 offset  ff0 [1fff0] DIR64
+	reloc  505 offset  ff8 [1fff8] DIR64
+
+Virtual Address: 00020000 Chunk size 1032 (0x408) Number of fixups 512
+	reloc    0 offset    0 [20000] DIR64
+	reloc    1 offset    8 [20008] DIR64
+	reloc    2 offset   10 [20010] DIR64
+	reloc    3 offset   18 [20018] DIR64
+	reloc    4 offset   20 [20020] DIR64
+	reloc    5 offset   28 [20028] DIR64
+	reloc    6 offset   30 [20030] DIR64
+	reloc    7 offset   38 [20038] DIR64
+	reloc    8 offset   40 [20040] DIR64
+	reloc    9 offset   48 [20048] DIR64
+	reloc   10 offset   50 [20050] DIR64
+	reloc   11 offset   58 [20058] DIR64
+	reloc   12 offset   60 [20060] DIR64
+	reloc   13 offset   68 [20068] DIR64
+	reloc   14 offset   70 [20070] DIR64
+	reloc   15 offset   78 [20078] DIR64
+	reloc   16 offset   80 [20080] DIR64
+	reloc   17 offset   88 [20088] DIR64
+	reloc   18 offset   90 [20090] DIR64
+	reloc   19 offset   98 [20098] DIR64
+	reloc   20 offset   a0 [200a0] DIR64
+	reloc   21 offset   a8 [200a8] DIR64
+	reloc   22 offset   b0 [200b0] DIR64
+	reloc   23 offset   b8 [200b8] DIR64
+	reloc   24 offset   c0 [200c0] DIR64
+	reloc   25 offset   c8 [200c8] DIR64
+	reloc   26 offset   d0 [200d0] DIR64
+	reloc   27 offset   d8 [200d8] DIR64
+	reloc   28 offset   e0 [200e0] DIR64
+	reloc   29 offset   e8 [200e8] DIR64
+	reloc   30 offset   f0 [200f0] DIR64
+	reloc   31 offset   f8 [200f8] DIR64
+	reloc   32 offset  100 [20100] DIR64
+	reloc   33 offset  108 [20108] DIR64
+	reloc   34 offset  110 [20110] DIR64
+	reloc   35 offset  118 [20118] DIR64
+	reloc   36 offset  120 [20120] DIR64
+	reloc   37 offset  128 [20128] DIR64
+	reloc   38 offset  130 [20130] DIR64
+	reloc   39 offset  138 [20138] DIR64
+	reloc   40 offset  140 [20140] DIR64
+	reloc   41 offset  148 [20148] DIR64
+	reloc   42 offset  150 [20150] DIR64
+	reloc   43 offset  158 [20158] DIR64
+	reloc   44 offset  160 [20160] DIR64
+	reloc   45 offset  168 [20168] DIR64
+	reloc   46 offset  170 [20170] DIR64
+	reloc   47 offset  178 [20178] DIR64
+	reloc   48 offset  180 [20180] DIR64
+	reloc   49 offset  188 [20188] DIR64
+	reloc   50 offset  190 [20190] DIR64
+	reloc   51 offset  198 [20198] DIR64
+	reloc   52 offset  1a0 [201a0] DIR64
+	reloc   53 offset  1a8 [201a8] DIR64
+	reloc   54 offset  1b0 [201b0] DIR64
+	reloc   55 offset  1b8 [201b8] DIR64
+	reloc   56 offset  1c0 [201c0] DIR64
+	reloc   57 offset  1c8 [201c8] DIR64
+	reloc   58 offset  1d0 [201d0] DIR64
+	reloc   59 offset  1d8 [201d8] DIR64
+	reloc   60 offset  1e0 [201e0] DIR64
+	reloc   61 offset  1e8 [201e8] DIR64
+	reloc   62 offset  1f0 [201f0] DIR64
+	reloc   63 offset  1f8 [201f8] DIR64
+	reloc   64 offset  200 [20200] DIR64
+	reloc   65 offset  208 [20208] DIR64
+	reloc   66 offset  210 [20210] DIR64
+	reloc   67 offset  218 [20218] DIR64
+	reloc   68 offset  220 [20220] DIR64
+	reloc   69 offset  228 [20228] DIR64
+	reloc   70 offset  230 [20230] DIR64
+	reloc   71 offset  238 [20238] DIR64
+	reloc   72 offset  240 [20240] DIR64
+	reloc   73 offset  248 [20248] DIR64
+	reloc   74 offset  250 [20250] DIR64
+	reloc   75 offset  258 [20258] DIR64
+	reloc   76 offset  260 [20260] DIR64
+	reloc   77 offset  268 [20268] DIR64
+	reloc   78 offset  270 [20270] DIR64
+	reloc   79 offset  278 [20278] DIR64
+	reloc   80 offset  280 [20280] DIR64
+	reloc   81 offset  288 [20288] DIR64
+	reloc   82 offset  290 [20290] DIR64
+	reloc   83 offset  298 [20298] DIR64
+	reloc   84 offset  2a0 [202a0] DIR64
+	reloc   85 offset  2a8 [202a8] DIR64
+	reloc   86 offset  2b0 [202b0] DIR64
+	reloc   87 offset  2b8 [202b8] DIR64
+	reloc   88 offset  2c0 [202c0] DIR64
+	reloc   89 offset  2c8 [202c8] DIR64
+	reloc   90 offset  2d0 [202d0] DIR64
+	reloc   91 offset  2d8 [202d8] DIR64
+	reloc   92 offset  2e0 [202e0] DIR64
+	reloc   93 offset  2e8 [202e8] DIR64
+	reloc   94 offset  2f0 [202f0] DIR64
+	reloc   95 offset  2f8 [202f8] DIR64
+	reloc   96 offset  300 [20300] DIR64
+	reloc   97 offset  308 [20308] DIR64
+	reloc   98 offset  310 [20310] DIR64
+	reloc   99 offset  318 [20318] DIR64
+	reloc  100 offset  320 [20320] DIR64
+	reloc  101 offset  328 [20328] DIR64
+	reloc  102 offset  330 [20330] DIR64
+	reloc  103 offset  338 [20338] DIR64
+	reloc  104 offset  340 [20340] DIR64
+	reloc  105 offset  348 [20348] DIR64
+	reloc  106 offset  350 [20350] DIR64
+	reloc  107 offset  358 [20358] DIR64
+	reloc  108 offset  360 [20360] DIR64
+	reloc  109 offset  368 [20368] DIR64
+	reloc  110 offset  370 [20370] DIR64
+	reloc  111 offset  378 [20378] DIR64
+	reloc  112 offset  380 [20380] DIR64
+	reloc  113 offset  388 [20388] DIR64
+	reloc  114 offset  390 [20390] DIR64
+	reloc  115 offset  398 [20398] DIR64
+	reloc  116 offset  3a0 [203a0] DIR64
+	reloc  117 offset  3a8 [203a8] DIR64
+	reloc  118 offset  3b0 [203b0] DIR64
+	reloc  119 offset  3b8 [203b8] DIR64
+	reloc  120 offset  3c0 [203c0] DIR64
+	reloc  121 offset  3c8 [203c8] DIR64
+	reloc  122 offset  3d0 [203d0] DIR64
+	reloc  123 offset  3d8 [203d8] DIR64
+	reloc  124 offset  3e0 [203e0] DIR64
+	reloc  125 offset  3e8 [203e8] DIR64
+	reloc  126 offset  3f0 [203f0] DIR64
+	reloc  127 offset  3f8 [203f8] DIR64
+	reloc  128 offset  400 [20400] DIR64
+	reloc  129 offset  408 [20408] DIR64
+	reloc  130 offset  410 [20410] DIR64
+	reloc  131 offset  418 [20418] DIR64
+	reloc  132 offset  420 [20420] DIR64
+	reloc  133 offset  428 [20428] DIR64
+	reloc  134 offset  430 [20430] DIR64
+	reloc  135 offset  438 [20438] DIR64
+	reloc  136 offset  440 [20440] DIR64
+	reloc  137 offset  448 [20448] DIR64
+	reloc  138 offset  450 [20450] DIR64
+	reloc  139 offset  458 [20458] DIR64
+	reloc  140 offset  460 [20460] DIR64
+	reloc  141 offset  468 [20468] DIR64
+	reloc  142 offset  470 [20470] DIR64
+	reloc  143 offset  478 [20478] DIR64
+	reloc  144 offset  480 [20480] DIR64
+	reloc  145 offset  488 [20488] DIR64
+	reloc  146 offset  490 [20490] DIR64
+	reloc  147 offset  498 [20498] DIR64
+	reloc  148 offset  4a0 [204a0] DIR64
+	reloc  149 offset  4a8 [204a8] DIR64
+	reloc  150 offset  4b0 [204b0] DIR64
+	reloc  151 offset  4b8 [204b8] DIR64
+	reloc  152 offset  4c0 [204c0] DIR64
+	reloc  153 offset  4c8 [204c8] DIR64
+	reloc  154 offset  4d0 [204d0] DIR64
+	reloc  155 offset  4d8 [204d8] DIR64
+	reloc  156 offset  4e0 [204e0] DIR64
+	reloc  157 offset  4e8 [204e8] DIR64
+	reloc  158 offset  4f0 [204f0] DIR64
+	reloc  159 offset  4f8 [204f8] DIR64
+	reloc  160 offset  500 [20500] DIR64
+	reloc  161 offset  508 [20508] DIR64
+	reloc  162 offset  510 [20510] DIR64
+	reloc  163 offset  518 [20518] DIR64
+	reloc  164 offset  520 [20520] DIR64
+	reloc  165 offset  528 [20528] DIR64
+	reloc  166 offset  530 [20530] DIR64
+	reloc  167 offset  538 [20538] DIR64
+	reloc  168 offset  540 [20540] DIR64
+	reloc  169 offset  548 [20548] DIR64
+	reloc  170 offset  550 [20550] DIR64
+	reloc  171 offset  558 [20558] DIR64
+	reloc  172 offset  560 [20560] DIR64
+	reloc  173 offset  568 [20568] DIR64
+	reloc  174 offset  570 [20570] DIR64
+	reloc  175 offset  578 [20578] DIR64
+	reloc  176 offset  580 [20580] DIR64
+	reloc  177 offset  588 [20588] DIR64
+	reloc  178 offset  590 [20590] DIR64
+	reloc  179 offset  598 [20598] DIR64
+	reloc  180 offset  5a0 [205a0] DIR64
+	reloc  181 offset  5a8 [205a8] DIR64
+	reloc  182 offset  5b0 [205b0] DIR64
+	reloc  183 offset  5b8 [205b8] DIR64
+	reloc  184 offset  5c0 [205c0] DIR64
+	reloc  185 offset  5c8 [205c8] DIR64
+	reloc  186 offset  5d0 [205d0] DIR64
+	reloc  187 offset  5d8 [205d8] DIR64
+	reloc  188 offset  5e0 [205e0] DIR64
+	reloc  189 offset  5e8 [205e8] DIR64
+	reloc  190 offset  5f0 [205f0] DIR64
+	reloc  191 offset  5f8 [205f8] DIR64
+	reloc  192 offset  600 [20600] DIR64
+	reloc  193 offset  608 [20608] DIR64
+	reloc  194 offset  610 [20610] DIR64
+	reloc  195 offset  618 [20618] DIR64
+	reloc  196 offset  620 [20620] DIR64
+	reloc  197 offset  628 [20628] DIR64
+	reloc  198 offset  630 [20630] DIR64
+	reloc  199 offset  638 [20638] DIR64
+	reloc  200 offset  640 [20640] DIR64
+	reloc  201 offset  648 [20648] DIR64
+	reloc  202 offset  650 [20650] DIR64
+	reloc  203 offset  658 [20658] DIR64
+	reloc  204 offset  660 [20660] DIR64
+	reloc  205 offset  668 [20668] DIR64
+	reloc  206 offset  670 [20670] DIR64
+	reloc  207 offset  678 [20678] DIR64
+	reloc  208 offset  680 [20680] DIR64
+	reloc  209 offset  688 [20688] DIR64
+	reloc  210 offset  690 [20690] DIR64
+	reloc  211 offset  698 [20698] DIR64
+	reloc  212 offset  6a0 [206a0] DIR64
+	reloc  213 offset  6a8 [206a8] DIR64
+	reloc  214 offset  6b0 [206b0] DIR64
+	reloc  215 offset  6b8 [206b8] DIR64
+	reloc  216 offset  6c0 [206c0] DIR64
+	reloc  217 offset  6c8 [206c8] DIR64
+	reloc  218 offset  6d0 [206d0] DIR64
+	reloc  219 offset  6d8 [206d8] DIR64
+	reloc  220 offset  6e0 [206e0] DIR64
+	reloc  221 offset  6e8 [206e8] DIR64
+	reloc  222 offset  6f0 [206f0] DIR64
+	reloc  223 offset  6f8 [206f8] DIR64
+	reloc  224 offset  700 [20700] DIR64
+	reloc  225 offset  708 [20708] DIR64
+	reloc  226 offset  710 [20710] DIR64
+	reloc  227 offset  718 [20718] DIR64
+	reloc  228 offset  720 [20720] DIR64
+	reloc  229 offset  728 [20728] DIR64
+	reloc  230 offset  730 [20730] DIR64
+	reloc  231 offset  738 [20738] DIR64
+	reloc  232 offset  740 [20740] DIR64
+	reloc  233 offset  748 [20748] DIR64
+	reloc  234 offset  750 [20750] DIR64
+	reloc  235 offset  758 [20758] DIR64
+	reloc  236 offset  760 [20760] DIR64
+	reloc  237 offset  768 [20768] DIR64
+	reloc  238 offset  770 [20770] DIR64
+	reloc  239 offset  778 [20778] DIR64
+	reloc  240 offset  780 [20780] DIR64
+	reloc  241 offset  788 [20788] DIR64
+	reloc  242 offset  790 [20790] DIR64
+	reloc  243 offset  798 [20798] DIR64
+	reloc  244 offset  7a0 [207a0] DIR64
+	reloc  245 offset  7a8 [207a8] DIR64
+	reloc  246 offset  7b0 [207b0] DIR64
+	reloc  247 offset  7b8 [207b8] DIR64
+	reloc  248 offset  7c0 [207c0] DIR64
+	reloc  249 offset  7c8 [207c8] DIR64
+	reloc  250 offset  7d0 [207d0] DIR64
+	reloc  251 offset  7d8 [207d8] DIR64
+	reloc  252 offset  7e0 [207e0] DIR64
+	reloc  253 offset  7e8 [207e8] DIR64
+	reloc  254 offset  7f0 [207f0] DIR64
+	reloc  255 offset  7f8 [207f8] DIR64
+	reloc  256 offset  800 [20800] DIR64
+	reloc  257 offset  808 [20808] DIR64
+	reloc  258 offset  810 [20810] DIR64
+	reloc  259 offset  818 [20818] DIR64
+	reloc  260 offset  820 [20820] DIR64
+	reloc  261 offset  828 [20828] DIR64
+	reloc  262 offset  830 [20830] DIR64
+	reloc  263 offset  838 [20838] DIR64
+	reloc  264 offset  840 [20840] DIR64
+	reloc  265 offset  848 [20848] DIR64
+	reloc  266 offset  850 [20850] DIR64
+	reloc  267 offset  858 [20858] DIR64
+	reloc  268 offset  860 [20860] DIR64
+	reloc  269 offset  868 [20868] DIR64
+	reloc  270 offset  870 [20870] DIR64
+	reloc  271 offset  878 [20878] DIR64
+	reloc  272 offset  880 [20880] DIR64
+	reloc  273 offset  888 [20888] DIR64
+	reloc  274 offset  890 [20890] DIR64
+	reloc  275 offset  898 [20898] DIR64
+	reloc  276 offset  8a0 [208a0] DIR64
+	reloc  277 offset  8a8 [208a8] DIR64
+	reloc  278 offset  8b0 [208b0] DIR64
+	reloc  279 offset  8b8 [208b8] DIR64
+	reloc  280 offset  8c0 [208c0] DIR64
+	reloc  281 offset  8c8 [208c8] DIR64
+	reloc  282 offset  8d0 [208d0] DIR64
+	reloc  283 offset  8d8 [208d8] DIR64
+	reloc  284 offset  8e0 [208e0] DIR64
+	reloc  285 offset  8e8 [208e8] DIR64
+	reloc  286 offset  8f0 [208f0] DIR64
+	reloc  287 offset  8f8 [208f8] DIR64
+	reloc  288 offset  900 [20900] DIR64
+	reloc  289 offset  908 [20908] DIR64
+	reloc  290 offset  910 [20910] DIR64
+	reloc  291 offset  918 [20918] DIR64
+	reloc  292 offset  920 [20920] DIR64
+	reloc  293 offset  928 [20928] DIR64
+	reloc  294 offset  930 [20930] DIR64
+	reloc  295 offset  938 [20938] DIR64
+	reloc  296 offset  940 [20940] DIR64
+	reloc  297 offset  948 [20948] DIR64
+	reloc  298 offset  950 [20950] DIR64
+	reloc  299 offset  958 [20958] DIR64
+	reloc  300 offset  960 [20960] DIR64
+	reloc  301 offset  968 [20968] DIR64
+	reloc  302 offset  970 [20970] DIR64
+	reloc  303 offset  978 [20978] DIR64
+	reloc  304 offset  980 [20980] DIR64
+	reloc  305 offset  988 [20988] DIR64
+	reloc  306 offset  990 [20990] DIR64
+	reloc  307 offset  998 [20998] DIR64
+	reloc  308 offset  9a0 [209a0] DIR64
+	reloc  309 offset  9a8 [209a8] DIR64
+	reloc  310 offset  9b0 [209b0] DIR64
+	reloc  311 offset  9b8 [209b8] DIR64
+	reloc  312 offset  9c0 [209c0] DIR64
+	reloc  313 offset  9c8 [209c8] DIR64
+	reloc  314 offset  9d0 [209d0] DIR64
+	reloc  315 offset  9d8 [209d8] DIR64
+	reloc  316 offset  9e0 [209e0] DIR64
+	reloc  317 offset  9e8 [209e8] DIR64
+	reloc  318 offset  9f0 [209f0] DIR64
+	reloc  319 offset  9f8 [209f8] DIR64
+	reloc  320 offset  a00 [20a00] DIR64
+	reloc  321 offset  a08 [20a08] DIR64
+	reloc  322 offset  a10 [20a10] DIR64
+	reloc  323 offset  a18 [20a18] DIR64
+	reloc  324 offset  a20 [20a20] DIR64
+	reloc  325 offset  a28 [20a28] DIR64
+	reloc  326 offset  a30 [20a30] DIR64
+	reloc  327 offset  a38 [20a38] DIR64
+	reloc  328 offset  a40 [20a40] DIR64
+	reloc  329 offset  a48 [20a48] DIR64
+	reloc  330 offset  a50 [20a50] DIR64
+	reloc  331 offset  a58 [20a58] DIR64
+	reloc  332 offset  a60 [20a60] DIR64
+	reloc  333 offset  a68 [20a68] DIR64
+	reloc  334 offset  a70 [20a70] DIR64
+	reloc  335 offset  a78 [20a78] DIR64
+	reloc  336 offset  a80 [20a80] DIR64
+	reloc  337 offset  a88 [20a88] DIR64
+	reloc  338 offset  a90 [20a90] DIR64
+	reloc  339 offset  a98 [20a98] DIR64
+	reloc  340 offset  aa0 [20aa0] DIR64
+	reloc  341 offset  aa8 [20aa8] DIR64
+	reloc  342 offset  ab0 [20ab0] DIR64
+	reloc  343 offset  ab8 [20ab8] DIR64
+	reloc  344 offset  ac0 [20ac0] DIR64
+	reloc  345 offset  ac8 [20ac8] DIR64
+	reloc  346 offset  ad0 [20ad0] DIR64
+	reloc  347 offset  ad8 [20ad8] DIR64
+	reloc  348 offset  ae0 [20ae0] DIR64
+	reloc  349 offset  ae8 [20ae8] DIR64
+	reloc  350 offset  af0 [20af0] DIR64
+	reloc  351 offset  af8 [20af8] DIR64
+	reloc  352 offset  b00 [20b00] DIR64
+	reloc  353 offset  b08 [20b08] DIR64
+	reloc  354 offset  b10 [20b10] DIR64
+	reloc  355 offset  b18 [20b18] DIR64
+	reloc  356 offset  b20 [20b20] DIR64
+	reloc  357 offset  b28 [20b28] DIR64
+	reloc  358 offset  b30 [20b30] DIR64
+	reloc  359 offset  b38 [20b38] DIR64
+	reloc  360 offset  b40 [20b40] DIR64
+	reloc  361 offset  b48 [20b48] DIR64
+	reloc  362 offset  b50 [20b50] DIR64
+	reloc  363 offset  b58 [20b58] DIR64
+	reloc  364 offset  b60 [20b60] DIR64
+	reloc  365 offset  b68 [20b68] DIR64
+	reloc  366 offset  b70 [20b70] DIR64
+	reloc  367 offset  b78 [20b78] DIR64
+	reloc  368 offset  b80 [20b80] DIR64
+	reloc  369 offset  b88 [20b88] DIR64
+	reloc  370 offset  b90 [20b90] DIR64
+	reloc  371 offset  b98 [20b98] DIR64
+	reloc  372 offset  ba0 [20ba0] DIR64
+	reloc  373 offset  ba8 [20ba8] DIR64
+	reloc  374 offset  bb0 [20bb0] DIR64
+	reloc  375 offset  bb8 [20bb8] DIR64
+	reloc  376 offset  bc0 [20bc0] DIR64
+	reloc  377 offset  bc8 [20bc8] DIR64
+	reloc  378 offset  bd0 [20bd0] DIR64
+	reloc  379 offset  bd8 [20bd8] DIR64
+	reloc  380 offset  be0 [20be0] DIR64
+	reloc  381 offset  be8 [20be8] DIR64
+	reloc  382 offset  bf0 [20bf0] DIR64
+	reloc  383 offset  bf8 [20bf8] DIR64
+	reloc  384 offset  c00 [20c00] DIR64
+	reloc  385 offset  c08 [20c08] DIR64
+	reloc  386 offset  c10 [20c10] DIR64
+	reloc  387 offset  c18 [20c18] DIR64
+	reloc  388 offset  c20 [20c20] DIR64
+	reloc  389 offset  c28 [20c28] DIR64
+	reloc  390 offset  c30 [20c30] DIR64
+	reloc  391 offset  c38 [20c38] DIR64
+	reloc  392 offset  c40 [20c40] DIR64
+	reloc  393 offset  c48 [20c48] DIR64
+	reloc  394 offset  c50 [20c50] DIR64
+	reloc  395 offset  c58 [20c58] DIR64
+	reloc  396 offset  c60 [20c60] DIR64
+	reloc  397 offset  c68 [20c68] DIR64
+	reloc  398 offset  c70 [20c70] DIR64
+	reloc  399 offset  c78 [20c78] DIR64
+	reloc  400 offset  c80 [20c80] DIR64
+	reloc  401 offset  c88 [20c88] DIR64
+	reloc  402 offset  c90 [20c90] DIR64
+	reloc  403 offset  c98 [20c98] DIR64
+	reloc  404 offset  ca0 [20ca0] DIR64
+	reloc  405 offset  ca8 [20ca8] DIR64
+	reloc  406 offset  cb0 [20cb0] DIR64
+	reloc  407 offset  cb8 [20cb8] DIR64
+	reloc  408 offset  cc0 [20cc0] DIR64
+	reloc  409 offset  cc8 [20cc8] DIR64
+	reloc  410 offset  cd0 [20cd0] DIR64
+	reloc  411 offset  cd8 [20cd8] DIR64
+	reloc  412 offset  ce0 [20ce0] DIR64
+	reloc  413 offset  ce8 [20ce8] DIR64
+	reloc  414 offset  cf0 [20cf0] DIR64
+	reloc  415 offset  cf8 [20cf8] DIR64
+	reloc  416 offset  d00 [20d00] DIR64
+	reloc  417 offset  d08 [20d08] DIR64
+	reloc  418 offset  d10 [20d10] DIR64
+	reloc  419 offset  d18 [20d18] DIR64
+	reloc  420 offset  d20 [20d20] DIR64
+	reloc  421 offset  d28 [20d28] DIR64
+	reloc  422 offset  d30 [20d30] DIR64
+	reloc  423 offset  d38 [20d38] DIR64
+	reloc  424 offset  d40 [20d40] DIR64
+	reloc  425 offset  d48 [20d48] DIR64
+	reloc  426 offset  d50 [20d50] DIR64
+	reloc  427 offset  d58 [20d58] DIR64
+	reloc  428 offset  d60 [20d60] DIR64
+	reloc  429 offset  d68 [20d68] DIR64
+	reloc  430 offset  d70 [20d70] DIR64
+	reloc  431 offset  d78 [20d78] DIR64
+	reloc  432 offset  d80 [20d80] DIR64
+	reloc  433 offset  d88 [20d88] DIR64
+	reloc  434 offset  d90 [20d90] DIR64
+	reloc  435 offset  d98 [20d98] DIR64
+	reloc  436 offset  da0 [20da0] DIR64
+	reloc  437 offset  da8 [20da8] DIR64
+	reloc  438 offset  db0 [20db0] DIR64
+	reloc  439 offset  db8 [20db8] DIR64
+	reloc  440 offset  dc0 [20dc0] DIR64
+	reloc  441 offset  dc8 [20dc8] DIR64
+	reloc  442 offset  dd0 [20dd0] DIR64
+	reloc  443 offset  dd8 [20dd8] DIR64
+	reloc  444 offset  de0 [20de0] DIR64
+	reloc  445 offset  de8 [20de8] DIR64
+	reloc  446 offset  df0 [20df0] DIR64
+	reloc  447 offset  df8 [20df8] DIR64
+	reloc  448 offset  e00 [20e00] DIR64
+	reloc  449 offset  e08 [20e08] DIR64
+	reloc  450 offset  e10 [20e10] DIR64
+	reloc  451 offset  e18 [20e18] DIR64
+	reloc  452 offset  e20 [20e20] DIR64
+	reloc  453 offset  e28 [20e28] DIR64
+	reloc  454 offset  e30 [20e30] DIR64
+	reloc  455 offset  e38 [20e38] DIR64
+	reloc  456 offset  e40 [20e40] DIR64
+	reloc  457 offset  e48 [20e48] DIR64
+	reloc  458 offset  e50 [20e50] DIR64
+	reloc  459 offset  e58 [20e58] DIR64
+	reloc  460 offset  e60 [20e60] DIR64
+	reloc  461 offset  e68 [20e68] DIR64
+	reloc  462 offset  e70 [20e70] DIR64
+	reloc  463 offset  e78 [20e78] DIR64
+	reloc  464 offset  e80 [20e80] DIR64
+	reloc  465 offset  e88 [20e88] DIR64
+	reloc  466 offset  e90 [20e90] DIR64
+	reloc  467 offset  e98 [20e98] DIR64
+	reloc  468 offset  ea0 [20ea0] DIR64
+	reloc  469 offset  ea8 [20ea8] DIR64
+	reloc  470 offset  eb0 [20eb0] DIR64
+	reloc  471 offset  eb8 [20eb8] DIR64
+	reloc  472 offset  ec0 [20ec0] DIR64
+	reloc  473 offset  ec8 [20ec8] DIR64
+	reloc  474 offset  ed0 [20ed0] DIR64
+	reloc  475 offset  ed8 [20ed8] DIR64
+	reloc  476 offset  ee0 [20ee0] DIR64
+	reloc  477 offset  ee8 [20ee8] DIR64
+	reloc  478 offset  ef0 [20ef0] DIR64
+	reloc  479 offset  ef8 [20ef8] DIR64
+	reloc  480 offset  f00 [20f00] DIR64
+	reloc  481 offset  f08 [20f08] DIR64
+	reloc  482 offset  f10 [20f10] DIR64
+	reloc  483 offset  f18 [20f18] DIR64
+	reloc  484 offset  f20 [20f20] DIR64
+	reloc  485 offset  f28 [20f28] DIR64
+	reloc  486 offset  f30 [20f30] DIR64
+	reloc  487 offset  f38 [20f38] DIR64
+	reloc  488 offset  f40 [20f40] DIR64
+	reloc  489 offset  f48 [20f48] DIR64
+	reloc  490 offset  f50 [20f50] DIR64
+	reloc  491 offset  f58 [20f58] DIR64
+	reloc  492 offset  f60 [20f60] DIR64
+	reloc  493 offset  f68 [20f68] DIR64
+	reloc  494 offset  f70 [20f70] DIR64
+	reloc  495 offset  f78 [20f78] DIR64
+	reloc  496 offset  f80 [20f80] DIR64
+	reloc  497 offset  f88 [20f88] DIR64
+	reloc  498 offset  f90 [20f90] DIR64
+	reloc  499 offset  f98 [20f98] DIR64
+	reloc  500 offset  fa0 [20fa0] DIR64
+	reloc  501 offset  fa8 [20fa8] DIR64
+	reloc  502 offset  fb0 [20fb0] DIR64
+	reloc  503 offset  fb8 [20fb8] DIR64
+	reloc  504 offset  fc0 [20fc0] DIR64
+	reloc  505 offset  fc8 [20fc8] DIR64
+	reloc  506 offset  fd0 [20fd0] DIR64
+	reloc  507 offset  fd8 [20fd8] DIR64
+	reloc  508 offset  fe0 [20fe0] DIR64
+	reloc  509 offset  fe8 [20fe8] DIR64
+	reloc  510 offset  ff0 [20ff0] DIR64
+	reloc  511 offset  ff8 [20ff8] DIR64
+
+Virtual Address: 00021000 Chunk size 1032 (0x408) Number of fixups 512
+	reloc    0 offset    0 [21000] DIR64
+	reloc    1 offset    8 [21008] DIR64
+	reloc    2 offset   10 [21010] DIR64
+	reloc    3 offset   18 [21018] DIR64
+	reloc    4 offset   20 [21020] DIR64
+	reloc    5 offset   28 [21028] DIR64
+	reloc    6 offset   30 [21030] DIR64
+	reloc    7 offset   38 [21038] DIR64
+	reloc    8 offset   40 [21040] DIR64
+	reloc    9 offset   48 [21048] DIR64
+	reloc   10 offset   50 [21050] DIR64
+	reloc   11 offset   58 [21058] DIR64
+	reloc   12 offset   60 [21060] DIR64
+	reloc   13 offset   68 [21068] DIR64
+	reloc   14 offset   70 [21070] DIR64
+	reloc   15 offset   78 [21078] DIR64
+	reloc   16 offset   80 [21080] DIR64
+	reloc   17 offset   88 [21088] DIR64
+	reloc   18 offset   90 [21090] DIR64
+	reloc   19 offset   98 [21098] DIR64
+	reloc   20 offset   a0 [210a0] DIR64
+	reloc   21 offset   a8 [210a8] DIR64
+	reloc   22 offset   b0 [210b0] DIR64
+	reloc   23 offset   b8 [210b8] DIR64
+	reloc   24 offset   c0 [210c0] DIR64
+	reloc   25 offset   c8 [210c8] DIR64
+	reloc   26 offset   d0 [210d0] DIR64
+	reloc   27 offset   d8 [210d8] DIR64
+	reloc   28 offset   e0 [210e0] DIR64
+	reloc   29 offset   e8 [210e8] DIR64
+	reloc   30 offset   f0 [210f0] DIR64
+	reloc   31 offset   f8 [210f8] DIR64
+	reloc   32 offset  100 [21100] DIR64
+	reloc   33 offset  108 [21108] DIR64
+	reloc   34 offset  110 [21110] DIR64
+	reloc   35 offset  118 [21118] DIR64
+	reloc   36 offset  120 [21120] DIR64
+	reloc   37 offset  128 [21128] DIR64
+	reloc   38 offset  130 [21130] DIR64
+	reloc   39 offset  138 [21138] DIR64
+	reloc   40 offset  140 [21140] DIR64
+	reloc   41 offset  148 [21148] DIR64
+	reloc   42 offset  150 [21150] DIR64
+	reloc   43 offset  158 [21158] DIR64
+	reloc   44 offset  160 [21160] DIR64
+	reloc   45 offset  168 [21168] DIR64
+	reloc   46 offset  170 [21170] DIR64
+	reloc   47 offset  178 [21178] DIR64
+	reloc   48 offset  180 [21180] DIR64
+	reloc   49 offset  188 [21188] DIR64
+	reloc   50 offset  190 [21190] DIR64
+	reloc   51 offset  198 [21198] DIR64
+	reloc   52 offset  1a0 [211a0] DIR64
+	reloc   53 offset  1a8 [211a8] DIR64
+	reloc   54 offset  1b0 [211b0] DIR64
+	reloc   55 offset  1b8 [211b8] DIR64
+	reloc   56 offset  1c0 [211c0] DIR64
+	reloc   57 offset  1c8 [211c8] DIR64
+	reloc   58 offset  1d0 [211d0] DIR64
+	reloc   59 offset  1d8 [211d8] DIR64
+	reloc   60 offset  1e0 [211e0] DIR64
+	reloc   61 offset  1e8 [211e8] DIR64
+	reloc   62 offset  1f0 [211f0] DIR64
+	reloc   63 offset  1f8 [211f8] DIR64
+	reloc   64 offset  200 [21200] DIR64
+	reloc   65 offset  208 [21208] DIR64
+	reloc   66 offset  210 [21210] DIR64
+	reloc   67 offset  218 [21218] DIR64
+	reloc   68 offset  220 [21220] DIR64
+	reloc   69 offset  228 [21228] DIR64
+	reloc   70 offset  230 [21230] DIR64
+	reloc   71 offset  238 [21238] DIR64
+	reloc   72 offset  240 [21240] DIR64
+	reloc   73 offset  248 [21248] DIR64
+	reloc   74 offset  250 [21250] DIR64
+	reloc   75 offset  258 [21258] DIR64
+	reloc   76 offset  260 [21260] DIR64
+	reloc   77 offset  268 [21268] DIR64
+	reloc   78 offset  270 [21270] DIR64
+	reloc   79 offset  278 [21278] DIR64
+	reloc   80 offset  280 [21280] DIR64
+	reloc   81 offset  288 [21288] DIR64
+	reloc   82 offset  290 [21290] DIR64
+	reloc   83 offset  298 [21298] DIR64
+	reloc   84 offset  2a0 [212a0] DIR64
+	reloc   85 offset  2a8 [212a8] DIR64
+	reloc   86 offset  2b0 [212b0] DIR64
+	reloc   87 offset  2b8 [212b8] DIR64
+	reloc   88 offset  2c0 [212c0] DIR64
+	reloc   89 offset  2c8 [212c8] DIR64
+	reloc   90 offset  2d0 [212d0] DIR64
+	reloc   91 offset  2d8 [212d8] DIR64
+	reloc   92 offset  2e0 [212e0] DIR64
+	reloc   93 offset  2e8 [212e8] DIR64
+	reloc   94 offset  2f0 [212f0] DIR64
+	reloc   95 offset  2f8 [212f8] DIR64
+	reloc   96 offset  300 [21300] DIR64
+	reloc   97 offset  308 [21308] DIR64
+	reloc   98 offset  310 [21310] DIR64
+	reloc   99 offset  318 [21318] DIR64
+	reloc  100 offset  320 [21320] DIR64
+	reloc  101 offset  328 [21328] DIR64
+	reloc  102 offset  330 [21330] DIR64
+	reloc  103 offset  338 [21338] DIR64
+	reloc  104 offset  340 [21340] DIR64
+	reloc  105 offset  348 [21348] DIR64
+	reloc  106 offset  350 [21350] DIR64
+	reloc  107 offset  358 [21358] DIR64
+	reloc  108 offset  360 [21360] DIR64
+	reloc  109 offset  368 [21368] DIR64
+	reloc  110 offset  370 [21370] DIR64
+	reloc  111 offset  378 [21378] DIR64
+	reloc  112 offset  380 [21380] DIR64
+	reloc  113 offset  388 [21388] DIR64
+	reloc  114 offset  390 [21390] DIR64
+	reloc  115 offset  398 [21398] DIR64
+	reloc  116 offset  3a0 [213a0] DIR64
+	reloc  117 offset  3a8 [213a8] DIR64
+	reloc  118 offset  3b0 [213b0] DIR64
+	reloc  119 offset  3b8 [213b8] DIR64
+	reloc  120 offset  3c0 [213c0] DIR64
+	reloc  121 offset  3c8 [213c8] DIR64
+	reloc  122 offset  3d0 [213d0] DIR64
+	reloc  123 offset  3d8 [213d8] DIR64
+	reloc  124 offset  3e0 [213e0] DIR64
+	reloc  125 offset  3e8 [213e8] DIR64
+	reloc  126 offset  3f0 [213f0] DIR64
+	reloc  127 offset  3f8 [213f8] DIR64
+	reloc  128 offset  400 [21400] DIR64
+	reloc  129 offset  408 [21408] DIR64
+	reloc  130 offset  410 [21410] DIR64
+	reloc  131 offset  418 [21418] DIR64
+	reloc  132 offset  420 [21420] DIR64
+	reloc  133 offset  428 [21428] DIR64
+	reloc  134 offset  430 [21430] DIR64
+	reloc  135 offset  438 [21438] DIR64
+	reloc  136 offset  440 [21440] DIR64
+	reloc  137 offset  448 [21448] DIR64
+	reloc  138 offset  450 [21450] DIR64
+	reloc  139 offset  458 [21458] DIR64
+	reloc  140 offset  460 [21460] DIR64
+	reloc  141 offset  468 [21468] DIR64
+	reloc  142 offset  470 [21470] DIR64
+	reloc  143 offset  478 [21478] DIR64
+	reloc  144 offset  480 [21480] DIR64
+	reloc  145 offset  488 [21488] DIR64
+	reloc  146 offset  490 [21490] DIR64
+	reloc  147 offset  498 [21498] DIR64
+	reloc  148 offset  4a0 [214a0] DIR64
+	reloc  149 offset  4a8 [214a8] DIR64
+	reloc  150 offset  4b0 [214b0] DIR64
+	reloc  151 offset  4b8 [214b8] DIR64
+	reloc  152 offset  4c0 [214c0] DIR64
+	reloc  153 offset  4c8 [214c8] DIR64
+	reloc  154 offset  4d0 [214d0] DIR64
+	reloc  155 offset  4d8 [214d8] DIR64
+	reloc  156 offset  4e0 [214e0] DIR64
+	reloc  157 offset  4e8 [214e8] DIR64
+	reloc  158 offset  4f0 [214f0] DIR64
+	reloc  159 offset  4f8 [214f8] DIR64
+	reloc  160 offset  500 [21500] DIR64
+	reloc  161 offset  508 [21508] DIR64
+	reloc  162 offset  510 [21510] DIR64
+	reloc  163 offset  518 [21518] DIR64
+	reloc  164 offset  520 [21520] DIR64
+	reloc  165 offset  528 [21528] DIR64
+	reloc  166 offset  530 [21530] DIR64
+	reloc  167 offset  538 [21538] DIR64
+	reloc  168 offset  540 [21540] DIR64
+	reloc  169 offset  548 [21548] DIR64
+	reloc  170 offset  550 [21550] DIR64
+	reloc  171 offset  558 [21558] DIR64
+	reloc  172 offset  560 [21560] DIR64
+	reloc  173 offset  568 [21568] DIR64
+	reloc  174 offset  570 [21570] DIR64
+	reloc  175 offset  578 [21578] DIR64
+	reloc  176 offset  580 [21580] DIR64
+	reloc  177 offset  588 [21588] DIR64
+	reloc  178 offset  590 [21590] DIR64
+	reloc  179 offset  598 [21598] DIR64
+	reloc  180 offset  5a0 [215a0] DIR64
+	reloc  181 offset  5a8 [215a8] DIR64
+	reloc  182 offset  5b0 [215b0] DIR64
+	reloc  183 offset  5b8 [215b8] DIR64
+	reloc  184 offset  5c0 [215c0] DIR64
+	reloc  185 offset  5c8 [215c8] DIR64
+	reloc  186 offset  5d0 [215d0] DIR64
+	reloc  187 offset  5d8 [215d8] DIR64
+	reloc  188 offset  5e0 [215e0] DIR64
+	reloc  189 offset  5e8 [215e8] DIR64
+	reloc  190 offset  5f0 [215f0] DIR64
+	reloc  191 offset  5f8 [215f8] DIR64
+	reloc  192 offset  600 [21600] DIR64
+	reloc  193 offset  608 [21608] DIR64
+	reloc  194 offset  610 [21610] DIR64
+	reloc  195 offset  618 [21618] DIR64
+	reloc  196 offset  620 [21620] DIR64
+	reloc  197 offset  628 [21628] DIR64
+	reloc  198 offset  630 [21630] DIR64
+	reloc  199 offset  638 [21638] DIR64
+	reloc  200 offset  640 [21640] DIR64
+	reloc  201 offset  648 [21648] DIR64
+	reloc  202 offset  650 [21650] DIR64
+	reloc  203 offset  658 [21658] DIR64
+	reloc  204 offset  660 [21660] DIR64
+	reloc  205 offset  668 [21668] DIR64
+	reloc  206 offset  670 [21670] DIR64
+	reloc  207 offset  678 [21678] DIR64
+	reloc  208 offset  680 [21680] DIR64
+	reloc  209 offset  688 [21688] DIR64
+	reloc  210 offset  690 [21690] DIR64
+	reloc  211 offset  698 [21698] DIR64
+	reloc  212 offset  6a0 [216a0] DIR64
+	reloc  213 offset  6a8 [216a8] DIR64
+	reloc  214 offset  6b0 [216b0] DIR64
+	reloc  215 offset  6b8 [216b8] DIR64
+	reloc  216 offset  6c0 [216c0] DIR64
+	reloc  217 offset  6c8 [216c8] DIR64
+	reloc  218 offset  6d0 [216d0] DIR64
+	reloc  219 offset  6d8 [216d8] DIR64
+	reloc  220 offset  6e0 [216e0] DIR64
+	reloc  221 offset  6e8 [216e8] DIR64
+	reloc  222 offset  6f0 [216f0] DIR64
+	reloc  223 offset  6f8 [216f8] DIR64
+	reloc  224 offset  700 [21700] DIR64
+	reloc  225 offset  708 [21708] DIR64
+	reloc  226 offset  710 [21710] DIR64
+	reloc  227 offset  718 [21718] DIR64
+	reloc  228 offset  720 [21720] DIR64
+	reloc  229 offset  728 [21728] DIR64
+	reloc  230 offset  730 [21730] DIR64
+	reloc  231 offset  738 [21738] DIR64
+	reloc  232 offset  740 [21740] DIR64
+	reloc  233 offset  748 [21748] DIR64
+	reloc  234 offset  750 [21750] DIR64
+	reloc  235 offset  758 [21758] DIR64
+	reloc  236 offset  760 [21760] DIR64
+	reloc  237 offset  768 [21768] DIR64
+	reloc  238 offset  770 [21770] DIR64
+	reloc  239 offset  778 [21778] DIR64
+	reloc  240 offset  780 [21780] DIR64
+	reloc  241 offset  788 [21788] DIR64
+	reloc  242 offset  790 [21790] DIR64
+	reloc  243 offset  798 [21798] DIR64
+	reloc  244 offset  7a0 [217a0] DIR64
+	reloc  245 offset  7a8 [217a8] DIR64
+	reloc  246 offset  7b0 [217b0] DIR64
+	reloc  247 offset  7b8 [217b8] DIR64
+	reloc  248 offset  7c0 [217c0] DIR64
+	reloc  249 offset  7c8 [217c8] DIR64
+	reloc  250 offset  7d0 [217d0] DIR64
+	reloc  251 offset  7d8 [217d8] DIR64
+	reloc  252 offset  7e0 [217e0] DIR64
+	reloc  253 offset  7e8 [217e8] DIR64
+	reloc  254 offset  7f0 [217f0] DIR64
+	reloc  255 offset  7f8 [217f8] DIR64
+	reloc  256 offset  800 [21800] DIR64
+	reloc  257 offset  808 [21808] DIR64
+	reloc  258 offset  810 [21810] DIR64
+	reloc  259 offset  818 [21818] DIR64
+	reloc  260 offset  820 [21820] DIR64
+	reloc  261 offset  828 [21828] DIR64
+	reloc  262 offset  830 [21830] DIR64
+	reloc  263 offset  838 [21838] DIR64
+	reloc  264 offset  840 [21840] DIR64
+	reloc  265 offset  848 [21848] DIR64
+	reloc  266 offset  850 [21850] DIR64
+	reloc  267 offset  858 [21858] DIR64
+	reloc  268 offset  860 [21860] DIR64
+	reloc  269 offset  868 [21868] DIR64
+	reloc  270 offset  870 [21870] DIR64
+	reloc  271 offset  878 [21878] DIR64
+	reloc  272 offset  880 [21880] DIR64
+	reloc  273 offset  888 [21888] DIR64
+	reloc  274 offset  890 [21890] DIR64
+	reloc  275 offset  898 [21898] DIR64
+	reloc  276 offset  8a0 [218a0] DIR64
+	reloc  277 offset  8a8 [218a8] DIR64
+	reloc  278 offset  8b0 [218b0] DIR64
+	reloc  279 offset  8b8 [218b8] DIR64
+	reloc  280 offset  8c0 [218c0] DIR64
+	reloc  281 offset  8c8 [218c8] DIR64
+	reloc  282 offset  8d0 [218d0] DIR64
+	reloc  283 offset  8d8 [218d8] DIR64
+	reloc  284 offset  8e0 [218e0] DIR64
+	reloc  285 offset  8e8 [218e8] DIR64
+	reloc  286 offset  8f0 [218f0] DIR64
+	reloc  287 offset  8f8 [218f8] DIR64
+	reloc  288 offset  900 [21900] DIR64
+	reloc  289 offset  908 [21908] DIR64
+	reloc  290 offset  910 [21910] DIR64
+	reloc  291 offset  918 [21918] DIR64
+	reloc  292 offset  920 [21920] DIR64
+	reloc  293 offset  928 [21928] DIR64
+	reloc  294 offset  930 [21930] DIR64
+	reloc  295 offset  938 [21938] DIR64
+	reloc  296 offset  940 [21940] DIR64
+	reloc  297 offset  948 [21948] DIR64
+	reloc  298 offset  950 [21950] DIR64
+	reloc  299 offset  958 [21958] DIR64
+	reloc  300 offset  960 [21960] DIR64
+	reloc  301 offset  968 [21968] DIR64
+	reloc  302 offset  970 [21970] DIR64
+	reloc  303 offset  978 [21978] DIR64
+	reloc  304 offset  980 [21980] DIR64
+	reloc  305 offset  988 [21988] DIR64
+	reloc  306 offset  990 [21990] DIR64
+	reloc  307 offset  998 [21998] DIR64
+	reloc  308 offset  9a0 [219a0] DIR64
+	reloc  309 offset  9a8 [219a8] DIR64
+	reloc  310 offset  9b0 [219b0] DIR64
+	reloc  311 offset  9b8 [219b8] DIR64
+	reloc  312 offset  9c0 [219c0] DIR64
+	reloc  313 offset  9c8 [219c8] DIR64
+	reloc  314 offset  9d0 [219d0] DIR64
+	reloc  315 offset  9d8 [219d8] DIR64
+	reloc  316 offset  9e0 [219e0] DIR64
+	reloc  317 offset  9e8 [219e8] DIR64
+	reloc  318 offset  9f0 [219f0] DIR64
+	reloc  319 offset  9f8 [219f8] DIR64
+	reloc  320 offset  a00 [21a00] DIR64
+	reloc  321 offset  a08 [21a08] DIR64
+	reloc  322 offset  a10 [21a10] DIR64
+	reloc  323 offset  a18 [21a18] DIR64
+	reloc  324 offset  a20 [21a20] DIR64
+	reloc  325 offset  a28 [21a28] DIR64
+	reloc  326 offset  a30 [21a30] DIR64
+	reloc  327 offset  a38 [21a38] DIR64
+	reloc  328 offset  a40 [21a40] DIR64
+	reloc  329 offset  a48 [21a48] DIR64
+	reloc  330 offset  a50 [21a50] DIR64
+	reloc  331 offset  a58 [21a58] DIR64
+	reloc  332 offset  a60 [21a60] DIR64
+	reloc  333 offset  a68 [21a68] DIR64
+	reloc  334 offset  a70 [21a70] DIR64
+	reloc  335 offset  a78 [21a78] DIR64
+	reloc  336 offset  a80 [21a80] DIR64
+	reloc  337 offset  a88 [21a88] DIR64
+	reloc  338 offset  a90 [21a90] DIR64
+	reloc  339 offset  a98 [21a98] DIR64
+	reloc  340 offset  aa0 [21aa0] DIR64
+	reloc  341 offset  aa8 [21aa8] DIR64
+	reloc  342 offset  ab0 [21ab0] DIR64
+	reloc  343 offset  ab8 [21ab8] DIR64
+	reloc  344 offset  ac0 [21ac0] DIR64
+	reloc  345 offset  ac8 [21ac8] DIR64
+	reloc  346 offset  ad0 [21ad0] DIR64
+	reloc  347 offset  ad8 [21ad8] DIR64
+	reloc  348 offset  ae0 [21ae0] DIR64
+	reloc  349 offset  ae8 [21ae8] DIR64
+	reloc  350 offset  af0 [21af0] DIR64
+	reloc  351 offset  af8 [21af8] DIR64
+	reloc  352 offset  b00 [21b00] DIR64
+	reloc  353 offset  b08 [21b08] DIR64
+	reloc  354 offset  b10 [21b10] DIR64
+	reloc  355 offset  b18 [21b18] DIR64
+	reloc  356 offset  b20 [21b20] DIR64
+	reloc  357 offset  b28 [21b28] DIR64
+	reloc  358 offset  b30 [21b30] DIR64
+	reloc  359 offset  b38 [21b38] DIR64
+	reloc  360 offset  b40 [21b40] DIR64
+	reloc  361 offset  b48 [21b48] DIR64
+	reloc  362 offset  b50 [21b50] DIR64
+	reloc  363 offset  b58 [21b58] DIR64
+	reloc  364 offset  b60 [21b60] DIR64
+	reloc  365 offset  b68 [21b68] DIR64
+	reloc  366 offset  b70 [21b70] DIR64
+	reloc  367 offset  b78 [21b78] DIR64
+	reloc  368 offset  b80 [21b80] DIR64
+	reloc  369 offset  b88 [21b88] DIR64
+	reloc  370 offset  b90 [21b90] DIR64
+	reloc  371 offset  b98 [21b98] DIR64
+	reloc  372 offset  ba0 [21ba0] DIR64
+	reloc  373 offset  ba8 [21ba8] DIR64
+	reloc  374 offset  bb0 [21bb0] DIR64
+	reloc  375 offset  bb8 [21bb8] DIR64
+	reloc  376 offset  bc0 [21bc0] DIR64
+	reloc  377 offset  bc8 [21bc8] DIR64
+	reloc  378 offset  bd0 [21bd0] DIR64
+	reloc  379 offset  bd8 [21bd8] DIR64
+	reloc  380 offset  be0 [21be0] DIR64
+	reloc  381 offset  be8 [21be8] DIR64
+	reloc  382 offset  bf0 [21bf0] DIR64
+	reloc  383 offset  bf8 [21bf8] DIR64
+	reloc  384 offset  c00 [21c00] DIR64
+	reloc  385 offset  c08 [21c08] DIR64
+	reloc  386 offset  c10 [21c10] DIR64
+	reloc  387 offset  c18 [21c18] DIR64
+	reloc  388 offset  c20 [21c20] DIR64
+	reloc  389 offset  c28 [21c28] DIR64
+	reloc  390 offset  c30 [21c30] DIR64
+	reloc  391 offset  c38 [21c38] DIR64
+	reloc  392 offset  c40 [21c40] DIR64
+	reloc  393 offset  c48 [21c48] DIR64
+	reloc  394 offset  c50 [21c50] DIR64
+	reloc  395 offset  c58 [21c58] DIR64
+	reloc  396 offset  c60 [21c60] DIR64
+	reloc  397 offset  c68 [21c68] DIR64
+	reloc  398 offset  c70 [21c70] DIR64
+	reloc  399 offset  c78 [21c78] DIR64
+	reloc  400 offset  c80 [21c80] DIR64
+	reloc  401 offset  c88 [21c88] DIR64
+	reloc  402 offset  c90 [21c90] DIR64
+	reloc  403 offset  c98 [21c98] DIR64
+	reloc  404 offset  ca0 [21ca0] DIR64
+	reloc  405 offset  ca8 [21ca8] DIR64
+	reloc  406 offset  cb0 [21cb0] DIR64
+	reloc  407 offset  cb8 [21cb8] DIR64
+	reloc  408 offset  cc0 [21cc0] DIR64
+	reloc  409 offset  cc8 [21cc8] DIR64
+	reloc  410 offset  cd0 [21cd0] DIR64
+	reloc  411 offset  cd8 [21cd8] DIR64
+	reloc  412 offset  ce0 [21ce0] DIR64
+	reloc  413 offset  ce8 [21ce8] DIR64
+	reloc  414 offset  cf0 [21cf0] DIR64
+	reloc  415 offset  cf8 [21cf8] DIR64
+	reloc  416 offset  d00 [21d00] DIR64
+	reloc  417 offset  d08 [21d08] DIR64
+	reloc  418 offset  d10 [21d10] DIR64
+	reloc  419 offset  d18 [21d18] DIR64
+	reloc  420 offset  d20 [21d20] DIR64
+	reloc  421 offset  d28 [21d28] DIR64
+	reloc  422 offset  d30 [21d30] DIR64
+	reloc  423 offset  d38 [21d38] DIR64
+	reloc  424 offset  d40 [21d40] DIR64
+	reloc  425 offset  d48 [21d48] DIR64
+	reloc  426 offset  d50 [21d50] DIR64
+	reloc  427 offset  d58 [21d58] DIR64
+	reloc  428 offset  d60 [21d60] DIR64
+	reloc  429 offset  d68 [21d68] DIR64
+	reloc  430 offset  d70 [21d70] DIR64
+	reloc  431 offset  d78 [21d78] DIR64
+	reloc  432 offset  d80 [21d80] DIR64
+	reloc  433 offset  d88 [21d88] DIR64
+	reloc  434 offset  d90 [21d90] DIR64
+	reloc  435 offset  d98 [21d98] DIR64
+	reloc  436 offset  da0 [21da0] DIR64
+	reloc  437 offset  da8 [21da8] DIR64
+	reloc  438 offset  db0 [21db0] DIR64
+	reloc  439 offset  db8 [21db8] DIR64
+	reloc  440 offset  dc0 [21dc0] DIR64
+	reloc  441 offset  dc8 [21dc8] DIR64
+	reloc  442 offset  dd0 [21dd0] DIR64
+	reloc  443 offset  dd8 [21dd8] DIR64
+	reloc  444 offset  de0 [21de0] DIR64
+	reloc  445 offset  de8 [21de8] DIR64
+	reloc  446 offset  df0 [21df0] DIR64
+	reloc  447 offset  df8 [21df8] DIR64
+	reloc  448 offset  e00 [21e00] DIR64
+	reloc  449 offset  e08 [21e08] DIR64
+	reloc  450 offset  e10 [21e10] DIR64
+	reloc  451 offset  e18 [21e18] DIR64
+	reloc  452 offset  e20 [21e20] DIR64
+	reloc  453 offset  e28 [21e28] DIR64
+	reloc  454 offset  e30 [21e30] DIR64
+	reloc  455 offset  e38 [21e38] DIR64
+	reloc  456 offset  e40 [21e40] DIR64
+	reloc  457 offset  e48 [21e48] DIR64
+	reloc  458 offset  e50 [21e50] DIR64
+	reloc  459 offset  e58 [21e58] DIR64
+	reloc  460 offset  e60 [21e60] DIR64
+	reloc  461 offset  e68 [21e68] DIR64
+	reloc  462 offset  e70 [21e70] DIR64
+	reloc  463 offset  e78 [21e78] DIR64
+	reloc  464 offset  e80 [21e80] DIR64
+	reloc  465 offset  e88 [21e88] DIR64
+	reloc  466 offset  e90 [21e90] DIR64
+	reloc  467 offset  e98 [21e98] DIR64
+	reloc  468 offset  ea0 [21ea0] DIR64
+	reloc  469 offset  ea8 [21ea8] DIR64
+	reloc  470 offset  eb0 [21eb0] DIR64
+	reloc  471 offset  eb8 [21eb8] DIR64
+	reloc  472 offset  ec0 [21ec0] DIR64
+	reloc  473 offset  ec8 [21ec8] DIR64
+	reloc  474 offset  ed0 [21ed0] DIR64
+	reloc  475 offset  ed8 [21ed8] DIR64
+	reloc  476 offset  ee0 [21ee0] DIR64
+	reloc  477 offset  ee8 [21ee8] DIR64
+	reloc  478 offset  ef0 [21ef0] DIR64
+	reloc  479 offset  ef8 [21ef8] DIR64
+	reloc  480 offset  f00 [21f00] DIR64
+	reloc  481 offset  f08 [21f08] DIR64
+	reloc  482 offset  f10 [21f10] DIR64
+	reloc  483 offset  f18 [21f18] DIR64
+	reloc  484 offset  f20 [21f20] DIR64
+	reloc  485 offset  f28 [21f28] DIR64
+	reloc  486 offset  f30 [21f30] DIR64
+	reloc  487 offset  f38 [21f38] DIR64
+	reloc  488 offset  f40 [21f40] DIR64
+	reloc  489 offset  f48 [21f48] DIR64
+	reloc  490 offset  f50 [21f50] DIR64
+	reloc  491 offset  f58 [21f58] DIR64
+	reloc  492 offset  f60 [21f60] DIR64
+	reloc  493 offset  f68 [21f68] DIR64
+	reloc  494 offset  f70 [21f70] DIR64
+	reloc  495 offset  f78 [21f78] DIR64
+	reloc  496 offset  f80 [21f80] DIR64
+	reloc  497 offset  f88 [21f88] DIR64
+	reloc  498 offset  f90 [21f90] DIR64
+	reloc  499 offset  f98 [21f98] DIR64
+	reloc  500 offset  fa0 [21fa0] DIR64
+	reloc  501 offset  fa8 [21fa8] DIR64
+	reloc  502 offset  fb0 [21fb0] DIR64
+	reloc  503 offset  fb8 [21fb8] DIR64
+	reloc  504 offset  fc0 [21fc0] DIR64
+	reloc  505 offset  fc8 [21fc8] DIR64
+	reloc  506 offset  fd0 [21fd0] DIR64
+	reloc  507 offset  fd8 [21fd8] DIR64
+	reloc  508 offset  fe0 [21fe0] DIR64
+	reloc  509 offset  fe8 [21fe8] DIR64
+	reloc  510 offset  ff0 [21ff0] DIR64
+	reloc  511 offset  ff8 [21ff8] DIR64
+
+Virtual Address: 00022000 Chunk size 152 (0x98) Number of fixups 72
+	reloc    0 offset    0 [22000] DIR64
+	reloc    1 offset    8 [22008] DIR64
+	reloc    2 offset   10 [22010] DIR64
+	reloc    3 offset   18 [22018] DIR64
+	reloc    4 offset   20 [22020] DIR64
+	reloc    5 offset   28 [22028] DIR64
+	reloc    6 offset   30 [22030] DIR64
+	reloc    7 offset   38 [22038] DIR64
+	reloc    8 offset   40 [22040] DIR64
+	reloc    9 offset   48 [22048] DIR64
+	reloc   10 offset   50 [22050] DIR64
+	reloc   11 offset   58 [22058] DIR64
+	reloc   12 offset   60 [22060] DIR64
+	reloc   13 offset   68 [22068] DIR64
+	reloc   14 offset   70 [22070] DIR64
+	reloc   15 offset   78 [22078] DIR64
+	reloc   16 offset   80 [22080] DIR64
+	reloc   17 offset   88 [22088] DIR64
+	reloc   18 offset   90 [22090] DIR64
+	reloc   19 offset   98 [22098] DIR64
+	reloc   20 offset   a0 [220a0] DIR64
+	reloc   21 offset   a8 [220a8] DIR64
+	reloc   22 offset   b0 [220b0] DIR64
+	reloc   23 offset   b8 [220b8] DIR64
+	reloc   24 offset   c0 [220c0] DIR64
+	reloc   25 offset   c8 [220c8] DIR64
+	reloc   26 offset   d0 [220d0] DIR64
+	reloc   27 offset   d8 [220d8] DIR64
+	reloc   28 offset   e0 [220e0] DIR64
+	reloc   29 offset   e8 [220e8] DIR64
+	reloc   30 offset   f0 [220f0] DIR64
+	reloc   31 offset   f8 [220f8] DIR64
+	reloc   32 offset  100 [22100] DIR64
+	reloc   33 offset  108 [22108] DIR64
+	reloc   34 offset  110 [22110] DIR64
+	reloc   35 offset  118 [22118] DIR64
+	reloc   36 offset  120 [22120] DIR64
+	reloc   37 offset  128 [22128] DIR64
+	reloc   38 offset  130 [22130] DIR64
+	reloc   39 offset  138 [22138] DIR64
+	reloc   40 offset  140 [22140] DIR64
+	reloc   41 offset  148 [22148] DIR64
+	reloc   42 offset  150 [22150] DIR64
+	reloc   43 offset  158 [22158] DIR64
+	reloc   44 offset  160 [22160] DIR64
+	reloc   45 offset  168 [22168] DIR64
+	reloc   46 offset  170 [22170] DIR64
+	reloc   47 offset  180 [22180] DIR64
+	reloc   48 offset  188 [22188] DIR64
+	reloc   49 offset  190 [22190] DIR64
+	reloc   50 offset  198 [22198] DIR64
+	reloc   51 offset  1a0 [221a0] DIR64
+	reloc   52 offset  1a8 [221a8] DIR64
+	reloc   53 offset  1b0 [221b0] DIR64
+	reloc   54 offset  1b8 [221b8] DIR64
+	reloc   55 offset  1c0 [221c0] DIR64
+	reloc   56 offset  1c8 [221c8] DIR64
+	reloc   57 offset  1d0 [221d0] DIR64
+	reloc   58 offset  1d8 [221d8] DIR64
+	reloc   59 offset  1e0 [221e0] DIR64
+	reloc   60 offset  1e8 [221e8] DIR64
+	reloc   61 offset  1f0 [221f0] DIR64
+	reloc   62 offset  1f8 [221f8] DIR64
+	reloc   63 offset  200 [22200] DIR64
+	reloc   64 offset  208 [22208] DIR64
+	reloc   65 offset  210 [22210] DIR64
+	reloc   66 offset  218 [22218] DIR64
+	reloc   67 offset  220 [22220] DIR64
+	reloc   68 offset  228 [22228] DIR64
+	reloc   69 offset  240 [22240] DIR64
+	reloc   70 offset  248 [22248] DIR64
+	reloc   71 offset  250 [22250] DIR64
+
+Virtual Address: 0002b000 Chunk size 12 (0xc) Number of fixups 2
+	reloc    0 offset   f0 [2b0f0] DIR64
+	reloc    1 offset    0 [2b000] ABSOLUTE
+
+=== DCRNativeMultiASI.dll
+asi/Stalker2/Binaries/Win64/DCRNativeMultiASI.dll: PE32+ executable for MS Windows 6.00 (DLL), x86-64, 5 sections
+
+asi/Stalker2/Binaries/Win64/DCRNativeMultiASI.dll:     file format pei-x86-64
+
+Characteristics 0x2022
+	executable
+	large address aware
+	DLL
+
+Time/Date		Thu Dec  3 13:19:34 2026
+Magic			020b	(PE32+)
+MajorLinkerVersion	14
+MinorLinkerVersion	0
+SizeOfCode		0000000000015e00
+SizeOfInitializedData	0000000000001e00
+SizeOfUninitializedData	0000000000000000
+AddressOfEntryPoint	0000000000003900
+BaseOfCode		0000000000001000
+ImageBase		0000000180000000
+SectionAlignment	00001000
+FileAlignment		00000200
+MajorOSystemVersion	6
+MinorOSystemVersion	0
+MajorImageVersion	0
+MinorImageVersion	0
+MajorSubsystemVersion	6
+MinorSubsystemVersion	0
+Win32Version		00000000
+SizeOfImage		00025000
+SizeOfHeaders		00000400
+CheckSum		00000000
+Subsystem		00000002	(Windows GUI)
+DllCharacteristics	00000160
+					HIGH_ENTROPY_VA
+					DYNAMIC_BASE
+					NX_COMPAT
+SizeOfStackReserve	0000000000100000
+SizeOfStackCommit	0000000000001000
+SizeOfHeapReserve	0000000000100000
+SizeOfHeapCommit	0000000000001000
+LoaderFlags		00000000
+NumberOfRvaAndSizes	00000010
+
+The Data Directory
+Entry 0 0000000000017cf8 0000008b Export Directory [.edata (or where ever we found it)]
+Entry 1 0000000000017d84 0000003c Import Directory [parts of .idata]
+Entry 2 0000000000000000 00000000 Resource Directory [.rsrc]
+Entry 3 0000000000023000 0000030c Exception Directory [.pdata]
+Entry 4 0000000000000000 00000000 Security Directory
+Entry 5 0000000000024000 00000010 Base Relocation Directory [.reloc]
+Entry 6 0000000000000000 00000000 Debug Directory
+Entry 7 0000000000000000 00000000 Description Directory
+Entry 8 0000000000000000 00000000 Special Directory
+Entry 9 0000000000000000 00000000 Thread Storage Directory [.tls]
+Entry a 0000000000000000 00000000 Load Configuration Directory
+Entry b 0000000000000000 00000000 Bound Import Directory
+Entry c 0000000000017e28 00000068 Import Address Table Directory
+Entry d 0000000000000000 00000000 Delay Import Directory
+Entry e 0000000000000000 00000000 CLR Runtime Header
+Entry f 0000000000000000 00000000 Reserved
+
+There is an import table in .rdata at 0x180017d84
+
+The Import Tables (interpreted .rdata section contents)
+ vma:            Hint    Time      Forward  DLL       First
+                 Table   Stamp     Chain    Name      Thunk
+ 00017d84	00017dc0 00000000 00000000 00017f26 00017e28
+
+	DLL Name: KERNEL32.dll
+	vma:     Ordinal  Hint  Member-Name  Bound-To
+	00017e28  <none>  0000  CloseHandle
+	00017e30  <none>  0000  CreateFileW
+	00017e38  <none>  0000  GetEnvironmentVariableW
+	00017e40  <none>  0000  GetFileAttributesW
+	00017e48  <none>  0000  GetFileSize
+	00017e50  <none>  0000  ReadFile
+
+ 00017d98	00017df8 00000000 00000000 00017f33 00017e60
+
+	DLL Name: msvcrt.dll
+	vma:     Ordinal  Hint  Member-Name  Bound-To
+	00017e60  <none>  0000  free
+	00017e68  <none>  0000  malloc
+	00017e70  <none>  0000  memcpy
+	00017e78  <none>  0000  memmove
+	00017e80  <none>  0000  memset
+
+ 00017dac	00000000 00000000 00000000 00000000 00000000
+
+There is an export table in .rdata at 0x180017cf8
+
+The Export Tables (interpreted .rdata section contents)
+
+Export Flags 			0
+Time/Date stamp 		0
+Major/Minor 			0/0
+Name 				0000000000017d20 DCRNativeMultiASI.dll
+Ordinal Base 			1
+Number in:
+	Export Address Table 		00000003
+	[Name Pointer/Ordinal] Table	00000003
+Table Addresses
+	Export Address Table 		0000000000017d36
+	Name Pointer Table 		0000000000017d42
+	Ordinal Table 			0000000000017d4e
+
+Export Address Table -- Ordinal Base 1
+	          Ordinal  Address  Type
+	[   0] +base[   1] 000038c0 Export RVA
+	[   1] +base[   2] 00001000 Export RVA
+	[   2] +base[   3] 000038d0 Export RVA
+
+[Ordinal/Name Pointer] Table -- Ordinal Base 1
+	          Ordinal   Hint Name
+	[   0] +base[   1]  0000 esr_death_error
+	[   1] +base[   2]  0001 esr_death_read
+	[   2] +base[   3]  0002 esr_death_reset
+
+The Function Table (interpreted .pdata section contents)
+vma:			BeginAddress	 EndAddress	  UnwindData
+ 0000000180023000:	0000000180001000 00000001800024a4 0000000180017f40
+ 000000018002300c:	0000000180002540 00000001800038c0 0000000180017f58
+ 0000000180023018:	00000001800038d0 00000001800038fa 0000000180017f70
+ 0000000180023024:	0000000180003910 00000001800039da 0000000180017f78
+ 0000000180023030:	00000001800039e0 0000000180003afe 0000000180017f80
+ 000000018002303c:	0000000180003b00 0000000180003b38 0000000180017f98
+ 0000000180023048:	0000000180003ce0 0000000180003df4 0000000180017fa0
+ 0000000180023054:	0000000180003e00 0000000180003f24 0000000180017fac
+ 0000000180023060:	0000000180003fc0 0000000180004122 0000000180017fb8
+ 000000018002306c:	0000000180004130 0000000180004292 0000000180017fc0
+ 0000000180023078:	00000001800042a0 0000000180004387 0000000180017fc8
+ 0000000180023084:	0000000180004390 0000000180004477 0000000180017fd0
+ 0000000180023090:	00000001800044a0 00000001800044f2 0000000180017fd8
+ 000000018002309c:	0000000180004800 0000000180004c22 0000000180017fe0
+ 00000001800230a8:	0000000180004c30 00000001800050c1 0000000180017ff8
+ 00000001800230b4:	0000000180005150 00000001800052a9 0000000180018010
+ 00000001800230c0:	00000001800052b0 00000001800054a1 0000000180018020
+ 00000001800230cc:	00000001800054b0 00000001800056bb 000000018001802c
+ 00000001800230d8:	00000001800056c0 0000000180005b31 0000000180018044
+ 00000001800230e4:	0000000180005b50 0000000180005c95 000000018001805c
+ 00000001800230f0:	0000000180005ca0 0000000180006224 0000000180018074
+ 00000001800230fc:	0000000180006230 0000000180006acb 0000000180018090
+ 0000000180023108:	0000000180006ad0 0000000180006d1f 00000001800180a8
+ 0000000180023114:	0000000180006d20 0000000180006e7d 00000001800180bc
+ 0000000180023120:	0000000180006e80 0000000180006fc6 00000001800180c8
+ 000000018002312c:	0000000180006fd0 000000018000727d 00000001800180e0
+ 0000000180023138:	0000000180007280 0000000180007c3a 00000001800180f8
+ 0000000180023144:	0000000180007c40 0000000180008180 0000000180018110
+ 0000000180023150:	0000000180008180 0000000180008527 0000000180018128
+ 000000018002315c:	0000000180008530 000000018000875b 0000000180018140
+ 0000000180023168:	0000000180008860 00000001800096d5 0000000180018158
+ 0000000180023174:	00000001800096e0 0000000180009a47 0000000180018170
+ 0000000180023180:	0000000180009a50 0000000180009f07 0000000180018188
+ 000000018002318c:	0000000180009f10 000000018000a474 00000001800181a0
+ 0000000180023198:	000000018000a4e0 000000018000a74b 00000001800181b8
+ 00000001800231a4:	000000018000a750 000000018000ac99 00000001800181d0
+ 00000001800231b0:	000000018000aca0 000000018000adcc 00000001800181e8
+ 00000001800231bc:	000000018000add0 000000018000b00a 00000001800181f0
+ 00000001800231c8:	000000018000b010 000000018000b0f1 0000000180018208
+ 00000001800231d4:	000000018000b100 000000018000b26d 0000000180018214
+ 00000001800231e0:	000000018000b270 000000018000b7ca 000000018001821c
+ 00000001800231ec:	000000018000b7d0 000000018000bf0a 0000000180018234
+ 00000001800231f8:	000000018000bf10 000000018000c61b 000000018001824c
+ 0000000180023204:	000000018000c620 000000018000c7c1 0000000180018264
+ 0000000180023210:	000000018000c7d0 000000018000c9ee 0000000180018278
+ 000000018002321c:	000000018000c9f0 000000018000cbe6 0000000180018290
+ 0000000180023228:	000000018000cbf0 000000018000d27a 000000018001829c
+ 0000000180023234:	000000018000d280 000000018000d357 00000001800182b4
+ 0000000180023240:	000000018000d360 000000018000d93d 00000001800182c8
+ 000000018002324c:	000000018000d940 000000018000df54 00000001800182c8
+ 0000000180023258:	000000018000df60 000000018000e57c 00000001800182c8
+ 0000000180023264:	000000018000e580 000000018000ea96 00000001800182e0
+ 0000000180023270:	000000018000eaa0 000000018000f108 00000001800182f8
+ 000000018002327c:	000000018000f110 000000018000f766 00000001800182f8
+ 0000000180023288:	000000018000f770 000000018000fe4e 0000000180018310
+ 0000000180023294:	000000018000fe50 00000001800105a4 0000000180018310
+ 00000001800232a0:	00000001800105b0 0000000180010ccc 0000000180018310
+ 00000001800232ac:	0000000180010cd0 00000001800112d2 0000000180018328
+ 00000001800232b8:	00000001800112e0 0000000180011a98 0000000180018340
+ 00000001800232c4:	0000000180011aa0 00000001800121d6 0000000180018358
+ 00000001800232d0:	00000001800121e0 00000001800125a4 0000000180018370
+ 00000001800232dc:	00000001800127e0 0000000180012d8a 0000000180018390
+ 00000001800232e8:	00000001800135b0 0000000180013d5b 00000001800183c8
+ 00000001800232f4:	0000000180014790 0000000180016a74 00000001800183e0
+ 0000000180023300:	0000000180016a80 0000000180016c57 0000000180018410
+
+Dump of .rdata
+ 0000000180017f40 (rva: 00017f40): 0000000180001000 - 00000001800024a4
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x68
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180017f58 (rva: 00017f58): 0000000180002540 - 00000001800038c0
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0xf8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180017f70 (rva: 00017f70): 00000001800038d0 - 00000001800038fa
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x28
+ 0000000180017f78 (rva: 00017f78): 0000000180003910 - 00000001800039da
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x28
+ 0000000180017f80 (rva: 00017f80): 00000001800039e0 - 0000000180003afe
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x38
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180017f98 (rva: 00017f98): 0000000180003b00 - 0000000180003b38
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x20
+	  pc+0x01: push rsi
+ 0000000180017fa0 (rva: 00017fa0): 0000000180003ce0 - 0000000180003df4
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: push rbx
+	  pc+0x03: push rbp
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 0000000180017fac (rva: 00017fac): 0000000180003e00 - 0000000180003f24
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: push rbx
+	  pc+0x03: push rbp
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 0000000180017fb8 (rva: 00017fb8): 0000000180003fc0 - 0000000180004122
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x02, Frame offset: 0x0, Frame reg: none
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 0000000180017fc0 (rva: 00017fc0): 0000000180004130 - 0000000180004292
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x02, Frame offset: 0x0, Frame reg: none
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 0000000180017fc8 (rva: 00017fc8): 00000001800042a0 - 0000000180004387
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x01, Frame offset: 0x0, Frame reg: none
+	  pc+0x01: push rsi
+ 0000000180017fd0 (rva: 00017fd0): 0000000180004390 - 0000000180004477
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x01, Frame offset: 0x0, Frame reg: none
+	  pc+0x01: push rsi
+ 0000000180017fd8 (rva: 00017fd8): 00000001800044a0 - 00000001800044f2
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: alloc small area: rsp = rsp - 0x20
+	  pc+0x01: push rsi
+ 0000000180017fe0 (rva: 00017fe0): 0000000180004800 - 0000000180004c22
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x30
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180017ff8 (rva: 00017ff8): 0000000180004c30 - 00000001800050c1
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x10
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018010 (rva: 00018010): 0000000180005150 - 00000001800052a9
+	Version: 1, Flags: none
+	Nbr codes: 5, Prologue size: 0x06, Frame offset: 0x0, Frame reg: none
+	  pc+0x06: push rbx
+	  pc+0x05: push rbp
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 0000000180018020 (rva: 00018020): 00000001800052b0 - 00000001800054a1
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: push rbx
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 000000018001802c (rva: 0001802c): 00000001800054b0 - 00000001800056bb
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x0d, Frame offset: 0x0, Frame reg: none
+	  pc+0x0d: alloc small area: rsp = rsp - 0x8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018044 (rva: 00018044): 00000001800056c0 - 0000000180005b31
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x468
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018001805c (rva: 0001805c): 0000000180005b50 - 0000000180005c95
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x38
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018074 (rva: 00018074): 0000000180005ca0 - 0000000180006224
+	Version: 1, Flags: none
+	Nbr codes: 12, Prologue size: 0x21, Frame offset: 0x0, Frame reg: none
+	  pc+0x21: save xmm6 at rsp + 0x25d0
+	  pc+0x19: alloc large area: rsp = rsp - 0x25e8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018090 (rva: 00018090): 0000000180006230 - 0000000180006acb
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x248
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800180a8 (rva: 000180a8): 0000000180006ad0 - 0000000180006d1f
+	Version: 1, Flags: none
+	Nbr codes: 8, Prologue size: 0x0e, Frame offset: 0x0, Frame reg: none
+	  pc+0x0e: alloc small area: rsp = rsp - 0x30
+	  pc+0x0a: push rbx
+	  pc+0x09: push rbp
+	  pc+0x08: push rdi
+	  pc+0x07: push rsi
+	  pc+0x06: push r12
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800180bc (rva: 000180bc): 0000000180006d20 - 0000000180006e7d
+	Version: 1, Flags: none
+	Nbr codes: 3, Prologue size: 0x03, Frame offset: 0x0, Frame reg: none
+	  pc+0x03: push rbx
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 00000001800180c8 (rva: 000180c8): 0000000180006e80 - 0000000180006fc6
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x88
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800180e0 (rva: 000180e0): 0000000180006fd0 - 000000018000727d
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x58
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800180f8 (rva: 000180f8): 0000000180007280 - 0000000180007c3a
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x4a8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018110 (rva: 00018110): 0000000180007c40 - 0000000180008180
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x58
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018128 (rva: 00018128): 0000000180008180 - 0000000180008527
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x10
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018140 (rva: 00018140): 0000000180008530 - 000000018000875b
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x11, Frame offset: 0x0, Frame reg: none
+	  pc+0x11: alloc large area: rsp = rsp - 0x590
+	  pc+0x0a: push rbx
+	  pc+0x09: push rbp
+	  pc+0x08: push rdi
+	  pc+0x07: push rsi
+	  pc+0x06: push r12
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018158 (rva: 00018158): 0000000180008860 - 00000001800096d5
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x828
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018170 (rva: 00018170): 00000001800096e0 - 0000000180009a47
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x88
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018188 (rva: 00018188): 0000000180009a50 - 0000000180009f07
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x78
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800181a0 (rva: 000181a0): 0000000180009f10 - 000000018000a474
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x78
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800181b8 (rva: 000181b8): 000000018000a4e0 - 000000018000a74b
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x88
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800181d0 (rva: 000181d0): 000000018000a750 - 000000018000ac99
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0xb8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800181e8 (rva: 000181e8): 000000018000aca0 - 000000018000adcc
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: alloc small area: rsp = rsp - 0x28
+ 00000001800181f0 (rva: 000181f0): 000000018000add0 - 000000018000b00a
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x88
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018208 (rva: 00018208): 000000018000b010 - 000000018000b0f1
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x04, Frame offset: 0x0, Frame reg: none
+	  pc+0x04: push rbx
+	  pc+0x03: push rbp
+	  pc+0x02: push rdi
+	  pc+0x01: push rsi
+ 0000000180018214 (rva: 00018214): 000000018000b100 - 000000018000b26d
+	Version: 1, Flags: none
+	Nbr codes: 2, Prologue size: 0x02, Frame offset: 0x0, Frame reg: none
+	  pc+0x02: push rbx
+	  pc+0x01: push rsi
+ 000000018001821c (rva: 0001821c): 000000018000b270 - 000000018000b7ca
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x78
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018234 (rva: 00018234): 000000018000b7d0 - 000000018000bf0a
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x30
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 000000018001824c (rva: 0001824c): 000000018000bf10 - 000000018000c61b
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x28
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018264 (rva: 00018264): 000000018000c620 - 000000018000c7c1
+	Version: 1, Flags: none
+	Nbr codes: 7, Prologue size: 0x0d, Frame offset: 0x0, Frame reg: none
+	  pc+0x0d: alloc small area: rsp = rsp - 0x48
+	  pc+0x09: push rbx
+	  pc+0x08: push rdi
+	  pc+0x07: push rsi
+	  pc+0x06: push r12
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018278 (rva: 00018278): 000000018000c7d0 - 000000018000c9ee
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x88
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018290 (rva: 00018290): 000000018000c9f0 - 000000018000cbe6
+	Version: 1, Flags: none
+	Nbr codes: 4, Prologue size: 0x05, Frame offset: 0x0, Frame reg: none
+	  pc+0x05: push rbx
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 000000018001829c (rva: 0001829c): 000000018000cbf0 - 000000018000d27a
+	Version: 1, Flags: none
+	Nbr codes: 9, Prologue size: 0x10, Frame offset: 0x0, Frame reg: none
+	  pc+0x10: alloc small area: rsp = rsp - 0x38
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800182b4 (rva: 000182b4): 000000018000d280 - 000000018000d357
+	Version: 1, Flags: none
+	Nbr codes: 7, Prologue size: 0x0d, Frame offset: 0x0, Frame reg: none
+	  pc+0x0d: alloc small area: rsp = rsp - 0x38
+	  pc+0x09: push rbx
+	  pc+0x08: push rdi
+	  pc+0x07: push rsi
+	  pc+0x06: push r12
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800182c8 (rva: 000182c8): 000000018000d360 - 000000018000d93d
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x98
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800182c8 also used for function at 000000018000d940
+ 00000001800182c8 also used for function at 000000018000df60
+ 00000001800182e0 (rva: 000182e0): 000000018000e580 - 000000018000ea96
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0xa8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800182f8 (rva: 000182f8): 000000018000eaa0 - 000000018000f108
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x108
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800182f8 also used for function at 000000018000f110
+ 0000000180018310 (rva: 00018310): 000000018000f770 - 000000018000fe4e
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0xd8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018310 also used for function at 000000018000fe50
+ 0000000180018310 also used for function at 00000001800105b0
+ 0000000180018328 (rva: 00018328): 0000000180010cd0 - 00000001800112d2
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0xe8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018340 (rva: 00018340): 00000001800112e0 - 0000000180011a98
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x158
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018358 (rva: 00018358): 0000000180011aa0 - 00000001800121d6
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x148
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018370 (rva: 00018370): 00000001800121e0 - 00000001800125a4
+	Version: 1, Flags: none
+	Nbr codes: 13, Prologue size: 0x2a, Frame offset: 0x0, Frame reg: none
+	  pc+0x2a: save xmm6 at rsp + 0x0
+	  pc+0x26: save xmm7 at rsp + 0x10
+	  pc+0x20: save xmm8 at rsp + 0x20
+	  pc+0x19: save xmm9 at rsp + 0x30
+	  pc+0x12: save xmm10 at rsp + 0x40
+	  pc+0x0b: save xmm11 at rsp + 0x50
+	  pc+0x04: alloc small area: rsp = rsp - 0x68
+ 0000000180018390 (rva: 00018390): 00000001800127e0 - 0000000180012d8a
+	Version: 1, Flags: none
+	Nbr codes: 26, Prologue size: 0x56, Frame offset: 0x0, Frame reg: none
+	  pc+0x56: save xmm6 at rsp + 0x20
+	  pc+0x51: save xmm7 at rsp + 0x30
+	  pc+0x4c: save xmm8 at rsp + 0x40
+	  pc+0x46: save xmm9 at rsp + 0x50
+	  pc+0x40: save xmm10 at rsp + 0x60
+	  pc+0x3a: save xmm11 at rsp + 0x70
+	  pc+0x34: save xmm12 at rsp + 0x80
+	  pc+0x2a: save xmm13 at rsp + 0x90
+	  pc+0x20: save xmm14 at rsp + 0xa0
+	  pc+0x16: save xmm15 at rsp + 0xb0
+	  pc+0x0c: alloc large area: rsp = rsp - 0xc8
+	  pc+0x05: push rbx
+	  pc+0x04: push rdi
+	  pc+0x03: push rsi
+	  pc+0x02: push r14
+ 00000001800183c8 (rva: 000183c8): 00000001800135b0 - 0000000180013d5b
+	Version: 1, Flags: none
+	Nbr codes: 10, Prologue size: 0x13, Frame offset: 0x0, Frame reg: none
+	  pc+0x13: alloc large area: rsp = rsp - 0x88
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 00000001800183e0 (rva: 000183e0): 0000000180014790 - 0000000180016a74
+	Version: 1, Flags: none
+	Nbr codes: 22, Prologue size: 0x4d, Frame offset: 0x0, Frame reg: none
+	  pc+0x4d: save xmm6 at rsp + 0x90
+	  pc+0x44: save xmm7 at rsp + 0xa0
+	  pc+0x3b: save xmm8 at rsp + 0xb0
+	  pc+0x31: save xmm9 at rsp + 0xc0
+	  pc+0x27: save xmm10 at rsp + 0xd0
+	  pc+0x1d: save xmm11 at rsp + 0xe0
+	  pc+0x13: alloc large area: rsp = rsp - 0xf8
+	  pc+0x0c: push rbx
+	  pc+0x0b: push rbp
+	  pc+0x0a: push rdi
+	  pc+0x09: push rsi
+	  pc+0x08: push r12
+	  pc+0x06: push r13
+	  pc+0x04: push r14
+	  pc+0x02: push r15
+ 0000000180018410 (rva: 00018410): 0000000180016a80 - 0000000180016c57
+	Version: 1, Flags: none
+	Nbr codes: 1, Prologue size: 0x01, Frame offset: 0x0, Frame reg: none
+	  pc+0x01: push rsi
+
+
+PE File Base Relocations (interpreted .reloc section contents)
+
+Virtual Address: 00017000 Chunk size 16 (0x10) Number of fixups 4
+	reloc    0 offset    0 [17000] DIR64
+	reloc    1 offset    8 [17008] DIR64
+	reloc    2 offset   10 [17010] DIR64
+	reloc    3 offset    0 [17000] ABSOLUTE
+

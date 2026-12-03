@@ -1,0 +1,10 @@
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "death_reader.c"
+static void put32(U8*p,U32 v){for(int i=0;i<4;i++)p[i]=(U8)(v>>(8*i));}
+static void put16(U8*p,U32 v){p[0]=(U8)v;p[1]=(U8)(v>>8);}
+static void slot(U8*b,U32 slot,U32 id,U32 deaths){memcpy(b,"\x06\x00Slot_0",8);b[7]=(U8)('0'+slot);for(int i=0;i<16;i++)b[14+i]=(U8)(id+i);memcpy(b+37,"\x09\x00" "Analytics" "\xbe\x00\x00\x00",15);put32(b+56,190);put16(b+61,1);put32(b+63,2);put32(b+67,deaths);}
+static U32 pack(U8*p,const U8*raw,U32 n){U32 sz=n+13;memset(p,0,sz);put32(p,n);p[4]=0x8c;p[5]=6;p[8]=(U8)(n-1);memcpy(p+9,raw,n);put32(p+sz-4,crc(p,sz-4));return sz;}
+int main(void){U8 raw[224]={0},save[237],decoded[224];put32(raw,190);put32(raw+5,0);put16(raw+9,1);slot(raw+11,0,1,3);U32 n=pack(save,raw,82);assert(decode_campaign(save,n,decoded)&&selected.known&&selected.deaths==3&&selected.id[0]==1);assert(!memcmp(raw,decoded,82));save[20]^=1;assert(!decode_campaign(save,n,decoded)&&strstr(out,"crc_mismatch"));
+put16(raw+9,2);put32(raw+5,1);slot(raw+82,1,40,7);n=pack(save,raw,153);assert(decode_campaign(save,n,decoded)&&selected.known&&selected.count==2&&selected.active==1&&selected.deaths==7&&selected.id[0]==40);put32(raw+5,0);n=pack(save,raw,153);assert(decode_campaign(save,n,decoded)&&selected.known&&selected.deaths==3);put32(raw+5,2);n=pack(save,raw,153);assert(decode_campaign(save,n,decoded)&&!selected.known);put32(raw+5,1);slot(raw+82,1,1,7);n=pack(save,raw,153);assert(!decode_campaign(save,n,decoded)&&strstr(out,"duplicate_campaign_id"));slot(raw+82,1,40,0x80000000u);n=pack(save,raw,153);assert(!decode_campaign(save,n,decoded)&&strstr(out,"negative_deaths"));slot(raw+82,1,40,0);n=pack(save,raw,153);assert(decode_campaign(save,n,decoded)&&selected.known&&selected.deaths==0);put32(raw+82+63,8);n=pack(save,raw,153);assert(decode_campaign(save,n,decoded)&&!selected.known);puts("PASS actual OOZ campaign decoder: selected slot, 0/positive deaths, unknown, invalid header, CRC, duplicate IDs, negative value");}
