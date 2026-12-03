@@ -1,0 +1,28 @@
+name: ESR 2.3 compatibility build
+on:
+  push:
+    branches: [compatibility-2.3]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Windows x64 ESRLive
+        shell: bash
+        run: |
+          set -eux
+          cd Compatibility_2.3/UE4SS
+          lld-link /lib /def:kernel32.def /machine:x64 /out:kernel32.lib
+          clang --target=x86_64-pc-windows-msvc -O2 -ffreestanding -fno-stack-protector -funwind-tables -c native.c -o native.obj
+          lld-link /dll /entry:DllMain /nodefaultlib /machine:x64 /dynamicbase /nxcompat /out:ESRLive.dll native.obj kernel32.lib
+          mkdir -p "${GITHUB_WORKSPACE}/candidate"
+          cp -a "${GITHUB_WORKSPACE}/ExpSystemRanks_UE4SS_2.2/ExpSystemRanks_UE4SS_2.2/Stalker2" "${GITHUB_WORKSPACE}/candidate/"
+          cp ESRLive.dll "${GITHUB_WORKSPACE}/candidate/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/"
+          sed -i "s/local VERSION = '2.2'/local VERSION = '2.3-compat'/" "${GITHUB_WORKSPACE}/candidate/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/main.lua"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExpSystemRanks_UE4SS_2.3_Compatibility
+          path: candidate/
