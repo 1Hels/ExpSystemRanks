@@ -1,0 +1,6 @@
+PASS: full main.lua compiled with Lua 5.4.
+PASS: executed production icon update block with mock UE4SS/UMG objects: all eight tiers, XP, no redundant imports, rank decrease/increase, failed import recovery, setter retry, bounded retries, recreated PDA, missing/ambiguous Icon safety.
+PASS: 9 original PNGs byte-identical to ASI 1.0.1, 192x128 RGBA.
+PASS: all original DLLs and six MCM assets byte-identical to 2.1 baseline (internal 2.0.2).
+PASS: only main.lua and README changed among existing files.
+NOT TESTED: actual UE4SS marshaling, texture rendering, and runtime game behavior.

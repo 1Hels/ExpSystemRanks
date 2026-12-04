@@ -1,0 +1,1 @@
+Death Reader selects known Steam/GOG 2.1 PE profiles automatically, even with conflicting old manual configuration. Unknown builds retain original selection policy. Runtime testing pending. Other game files unchanged.

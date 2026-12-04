@@ -1,0 +1,5 @@
+2.0.1 — PDA layout hotfix
+- Restored reliable sizing attempts for native weapon and mutant statistics panels.
+- Retry after deferred layout and verify results; avoid cumulative growth.
+- No changes to XP, rank progression, MCM migration, DLLs, or cooked assets.
+- Requires in-game visual verification.

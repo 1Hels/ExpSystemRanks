@@ -1,0 +1,16 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+GetCurrentProcess
+GetModuleHandleW
+ReadProcessMemory
+VirtualQuery
+GetEnvironmentVariableW
+CreateFileW
+ReadFile
+WriteFile
+CloseHandle
+
+QueryPerformanceCounter
+QueryPerformanceFrequency
+
+GetProcAddress

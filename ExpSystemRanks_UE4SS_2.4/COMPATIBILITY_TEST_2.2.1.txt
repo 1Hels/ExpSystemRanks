@@ -1,0 +1,1 @@
+Experimental Steam/GOG compatibility build based on UE4SS 2.2. Runtime not yet verified. Original changelogs and test results describe baseline only. Install in Vortex instead of 2.2, not alongside it.
