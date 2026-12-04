@@ -1,0 +1,5 @@
+ASI 2.2.3 compatibility test, based on original ASI 2.2.1 (public 2.2).
+Exact Steam/GOG game 2.1 profiles; automatic Death Reader platform.
+Steam Tick accepts direct entry or two previously observed jump destinations only; unknown chains are refused.
+No UI, XP balance or NPC classifier changes. Install via Vortex instead of other ESR versions, not alongside UE4SS. Runtime not yet verified.
+Log: Stalker2/Binaries/Win64/ExpSystemRanksASI_223.log

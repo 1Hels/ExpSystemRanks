@@ -1,0 +1,5 @@
+# Third-party notices — ASI 2.2.1
+
+OOZ is a decompressor by Powzix (Copyright (C) 2016, Powzix), GNU GPL v3 or later as stated in the supplied upstream kraken.cpp. Upstream: https://github.com/powzix/ooz . The full GPL text is included as OOZ_COPYING.txt. The decoder and its C wrapper are byte-identical to the adapted sources used in UE4SS 1.0.16 and 2.2; the upstream CLI is not built. In this edition OOZ is statically linked into DCRNativeMultiASI.dll, with a read-only campaign parser and a C interface to ExpSystemRanksASI.asi. This is a separate new reader binary, not a byte-identical copy of DCRNativeMulti.dll.
+
+The companion source package includes complete build inputs, tests, and source changes. Static/dynamic separation does not in itself remove GPL obligations. Public distribution requires the appropriate license and permissions for the combined native work and complete corresponding source. This package does not grant a new license on behalf of authors. The original source attribution and license notices are preserved.

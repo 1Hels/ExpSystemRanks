@@ -1,0 +1,1 @@
+Windows x64 compilation PASS; both original EXE PE identities and quest xrefs verified; portable baseline suite PASS; exact-profile and tick policy test PASS. Runtime not yet verified.

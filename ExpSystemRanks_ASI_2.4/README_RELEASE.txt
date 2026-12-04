@@ -1,0 +1,11 @@
+ExpSystemRanks ASI 2.2.1 — modular reader build
+
+EN: Standalone ASI edition. The Death Reader and its embedded OOZ decoder now reside in DCRNativeMultiASI.dll. The main ASI imports three C functions from that DLL. No external OOZ executable, DLL or Lua/UE4SS dependency. The decoder sources, experience/rank logic, MCM and PDA resources are unchanged from the tested ASI 2.2 (internal 1.0.1).
+
+Installation: close the game; disable previous ESR versions in Vortex; install this entire archive and deploy. Ultimate ASI Loader x64 and compatible MCM are required separately. Both ExpSystemRanksASI.asi and DCRNativeMultiASI.dll must be in Stalker2/Binaries/Win64. Do not mix ESR editions or rename DLLs. DCR_platform.txt defaults to AUTO; set GOG, STEAM or EOS only if several save folders exist. Log: ExpSystemRanksASI_221.log. Existing settings remain managed by MCM. Back up saves before testing.
+
+RU: Счётчик смертей и встроенный OOZ вынесены в DCRNativeMultiASI.dll по аналогии с UE4SS. Обе библиотеки обязательны. UE4SS не нужен. Отключите старую редакцию ESR и установите этот архив целиком. Ultimate ASI Loader x64 и MCM устанавливаются отдельно. Лог ExpSystemRanksASI_221.log. Код декомпрессора, расчёт опыта, звания, интерфейс, MCM и текстуры не изменены. Штраф за смерть читает CampaignsSave.sav только на чтение; если игра ещё не записала счётчик, обновление штрафа может задержаться.
+
+Validation: Windows x64 cross-build and local logic/decoder tests passed. Windows/game runtime of the split DLL build is not yet verified. GOG was tested with the previous monolithic build; Steam/EOS runtime is not confirmed. FText retention until process exit and save persistence limitations remain as in 2.2. No claim is made that this change resolves any automated security classification. Submit the file and corresponding source to Nexus support for manual review before publication.
+
+OOZ copyright (C) 2016 Powzix, GPLv3-or-later. See OOZ_COPYING.txt and THIRD_PARTY_NOTICES.md. Corresponding sources and build scripts are supplied in the separate ExpSystemRanks_ASI_2.2.1_Source.zip. Public redistribution requires appropriate GPL-compatible licensing/permissions for the combined native work; this package does not assign rights on behalf of its authors.

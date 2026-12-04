@@ -1,0 +1,16 @@
+ASI 2.2.1 modular reader: local verification
+PASS combined reference frame: 18022 XP
+PASS: startup, gain, 50 zero samples on same pawn, rollback, recovery, new campaign with zero kills
+PASS rank mapping and command gating
+PASS MCM policy, 47 IDs, invalid thresholds/rates, rank decrease at constant XP
+PASS death policy: off/on, stable multi-slot, gain, rollback, pawn change, missing read, clamp, 64-bit penalty
+PASS 18 locale variants, 144 rank names, engine aliases, native evidence, ambiguous/empty rejection
+PASS 4097 unique zeroed stable text slots, no 128 update cap
+PASS actual cleaner selection, deep clone, alias rejection, retained rows, round-trip, rollback (mock Unreal property ABI); named catalog 1470/FNV 8454a7f2
+PASS actual OOZ campaign decoder: selected slot, 0/positive deaths, unknown, invalid header, CRC, duplicate IDs, negative value
+PASS OOZ vector /tmp/esr221_vectors/xml.kraken -> 5345280 bytes
+PASS OOZ vector /tmp/esr221_vectors/xml.mermaid -> 5345280 bytes
+PASS OOZ vector /tmp/esr221_vectors/xml.selkie -> 5345280 bytes
+PASS: cross-build x64 ASI and DLL; PE import/export agreement; ASI requires DCRNativeMultiASI.dll; reader imports only KERNEL32 and msvcrt.
+PASS: original OOZ source and wrapper byte equality; all original PNG and MCM files unchanged.
+Windows game runtime not tested. No Nexus scanner verdict available.

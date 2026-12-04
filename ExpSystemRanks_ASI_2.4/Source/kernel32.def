@@ -1,0 +1,20 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+ GetModuleFileNameW
+ GetModuleHandleW
+ GetCurrentProcess
+ ReadProcessMemory
+ CreateFileW
+ WriteFile
+ CloseHandle
+ CreateThread
+ Sleep
+ GetEnvironmentVariableW
+ MoveFileExW
+ VirtualProtect
+ VirtualQuery
+ GetCurrentThreadId
+ GetModuleHandleExW
+ ReadFile
+ GetFileSize
+ GetFileAttributesW
