@@ -1,0 +1,2 @@
+# UE4SS 2.2 Steam profile test
+Experimental replacement ESRLive.dll only. Source derived from exact baseline blob 53e9d4c010b0fd7e0d27442710f6a7c0fce7d730. Two explicit PE profiles, verified quest instruction RVAs; original Lua, MCM, death reader and assets unchanged. No game runtime verification yet. Legacy diagnostic exports remain GOG-specific. Steam SID anchors use the validated analytics weight map.
