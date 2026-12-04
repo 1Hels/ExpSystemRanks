@@ -1,4 +1,4 @@
-name: UE4SS 2.2 Steam profile test
+name: UE4SS 2.2 Vortex package
 on:
   push:
     branches: [ue4ss-22-steam-profile]
@@ -13,9 +13,10 @@ jobs:
           lld-link /lib /def:../ExpSystemRanks_2.0_and_2.1/ExpSystemRanks_2.1/kernel32.def /machine:x64 /out:kernel32.lib
           clang --target=x86_64-pc-windows-msvc -O2 -ffreestanding -fno-stack-protector -funwind-tables -c native.c -o native.obj
           lld-link /dll /entry:DllMain /nodefaultlib /machine:x64 /out:ESRLive.dll native.obj kernel32.lib
-          mkdir -p ../test-package/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks
-          cp ESRLive.dll ../test-package/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/
+          cd ..
+          python3 Compatibility_22_Steam/package.py
       - uses: actions/upload-artifact@v4
         with:
-          name: ExpSystemRanks-UE4SS-2.2-Steam-profile
-          path: test-package/
+          name: ExpSystemRanks_UE4SS_2.2.1_Steam_GOG_Vortex
+          path: vortex-package/
+          if-no-files-found: error
