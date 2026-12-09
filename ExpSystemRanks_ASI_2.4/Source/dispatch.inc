@@ -1,4 +1,4 @@
-#include "steam_tick_policy.h"
+
 /* One-shot read-only GetRank via a verified engine tick vtable slot.
    No inline code patch or trampoline. Refuse ambiguous slot/owner/layout. */
 IMP int VirtualProtect(void*,U,D,D*);
@@ -70,9 +70,21 @@ static void dispatch_start(void){
  static const unsigned char tail[]={0x55,0x41,0x54,0x56,0x57,0x55,0x53,0x48,0x81,0xec,0xe8,0,0,0};
  if(!rd(entry,bytes,32)||!samebytes(bytes+5,tail,sizeof(tail))||!code_page(original)||!code_page(entry)){str("RANK_PROBE_REJECT tick signature\r\n");return;}
  static int last_tick_chain=-1;
- if(profile==&game_profiles[1]){U dst=bytes[0]==0xe9?entry+5+(int)u32(bytes+1):entry;int kind=steam_tick_kind(image,entry,original,bytes,code_page(dst));if(!kind){str("RANK_PROBE_REJECT Steam tick chain\r\n");field("tick_entry=",entry);field("tick_original=",original);field("tick_jump_target=",dst);return;}if(dispatch_verbose||last_tick_chain!=kind+1)str(kind==2?"TICK_CHAIN_STEAM verified observed jump\r\n":"TICK_CHAIN_STEAM direct\r\n");last_tick_chain=kind+1;}
- else if(bytes[0]==0xe9){U dst=entry+5+(int)u32(bytes+1);if(dispatch_verbose)field("tick_jump_target=",dst);if(dst!=image-0xf02cULL||(original!=dst&&original!=dst+6&&original!=entry)||!code_page(dst)){str("RANK_PROBE_REJECT unverified tick chain\r\n");return;}if(dispatch_verbose||last_tick_chain!=1)str("TICK_CHAIN_EXTERNAL (existing jump)\r\n");last_tick_chain=1;}
- else if(original==entry){if(dispatch_verbose||last_tick_chain!=0)str("TICK_CHAIN_NATIVE (direct slot)\r\n");last_tick_chain=0;}else{str("RANK_PROBE_REJECT unverified native slot\r\n");return;}
+ if(bytes[0]==0xe9){
+  U dst=entry+5+(int)u32(bytes+1);
+  if(dispatch_verbose)field("tick_jump_target=",dst);
+  if(!code_page(dst)||(original!=entry&&original!=dst&&original!=dst+6)){
+   if(last_tick_chain!=-2||dispatch_verbose)str("RANK_PROBE_REJECT unverified tick chain\r\n");
+   last_tick_chain=-2;return;
+  }
+  if(dispatch_verbose||last_tick_chain!=1)str("TICK_CHAIN_EXTERNAL (existing jump)\r\n");
+  last_tick_chain=1;
+ }else if(original==entry){
+  static const unsigned char head[]={0x41,0x57,0x41,0x56,0x41};
+  if(!samebytes(bytes,head,sizeof(head))){if(last_tick_chain!=-2||dispatch_verbose)str("RANK_PROBE_REJECT native prologue\r\n");last_tick_chain=-2;return;}
+  if(dispatch_verbose||last_tick_chain!=0)str("TICK_CHAIN_NATIVE (direct slot)\r\n");
+  last_tick_chain=0;
+ }else{if(last_tick_chain!=-2||dispatch_verbose)str("RANK_PROBE_REJECT unverified native slot\r\n");last_tick_chain=-2;return;}
  static H pinned=0;if(!pinned&&!GetModuleHandleExW(5,(const W*)(U)&rank_tick,&pinned)){str("RANK_PROBE_REJECT module pin\r\n");return;}
  sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=!hold&&committed_generation==settings_generation;queued_target=desired_rank();mcm_prepare_job();ui_prepare_job();tick_original=original;tick_calls=0;result_code=-1;result_rank=-1;dispatch_wait=0;
  __atomic_store_n(&request_state,1,__ATOMIC_RELEASE);
