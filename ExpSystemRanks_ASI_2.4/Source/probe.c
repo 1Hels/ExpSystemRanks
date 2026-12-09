@@ -76,13 +76,50 @@ static unsigned char quest_records[128*1024],quest_bits[128];
 /* Main quest whitelist from production 2.1; all other completed quests use side reward, as in 2.1. */
 static const char* mainquests[]={"DLC01_MQ00_Journal","DLC01_MQ02_C01_Journal","DLC01_MQ02_Journal","DLC01_MQ03_C01_Journal","DLC01_MQ03_Journal","DLC01_MQ04_Journal","DLC01_MQ05_Journal","DLC01_MQ06_Journal","DLC01_MQ07_Journal","DLC01_MQ08_Journal","DLC01_MQ09_Journal","DLC01_MQ10_B01_Journal","DLC01_MQ10_B02_Journal","DLC01_MQ11_B01_Journal","DLC01_MQ11_B02_Journal","DLC01_MQ11_B03_Journal","DLC01_MQ12_Journal","TQC_01","TQC_02","TQC_03","TQC_04","TQC_05","DKTQ_2","E01_MQ01","E02_MQ01","E02_MQ02","E02_MQ03_C01","E02_MQ03","E03_MQ01","E03_MQ02","E03_MQ03","E03_MQ04","E03_MQ05","E03_MQ06","E04_MQ01","E04_MQ02","E05_MQ01","E05_MQ02","E05_MQ03","E05_MQ04","E05_MQ05","E06_MQ01_C01","E06_MQ01_C02","E06_MQ01","E06_MQ02_C02","E06_MQ02_C03","E06_MQ02","E06_MQ03","E06_MQ04","E07_MQ01_C02","E07_MQ01","E07_MQ02","E07_MQ03","E07_MQ04","E07_MQ05","E07_MQ06","E08_MQ01","E08_MQ03","E08_MQ04","E08_MQ05","E09_MQ01","E10_MQ01","E10_MQ02","E11_MQ01","E11_MQ02","E11_MQ03","E11_MQ04","E11_MQ05","E12_MQ01","E14_MQ01","E14_MQ02_C02","E14_MQ02","E15_MQ01","E15_MQ02","E15_MQ03","E16_MQ01","E16_MQ02","E16_MQ03","EmissionQuest","TQQ_01","TQQ_02","TQQ_03","TQQ_04","TQQ_05","FastQuest_01","TQF_01","TQF_02","TQF_03","TQF_04","TQF_05","GTEQ","GTQ","MQ01","OCTE","dfsfdsf","QuestToolCombatTest","QuestToolCombatTest_2","QuestToolCombatTest_3","SQ18_AppleMen","SQ18_1","Test","Test_MQ01","Test_MQ02","YMTSQ","TST","UI_QTC_Test_1","VSTQ"};
 static int mainquest(const char*s){for(D i=0;i<sizeof(mainquests)/sizeof(mainquests[0]);i++)if(eq(s,mainquests[i]))return 1;return 0;}
-static int quests(U*out){unsigned char h[80],h2[80],b[7];U slot=image+profile->quest;const U ins[]={profile->quest_ins,profile->quest_ins+0x5c,profile->quest_ins+0xb8,profile->quest_ins+0x114};for(D i=0;i<4;i++){U at=image+ins[i];if(!rd(at,b,7)||b[0]!=0x48||b[1]!=0x8b||b[2]!=0x0d||at+7+(int)u32(b+3)!=slot)return 0;}U root=q(slot);if(!root||d(q(root+16)+0x58)!=0x680||!rd(root+0x398,h,80))return 0;D n=u32(h+16),cap=u32(h+20),bits=u32(h+48),free=u32(h+60);U ptr=from(h),bp=from(h+40);if(n>1024||n>cap||cap>4096||bits!=n||free>n)return 0;if(n){D bytes=(bits+31)/32*4;if(!rd(ptr,quest_records,n*128))return 0;if(bp){if(!rd(bp,quest_bits,bytes))return 0;}else{if(bytes>16)return 0;for(D i=0;i<bytes;i++)quest_bits[i]=h[24+i];}}if(!rd(root+0x398,h2,80)||q(slot)!=root||!samebytes(h,h2,80))return 0;D active_count=0;out[0]=out[1]=0;for(D i=0;i<n;i++)if(quest_bits[i/8]&(1u<<(i%8))){active_count++;unsigned char*e=quest_records+i*128;if(e[16]==2){char nm[128];if(!sid(image,u32(e),nm))return 0;out[mainquest(nm)?0:1]++;}}return active_count==n-free;}
+static int quests_at(U*out,D off,int candidate){unsigned char h[80],h2[80],b[7];U slot=image+profile->quest;const U ins[]={profile->quest_ins,profile->quest_ins+0x5c,profile->quest_ins+0xb8,profile->quest_ins+0x114};for(D i=0;i<4;i++){U at=image+ins[i];if(!rd(at,b,7)||b[0]!=0x48||b[1]!=0x8b||b[2]!=0x0d||at+7+(int)u32(b+3)!=slot)return 0;}U root=q(slot);if(!root||d(q(root+16)+0x58)!=0x680||off>0x680-80||!rd(root+off,h,80))return 0;D n=u32(h+16),cap=u32(h+20),bits=u32(h+48),free=u32(h+60);U ptr=from(h),bp=from(h+40);if(n>1024||n>cap||cap>4096||bits!=n||free>n||(candidate&&(!n||free==n)))return 0;if(n){D bytes=(bits+31)/32*4;if(!rd(ptr,quest_records,n*128))return 0;if(bp){if(!rd(bp,quest_bits,bytes))return 0;}else{if(bytes>16)return 0;for(D i=0;i<bytes;i++)quest_bits[i]=h[24+i];}}if(!rd(root+off,h2,80)||q(slot)!=root||!samebytes(h,h2,80))return 0;D active_count=0;out[0]=out[1]=0;for(D i=0;i<n;i++)if(quest_bits[i/8]&(1u<<(i%8))){active_count++;unsigned char*e=quest_records+i*128;if(e[16]==2){char nm[128];if(!sid(image,u32(e),nm))return 0;out[mainquest(nm)?0:1]++;}}return active_count==n-free&&(!candidate||(out[0]+out[1]>0));}
 /* Map candidate counters: production type/state layout; approximate name filter, diagnostic only. */
 static unsigned char maprows[4096*64];static D mapkeys[4096];static unsigned char mapstates[4096];
 static const char* region_names[]={"CNPP","cement_factory","chemical_plant","cooling_towers","cordon","duga","garbage","generators","iron_forest","jupiter","lesser_zone","malachite","orbita","prypiat","red_forest","rostok","sircaa","swamp","wild_island","yanov","yantar","zaton"};
 static int region_name(const char*s){for(D i=0;i<sizeof(region_names)/sizeof(region_names[0]);i++)if(eq(s,region_names[i]))return 1;return 0;}
-static int map_probe(U*out){Binding m=managers[2];unsigned char h[16],h2[16],data[152];if(!valid_binding(m)||!rd(m.obj+0x180,h,16))return 0;D n=u32(h+8),cap=u32(h+12);if(!n||n>4096||cap<n||cap>8192||!rd(from(h),maprows,(U)n*64)||!rd(m.obj+0x180,h2,16)||!samebytes(h,h2,16))return 0;U vt=from(maprows);if(!executable(vt))return 0;D matched=0,used=0;out[0]=out[1]=out[2]=0;for(D i=0;i<n;i++){unsigned char*r=maprows+i*64;if(from(r)!=vt)continue;matched++;U ptr=from(r+8);if(!ptr)continue;if(!rd(ptr,data,152))return 0;if(from(data+0x68)!=vt||data[0x80]>8)continue;D id=u32(data+0x90),type=data[0x81];if(id>=262144||!id)continue;char nm[128];if(!sid(image,id,nm))continue;int kind=0;if(type==26&&region_name(nm))kind=3;else if((type==13||type==25)&& (prefix(nm,"sid_locations_loc_")||prefix(nm,"sid_locations_DLC01_loc_")||prefix(nm,"sid_locations_hub_")||prefix(nm,"sid_locations_DLC01_hub_")||eq(nm,"hub_enerhetyk")||eq(nm,"hub_zalesie")||eq(nm,"LocationMarker")))kind=type==13?2:1;if(!kind)continue;D key=(id<<8)|type,j=0;for(;j<used;j++)if(mapkeys[j]==key)break;if(j<used){if(mapstates[j]!=data[0x80])return 0;continue;}mapkeys[used]=key;mapstates[used++]=data[0x80];if(data[0x80]==3)out[kind-1]++;}return matched*10>=n*9&&used>=100&&out[2]<=23;}
-static int extras(U*e){float a,b,c;int qok=quests(e),tok=read_float(managers[0],0x190,&a)&&read_float(managers[1],0xA8,&b)&&read_float(managers[0],0x190,&c)&&a==c;int mok=map_probe(e+3);if(tok)e[2]=(U)(((double)a+(double)b)/3600.0);return qok|(tok<<1)|(mok<<2);}
+static int map_probe_at(U*out,D off){Binding m=managers[2];unsigned char h[16],h2[16],data[152];if(!valid_binding(m)||off>m.size-16||!rd(m.obj+off,h,16))return 0;D n=u32(h+8),cap=u32(h+12);if(!n||n>4096||cap<n||cap>8192||!rd(from(h),maprows,(U)n*64)||!rd(m.obj+off,h2,16)||!samebytes(h,h2,16))return 0;U vt=from(maprows);if(!executable(vt))return 0;D matched=0,used=0;out[0]=out[1]=out[2]=0;for(D i=0;i<n;i++){unsigned char*r=maprows+i*64;if(from(r)!=vt)continue;matched++;U ptr=from(r+8);if(!ptr)continue;if(!rd(ptr,data,152))return 0;if(from(data+0x68)!=vt||data[0x80]>8)continue;D id=u32(data+0x90),type=data[0x81];if(id>=262144||!id)continue;char nm[128];if(!sid(image,id,nm))continue;int kind=0;if(type==26&&region_name(nm))kind=3;else if((type==13||type==25)&& (prefix(nm,"sid_locations_loc_")||prefix(nm,"sid_locations_DLC01_loc_")||prefix(nm,"sid_locations_hub_")||prefix(nm,"sid_locations_DLC01_hub_")||eq(nm,"hub_enerhetyk")||eq(nm,"hub_zalesie")||eq(nm,"LocationMarker")))kind=type==13?2:1;if(!kind)continue;D key=(id<<8)|type,j=0;for(;j<used;j++)if(mapkeys[j]==key)break;if(j<used){if(mapstates[j]!=data[0x80])return 0;continue;}mapkeys[used]=key;mapstates[used++]=data[0x80];if(data[0x80]==3)out[kind-1]++;}return matched*10>=n*9&&used>=100&&out[2]<=23;}
+static int extras(U*e){float a,b,c;int qok=quests_at(e,0x398,0),tok=read_float(managers[0],0x190,&a)&&read_float(managers[1],0xA8,&b)&&read_float(managers[0],0x190,&c)&&a==c;int mok=map_probe_at(e+3,0x180);if(tok)e[2]=(U)(((double)a+(double)b)/3600.0);return qok|(tok<<1)|(mok<<2);}
+
+static U external_quest_owner,external_map_owner;static D external_map_serial;
+static int external_done;static unsigned external_retry;
+static void external_layout_probe(void){
+ U root=q(image+profile->quest);Binding m=managers[2];
+ if(!layout_profile||!root||!valid_binding(m)||!xp_have||hold||reject_count)return;
+ if(root!=external_quest_owner||m.obj!=external_map_owner||m.serial!=external_map_serial){
+  external_quest_owner=root;external_map_owner=m.obj;external_map_serial=m.serial;external_done=0;external_retry=0;
+ }
+ if(external_done)return;
+ if(external_retry){external_retry--;return;}external_retry=9;
+ U qr[2],mr[3];
+ if(!quests_at(qr,0x398,1)||!map_probe_at(mr,0x180))return;
+ unsigned qc=0,mc=0;D qo=0,mo=0;
+ for(D off=0x28;off+80<=0x680;off+=8){
+  unsigned char h[80];if(!rd(root+off,h,80))continue;
+  D n=u32(h+16),cap=u32(h+20),free=u32(h+60);
+  if(!n||n>1024||n>cap||cap>4096||u32(h+48)!=n||free>=n||!from(h))continue;
+  U v[2];if(!quests_at(v,off,1))continue;
+  qc++;qo=off;field("EXTERNAL_QUEST_CANDIDATE=",off);
+  metric("EXTERNAL_QUEST_MAIN=",v[0]);metric("EXTERNAL_QUEST_SIDE=",v[1]);
+ }
+ for(D off=0x28;off+16<=m.size;off+=8){
+  unsigned char h[16];if(!rd(m.obj+off,h,16))continue;
+  D n=u32(h+8),cap=u32(h+12);
+  if(n<100||n>4096||cap<n||cap>8192||!from(h))continue;
+  U first=q(from(h));if(!executable(first))continue;
+  U v[3];if(!map_probe_at(v,off))continue;
+  mc++;mo=off;field("EXTERNAL_MAP_CANDIDATE=",off);
+  metric("EXTERNAL_MAP_LOCATIONS=",v[0]);metric("EXTERNAL_MAP_HUBS=",v[1]);metric("EXTERNAL_MAP_REGIONS=",v[2]);
+ }
+ if(q(image+profile->quest)!=root||!valid_binding(m))return;
+ metric("EXTERNAL_QUEST_CANDIDATES=",qc);metric("EXTERNAL_MAP_CANDIDATES=",mc);
+ str(qc==1&&qo==0x398&&mc==1&&mo==0x180?"EXTERNAL_LAYOUT_REFERENCE_MATCH\r\n":"EXTERNAL_LAYOUT_UNVERIFIED\r\n");
+ external_done=1;
+}
+
 static int sid_anchors(D f,D b,D s){char a[128];return sid(image,f,a)&&eq(a,"Flesh")&&sid(image,b,a)&&eq(a,"Boar")&&sid(image,s,a)&&eq(a,"Bloodsucker");}
 static int validate_sid_anchors(void){
  static int last=-1;int mode=0;
@@ -93,6 +130,7 @@ static int validate_sid_anchors(void){
 }
 #include "blueprint_policy.h"
 #include "table_activation.h"
+#include "partial_layout_policy.h"
 static ESRTableLayout table_live;
 static unsigned table_mode;
 static U table_owner;static D table_serial;
@@ -194,9 +232,8 @@ static void analytics_layout_probe(U o,D serial){
   if(analytics_confirmations&&analytics_offsets_equal(candidate,analytics_pending))analytics_confirmations++;
   else{analytics_pending=candidate;analytics_confirmations=1;}
   if(analytics_confirmations>=2){
-   /* All remaining sources still use their verified 2.1 offsets. Never
-      mix a moved core layout with unverified fixed progression fields. */
-   if(analytics_offsets_equal(candidate,analytics_reference())){
+   /* Stage a validated candidate; production selects all tables atomically. */
+   if(analytics_offsets_ok(candidate,0x830)){
     analytics_live=candidate;analytics_layout_mode=1;analytics_layout_done=1;
     str("ANALYTICS_DYNAMIC_ACTIVE\r\n");
    }else{analytics_layout_mode=0;str("ANALYTICS_LAYOUT_MOVED_UNVERIFIED\r\n");}
@@ -228,23 +265,6 @@ static void analytics_extra_probe(U o,D serial){
  for(unsigned j=0;j<4;j++){
   str("ANALYTICS_EXTRA_REFERENCE offset=");hex(ref[j]);str(" count=");dec(counts[j]);str("\r\n");
  }
- for(D off=0x28;off+80<=0x830;off+=8){
-  D count;if(!snapmap(o,off,12,&count)||!count)continue;
-  unsigned valid=0,blueprints=0;char nm[128];
-  for(D i=0;i<slots;i++)if(active(i)&&sid(image,u32(entries+i*12),nm)){
-   valid++;if(prefix(nm,"Blueprint_"))blueprints++;
-  }
-  str("ANALYTICS_SET offset=");hex(off);str(" count=");dec(count);str(" sid_valid=");dec(valid);str(" blueprint_sid=");dec(blueprints);str("\r\n");
-  /* Dump every key in the four verified reference sets and the blueprint
-     catalog candidate; limit unrelated sets to eight samples. */
-  unsigned limit=8,printed=0;
-  if(off==0x140)limit=4096;
-  for(unsigned j=0;j<4;j++)if(off==ref[j])limit=4096;
-  for(D i=0;i<slots&&printed<limit;i++)if(active(i)){
-   D id=u32(entries+i*12);
-   str("ANALYTICS_SET_SAMPLE id=");dec(id);str(" sid=");str(sid(image,id,nm)?nm:"UNRESOLVED");str("\r\n");printed++;
-  }
- }
  str("ANALYTICS_EXTRA_END\r\n");analytics_extra_done=1;
 }
 
@@ -254,7 +274,7 @@ static void analytics_extra_probe(U o,D serial){
 static unsigned bp_a[4096],bp_b[4096];
 static void blueprint_probe(U o,D serial){
  if(bp_owner!=o||bp_serial!=serial)bp_reset(o,serial);
- if(bp_active||!analytics_extra_ready(analytics_layout_mode,xp_have,hold,reject_count))return;
+ if(bp_active||analytics_layout_mode!=1||reject_count)return;
  if(bp_retry){bp_retry--;return;}bp_retry=4;
  D offsets[264],sizes[264];unsigned nc=0;
  for(D off=0x28;off+80<=0x830;off+=8){
@@ -273,9 +293,8 @@ static void blueprint_probe(U o,D serial){
  if(bp_pending==acquired&&bp_catalog==catalog)bp_confirm++;
  else{bp_pending=acquired;bp_catalog=catalog;bp_confirm=1;}
  if(bp_confirm>=2){
-  /* Until other fields are independently identified, require reference
-     agreement rather than silently mixing incompatible layouts. */
-  if(acquired!=0x5d8||catalog!=0x140){str("BLUEPRINT_MOVED_UNVERIFIED\r\n");return;}
+  /* Candidate only until the entire table layout is confirmed. */
+  if(!bp_offset_valid(catalog,0x830)){str("BLUEPRINT_CATALOG_REJECT\r\n");return;}
   bp_live=acquired;bp_active=1;str("BLUEPRINT_DYNAMIC_ACTIVE\r\n");
  }
 }
@@ -303,7 +322,7 @@ static int opaque_rare(U o,D off){
 }
 static void opaque_set_probe(U o,D serial){
  if(opaque_owner!=o||opaque_serial!=serial){opaque_owner=o;opaque_serial=serial;opaque_done=opaque_confirm=opaque_retry=0;}
- if(opaque_done||!bp_active||!opaque_scan_complete||opaque_ref_overflow||!analytics_extra_ready(analytics_layout_mode,xp_have,hold,reject_count))return;
+ if(opaque_done||!bp_active||!opaque_scan_complete||opaque_ref_overflow||analytics_layout_mode!=1||reject_count)return;
  if(opaque_retry){opaque_retry--;return;}opaque_retry=4;
  unsigned pairs=0,a=0,b=0;D na=0,nb=0;
  for(unsigned i=0;i<opaque_ref_count;i++)for(unsigned j=0;j<opaque_ref_count;j++){
@@ -323,7 +342,7 @@ static void opaque_set_probe(U o,D serial){
  if(opaque_pending_a==a&&opaque_pending_b==b)opaque_confirm++;
  else{opaque_pending_a=a;opaque_pending_b=b;opaque_confirm=1;}
  if(opaque_confirm>=2){
-  str(a==0x4e0&&b==0x588?"OPAQUE_CHAIN_REFERENCE_CONFIRMED\r\n":"OPAQUE_CHAIN_MOVED_UNVERIFIED\r\n");
+  str(a==0x4e0&&b==0x588?"OPAQUE_CHAIN_REFERENCE_CONFIRMED\r\n":"OPAQUE_CHAIN_MOVED_CANDIDATE_CONFIRMED\r\n");
   opaque_done=1;
  }
 }
@@ -333,6 +352,7 @@ static void table_select(U o,D serial){
  ESRTableLayout candidate={analytics_live.weight,analytics_live.species,analytics_live.general,analytics_live.kills,opaque_pending_a,opaque_pending_a+80,opaque_pending_b,bp_live,bp_catalog};
  int confirmed=analytics_layout_mode==1&&bp_active&&opaque_done&&opaque_owner==o&&opaque_serial==serial&&bp_owner==o&&bp_serial==serial;
  unsigned mode=esr_tables_mode(layout_profile!=0,confirmed,candidate,0x830);
+ mode=esr_partial_mode(mode,confirmed,analytics_layout_mode==1&&!analytics_offsets_equal(analytics_live,analytics_reference()),bp_active&&(bp_live!=0x5d8||bp_catalog!=0x140),esr_tables_valid(candidate,0x830));
  if(mode==2)candidate=(ESRTableLayout){0x280,0x190,0x2f0,0x340,0x4e0,0x530,0x588,0x5d8,0x140};
  if(mode!=table_mode){
   str(mode==1?"TABLE_LAYOUT_DYNAMIC_ACTIVE\r\n":mode==2?"TABLE_LAYOUT_REFERENCE_FALLBACK\r\n":"TABLE_LAYOUT_PENDING other manager ABI unverified\r\n");
@@ -358,7 +378,7 @@ Binding found[3]={{0}};D matches[3]={0};D valid=0, candidates=0, failed=0, ident
 #include "reflection.inc"
 #include "engine_discovery.inc"
 #include "recalc_schedule.h"
-static D worker(void*p){(void)p;self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.5 Alpha 18; atomic analytics table activation\r\n");U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");CloseHandle(logf);return 0;}const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");CloseHandle(logf);return 0;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;opaque_code_probe(base,pe);int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");CloseHandle(logf);return 0;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0,abi_ok,ed_unknown_allowed())){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");CloseHandle(logf);return 0;}if(layout_profile){str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");}else{str("DISCOVERY_OK; UNKNOWN_LAYOUT experimental activation; existing ABI required\r\n");esr_death_set_platform(-1);}field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;D ticks=0,retry=0,ui_ticks=0;RecalcSchedule recalc={0};int activated=1,manual_pending=0;while(1){if(GetAsyncKeyState(0x76)&0x8000){manual_pending=1;str("F7_REQUEST\r\n");while(GetAsyncKeyState(0x76)&0x8000)Sleep(100);}if(hook_installed==1)dispatch_poll();if(sync_cooldown)sync_cooldown--;if(!hook_installed&&ui_attempted>0)ui_attempted--;if(!hook_installed&&layout_cooldown)layout_cooldown--;if(manual_pending&&!hook_installed&&xp_have){manual_pending=0;ui_attempted=0;icon_attempts=0;icon_tier=0;icon_xp_done=0;layout_attempts=layout_cooldown=0;manual_reflection=1;diagnostic_verbose=1;reflection_probe();manual_reflection=0;diagnostic_verbose=0;sync_cooldown=300;}unsigned interval=recalc_interval(&recalc,settings_generation,committed_generation);if(++ticks>=interval&&hook_installed!=1){ticks=0;int expedited=interval==3;D before_generation=committed_generation;if(expedited){if(!recalc.attempts)metric("MCM_RECALC_BEGIN=",settings_generation);recalc_attempt(&recalc,settings_generation,committed_generation);}else mcm_poll();death_poll_worker();if(bound){if(q(bounditem)!=bound||d(bounditem+0x10)!=boundserial||d(bound+0xc)!=boundindex||q(bound+0x10)!=boundcls||d(boundcls+0x58)!=0x830||(d(bound+8)&0x30)){bound=0;bp_reset(0,0);opaque_done=opaque_confirm=opaque_retry=0;opaque_owner=0;table_reset();analytics_layout_done=0;analytics_layout_obj=0;analytics_layout_mode=0;analytics_extra_obj=0;analytics_extra_done=0;hold_xp("binding lost");str("BIND_LOST; auto retry\r\n");}else{auto_mode=1;stats(bound,boundserial);auto_mode=0;}}if(bound){analytics_extra_probe(bound,boundserial);blueprint_probe(bound,boundserial);opaque_set_probe(bound,boundserial);}if(before_generation!=committed_generation){metric("MCM_RECALC_COMMITTED=",committed_generation);sync_cooldown=0;ui_attempted=0;}if(!hook_installed&&xp_have){int cached=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);if(!sync_cooldown){if(cached&&mcm_matches==1&&valid_binding(mcm_manager)&&mcm_sub_matches==1&&valid_binding(mcm_subsystem)&&mcm_actor_matches==1&&valid_binding(mcm_actor))dispatch_start();else reflection_probe();sync_cooldown=300;}else if(cached&&mcm_requested)dispatch_start();}if(activated&&(!bound||reject_count>=3||!valid_binding(managers[0])||!valid_binding(managers[1])||!valid_binding(managers[2]))&&++retry>=8){retry=0;auto_mode=1;scan(base);auto_mode=0;}}if(!hook_installed&&xp_have&&!hold&&++ui_ticks>=2){ui_ticks=0;int cached=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);if(cached){ui_check_active_view();int ready=ui_bound();if(!ready&&(ui_active_view.obj||!ui_view_prop||ui_view_diag))ready=ui_auto_discover();if(ready&&!ui_attempted&&(!ui_mounted()||ui_text_stale()||ui_lastxp!=lastxp||ui_lastgen!=committed_generation||ui_lastlang!=locale_generation||layout_due()||icon_due()))dispatch_start();}}Sleep(100);}return 0;}
+static D worker(void*p){(void)p;self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.5 Alpha 19; layout completion and compact diagnostics\r\n");U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");CloseHandle(logf);return 0;}const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");CloseHandle(logf);return 0;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;opaque_code_probe(base,pe);int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");CloseHandle(logf);return 0;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0,abi_ok,ed_unknown_allowed())){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");CloseHandle(logf);return 0;}if(layout_profile){str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");}else{str("DISCOVERY_OK; UNKNOWN_LAYOUT experimental activation; existing ABI required\r\n");esr_death_set_platform(-1);}field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;D ticks=0,retry=0,ui_ticks=0;RecalcSchedule recalc={0};int activated=1,manual_pending=0;while(1){if(GetAsyncKeyState(0x76)&0x8000){manual_pending=1;str("F7_REQUEST\r\n");while(GetAsyncKeyState(0x76)&0x8000)Sleep(100);}if(hook_installed==1)dispatch_poll();if(sync_cooldown)sync_cooldown--;if(!hook_installed&&ui_attempted>0)ui_attempted--;if(!hook_installed&&layout_cooldown)layout_cooldown--;if(manual_pending&&!hook_installed&&xp_have){manual_pending=0;ui_attempted=0;icon_attempts=0;icon_tier=0;icon_xp_done=0;layout_attempts=layout_cooldown=0;manual_reflection=1;diagnostic_verbose=1;reflection_probe();manual_reflection=0;diagnostic_verbose=0;sync_cooldown=300;}unsigned interval=recalc_interval(&recalc,settings_generation,committed_generation);if(++ticks>=interval&&hook_installed!=1){ticks=0;int expedited=interval==3;D before_generation=committed_generation;if(expedited){if(!recalc.attempts)metric("MCM_RECALC_BEGIN=",settings_generation);recalc_attempt(&recalc,settings_generation,committed_generation);}else mcm_poll();death_poll_worker();if(bound){if(q(bounditem)!=bound||d(bounditem+0x10)!=boundserial||d(bound+0xc)!=boundindex||q(bound+0x10)!=boundcls||d(boundcls+0x58)!=0x830||(d(bound+8)&0x30)){bound=0;bp_reset(0,0);opaque_done=opaque_confirm=opaque_retry=0;opaque_owner=0;table_reset();analytics_layout_done=0;analytics_layout_obj=0;analytics_layout_mode=0;analytics_extra_obj=0;analytics_extra_done=0;hold_xp("binding lost");str("BIND_LOST; auto retry\r\n");}else{auto_mode=1;stats(bound,boundserial);auto_mode=0;}}if(bound){analytics_extra_probe(bound,boundserial);blueprint_probe(bound,boundserial);opaque_set_probe(bound,boundserial);external_layout_probe();}if(before_generation!=committed_generation){metric("MCM_RECALC_COMMITTED=",committed_generation);sync_cooldown=0;ui_attempted=0;}if(!hook_installed&&xp_have){int cached=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);if(!sync_cooldown){if(cached&&mcm_matches==1&&valid_binding(mcm_manager)&&mcm_sub_matches==1&&valid_binding(mcm_subsystem)&&mcm_actor_matches==1&&valid_binding(mcm_actor))dispatch_start();else reflection_probe();sync_cooldown=300;}else if(cached&&mcm_requested)dispatch_start();}if(activated&&(!bound||reject_count>=3||!valid_binding(managers[0])||!valid_binding(managers[1])||!valid_binding(managers[2]))&&++retry>=8){retry=0;auto_mode=1;scan(base);auto_mode=0;}}if(!hook_installed&&xp_have&&!hold&&++ui_ticks>=2){ui_ticks=0;int cached=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);if(cached){ui_check_active_view();int ready=ui_bound();if(!ready&&(ui_active_view.obj||!ui_view_prop||ui_view_diag))ready=ui_auto_discover();if(ready&&!ui_attempted&&(!ui_mounted()||ui_text_stale()||ui_lastxp!=lastxp||ui_lastgen!=committed_generation||ui_lastlang!=locale_generation||layout_due()||icon_due()))dispatch_start();}}Sleep(100);}return 0;}
 
 static H core_module;
 static volatile long core_started;
