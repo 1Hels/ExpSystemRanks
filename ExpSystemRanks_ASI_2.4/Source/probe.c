@@ -100,7 +100,7 @@ static void bp_reset(U o,D serial){
  bp_owner=o;bp_serial=serial;bp_live=0x5d8;bp_pending=bp_catalog=0;
  bp_confirm=bp_retry=0;bp_active=0;
 }
-static int bp_read(U o,D off,D *out,D *n){
+static int bp_read(U o,D off,unsigned *out,D *n){
  char nm[128];D count;
  if(!snapmap(o,off,12,&count)||!count||count>4096)return 0;
  D k=0;
@@ -245,7 +245,7 @@ static void analytics_extra_probe(U o,D serial){
 
 /* Run on worker after XP calculation; shared map scratch is no longer live.
    At most 264 aligned offsets; cache two candidate sets only. */
-static D bp_a[4096],bp_b[4096];
+static unsigned bp_a[4096],bp_b[4096];
 static void blueprint_probe(U o,D serial){
  if(bp_owner!=o||bp_serial!=serial)bp_reset(o,serial);
  if(bp_active||!analytics_extra_ready(analytics_layout_mode,xp_have,hold,reject_count))return;
