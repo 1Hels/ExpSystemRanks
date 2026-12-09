@@ -18,3 +18,7 @@ EXPORTS
  ReadFile
  GetFileSize
  GetFileAttributesW
+ LoadLibraryExW
+ GetProcAddress
+ FreeLibrary
+ OutputDebugStringW

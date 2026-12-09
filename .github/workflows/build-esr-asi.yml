@@ -1,4 +1,4 @@
-name: Build ESR ASI (Vortex)
+name: Build ESR shared core (Vortex)
 on:
   workflow_dispatch:
   push:
@@ -25,31 +25,21 @@ jobs:
         run: bash ExpSystemRanks_ASI_2.4/Source/run_tests.sh
       - name: Build native Windows x64 binaries
         run: |
-          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll}
+          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
           bash ExpSystemRanks_ASI_2.4/Source/build.sh
       - name: Verify Alpha binary marker
-        run: strings ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ExpSystemRanksASI.asi | grep -F "ESR ASI 2.5 Alpha 4; unified platform routing"
-      - name: Package Vortex archive
-        shell: bash
-        run: |
-          set -euo pipefail
-          root=ExpSystemRanks_ASI_2.4
-          stage="$RUNNER_TEMP/esr-package"
-          mkdir -p "$stage" dist
-          cp -a "$root/Stalker2" "$stage/"
-          rm -f "$stage/Stalker2/Binaries/Win64/dsound.dll"
-          cp "$root/OOZ_COPYING.txt" "$root/THIRD_PARTY_NOTICES.md" "$stage/"
-          for f in ExpSystemRanksASI.asi DCRNativeMultiASI.dll; do
-            test -s "$stage/Stalker2/Binaries/Win64/$f"
-            file "$stage/Stalker2/Binaries/Win64/$f" | grep -E 'PE32\+.*x86-64'
-          done
-          test -z "$(find "$stage" -iname dsound.dll -print)"
-          (cd "$stage"; find Stalker2 -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_RUNTIME.txt; sha256sum -c SHA256SUMS_RUNTIME.txt; zip -q -r "$GITHUB_WORKSPACE/dist/ExpSystemRanks_ASI_${GITHUB_SHA:0:8}_Vortex.zip" .)
-          unzip -t dist/*.zip
-          python3 -c 'import glob,zipfile; z=zipfile.ZipFile(glob.glob("dist/*.zip")[0]); n=z.namelist(); assert "Stalker2/Binaries/Win64/ExpSystemRanksASI.asi" in n; assert "Stalker2/Binaries/Win64/DCRNativeMultiASI.dll" in n; assert not any(x.lower().endswith((".zip","/dsound.dll")) for x in n)'
+        run: strings ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll | grep -F "ESR Native Core 2.5 Alpha 5; shared loader architecture"
+      - name: Package both Vortex editions
+        run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-ASI-2.5-Alpha-4-Vortex
-          path: ${{ runner.temp }}/esr-package/
+          name: ESR-ASI-2.5-Alpha-5-Vortex
+          path: ${{ runner.temp }}/esr-asi/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ESR-UE4SS-2.5-Alpha-5-Vortex
+          path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
