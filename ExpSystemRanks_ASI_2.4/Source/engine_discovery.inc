@@ -123,50 +123,55 @@ static int ed_unknown_allowed(void){
  return n==1&&value[0]==L'1';
 }
 
-#include "opaque_code_policy.h"
-/* Restrict candidates to PE unwind function ranges, not arbitrary 96-byte
-   windows across boundaries. Byte scan is still heuristic. Read only once. */
-static void opaque_code_probe(U base,D pe){
- unsigned char h[264];
- if(!rd(base+pe,h,sizeof(h))||ed_u16(h+24)!=0x20b||u32(h+24+108)<4)return;
- unsigned rva=u32(h+24+112+3*8),bytes=u32(h+24+116+3*8),size=profile->size;
- if(!rva||rva>=size||bytes>size-rva||bytes%12||bytes/12>2000000)return;
- unsigned hits=0,logged=0,unreadable=0,large=0;
- static unsigned char table[12*256];
- str("OPAQUE_CODE_BEGIN\r\n");
- for(unsigned pos=0;pos<bytes;){
-  unsigned take=bytes-pos<sizeof(table)?bytes-pos:sizeof(table);
-  if(!rd(base+rva+pos,table,take)){unreadable++;pos+=take;continue;}
-  for(unsigned j=0;j<take;j+=12){
-   unsigned start=u32(table+j),end=u32(table+j+4);
-   if(!start||end<=start||end>size)continue;
-   unsigned n=end-start;
-   if(n<7)continue;
-   if(n>65536){large++;continue;}
-   if(!rd(base+start,ed_buf,n)){unreadable++;continue;}
-   unsigned mask=0,first=0;
-   for(unsigned k=0;k+7<=n;k++){
-    unsigned bit=opaque_mask(opaque_member(ed_buf+k,n-k));
-    if(bit){if(!mask)first=k;mask|=bit;}
-   }
-   if(!opaque_interesting(mask))continue;
-   hits++;
-   if(logged>=64)continue;
-   logged++;
-   str("OPAQUE_CODE_FUNCTION rva=");hex(start);str(" size=");dec(n);str(" mask=");hex(mask);str(" first=");hex(first);str("\r\n");
-   unsigned samples=0;
-   for(unsigned k=0;k+7<=n&&samples<12;k++){
-    unsigned off=opaque_member(ed_buf+k,n-k);
-    if(!opaque_mask(off))continue;
-    str("OPAQUE_CODE_REF rva=");hex(start+k);str(" field=");hex(off);str(" bytes=");
-    unsigned lo=k>12?k-12:0,hi=k+24<n?k+24:n;
-    const char digits[]="0123456789ABCDEF";char out[73];unsigned z=0;
-    for(unsigned x=lo;x<hi;x++){out[z++]=digits[ed_buf[x]>>4];out[z++]=digits[ed_buf[x]&15];}
-    out[z]=0;str(out);str("\r\n");samples++;
-   }
+
+#include "opaque_semantic_policy.h"
+/* Search executable sections in chunks, not every unwind function.
+   Dump only in-image static targets; no calls or writes. */
+static void opaque_static_dump(U base,unsigned target,unsigned size){
+ unsigned char b[128];unsigned n=size-target<sizeof(b)?size-target:sizeof(b);
+ if(!rd(base+target,b,n)){str("OPAQUE_STATIC_UNREADABLE\r\n");return;}
+ const char digits[]="0123456789ABCDEF";char out[257];unsigned z=0;
+ for(unsigned i=0;i<n;i++){out[z++]=digits[b[i]>>4];out[z++]=digits[b[i]&15];}
+ out[z]=0;str("OPAQUE_STATIC_HEX=");str(out);str("\r\n");
+ for(unsigned wide=0;wide<2;wide++){
+  unsigned k=0,step=wide?2:1;
+  for(unsigned i=0;i+step<=n;i+=step){
+   unsigned c=b[i];if((wide&&b[i+1])||c<32||c>126)break;out[k++]=(char)c;
   }
-  pos+=take;
+  out[k]=0;if(k>=3){str(wide?"OPAQUE_STATIC_UTF16=":"OPAQUE_STATIC_ASCII=");str(out);str("\r\n");}
  }
- metric("OPAQUE_CODE_CANDIDATES=",hits);metric("OPAQUE_CODE_UNREADABLE=",unreadable);metric("OPAQUE_CODE_LARGE_SKIPPED=",large);
- str("OPAQUE_CODE_END\r\n");
+}
+static void opaque_code_probe(U base,D pe){
+ unsigned char h[264],sec[40];
+ if(!rd(base+pe,h,sizeof(h))||ed_u16(h+24)!=0x20b)return;
+ unsigned count=ed_u16(h+6),opt=ed_u16(h+20),size=profile->size;
+ if(!count||count>96||opt<112)return;
+ unsigned hits=0,unreadable=0,artifact=0,anomaly=0;
+ str("OPAQUE_SEMANTIC_BEGIN\r\n");
+ for(unsigned s=0;s<count;s++){
+  if(!rd(base+pe+24+opt+s*40,sec,40)){unreadable++;continue;}
+  unsigned va=u32(sec+12),n=u32(sec+8);
+  if(!(u32(sec+36)&0x20000000)||va>=size)continue;
+  if(n>size-va)n=size-va;
+  for(unsigned pos=0;pos<n;){
+   unsigned step=n-pos<65536?n-pos:65536,read=n-pos<step+22?n-pos:step+22;
+   if(!rd(base+va+pos,ed_buf,read)){unreadable++;pos+=step;continue;}
+   for(unsigned i=0;i<step&&i+23<=read;i++){
+    unsigned char*b=ed_buf+i;
+    if(!opaque_semantic_match(b,read-i))continue;
+    unsigned off=u32(b+3),at=va+pos+i,target,call;
+    if(off<0x28||off>0x10000||(off&7))continue;
+    if(!opaque_semantic_target(at,18,u32(b+14),size,&target)||
+       !opaque_semantic_target(at,23,u32(b+19),size,&call))continue;
+    if(!code_page(base+call))continue;
+    hits++;if(off==0x4e0)artifact++;if(off==0x588)anomaly++;
+    if(hits>128&&off!=0x4e0&&off!=0x588)continue;
+    str("OPAQUE_SEMANTIC_REF rva=");hex(at);str(" field=");hex(off);str(" static=");hex(target);str(" call=");hex(call);str("\r\n");
+    opaque_static_dump(base,target,size);
+   }
+   pos+=step;
+  }
+ }
+ metric("OPAQUE_SEMANTIC_MATCHES=",hits);metric("OPAQUE_SEMANTIC_ARTIFACT_REFS=",artifact);metric("OPAQUE_SEMANTIC_ANOMALY_REFS=",anomaly);metric("OPAQUE_SEMANTIC_UNREADABLE=",unreadable);
+ str("OPAQUE_SEMANTIC_END\r\n");
 }
