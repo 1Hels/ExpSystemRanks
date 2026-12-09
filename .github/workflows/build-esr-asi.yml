@@ -1,0 +1,52 @@
+name: Build ESR ASI (Vortex)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ExpSystemRanks_ASI_2.4/**'
+      - '.github/workflows/build-esr-asi.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld g++ zip
+          clang --version
+          lld-link --version
+      - name: Run existing tests
+        run: bash ExpSystemRanks_ASI_2.4/Source/run_tests.sh
+      - name: Build native Windows x64 binaries
+        run: |
+          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll}
+          bash ExpSystemRanks_ASI_2.4/Source/build.sh
+      - name: Package Vortex archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=ExpSystemRanks_ASI_2.4
+          stage="$RUNNER_TEMP/esr-package"
+          mkdir -p "$stage" dist
+          cp -a "$root/Stalker2" "$stage/"
+          rm -f "$stage/Stalker2/Binaries/Win64/dsound.dll"
+          cp "$root/OOZ_COPYING.txt" "$root/THIRD_PARTY_NOTICES.md" "$stage/"
+          for f in ExpSystemRanksASI.asi DCRNativeMultiASI.dll; do
+            test -s "$stage/Stalker2/Binaries/Win64/$f"
+            file "$stage/Stalker2/Binaries/Win64/$f" | grep -E 'PE32\+.*x86-64'
+          done
+          test -z "$(find "$stage" -iname dsound.dll -print)"
+          (cd "$stage"; find Stalker2 -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_RUNTIME.txt; sha256sum -c SHA256SUMS_RUNTIME.txt; zip -q -r "$GITHUB_WORKSPACE/dist/ExpSystemRanks_ASI_${GITHUB_SHA:0:8}_Vortex.zip" .)
+          unzip -t dist/*.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ESR-ASI-Vortex
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
