@@ -122,3 +122,51 @@ static int ed_unknown_allowed(void){
  D n=GetEnvironmentVariableW(L"ESR_ALLOW_UNKNOWN_LAYOUT",value,8);
  return n==1&&value[0]==L'1';
 }
+
+#include "opaque_code_policy.h"
+/* Restrict candidates to PE unwind function ranges, not arbitrary 96-byte
+   windows across boundaries. Byte scan is still heuristic. Read only once. */
+static void opaque_code_probe(U base,D pe){
+ unsigned char h[264];
+ if(!rd(base+pe,h,sizeof(h))||ed_u16(h+24)!=0x20b||u32(h+24+108)<4)return;
+ unsigned rva=u32(h+24+112+3*8),bytes=u32(h+24+116+3*8),size=profile->size;
+ if(!rva||rva>=size||bytes>size-rva||bytes%12||bytes/12>2000000)return;
+ unsigned hits=0,logged=0,unreadable=0,large=0;
+ static unsigned char table[12*256];
+ str("OPAQUE_CODE_BEGIN\r\n");
+ for(unsigned pos=0;pos<bytes;){
+  unsigned take=bytes-pos<sizeof(table)?bytes-pos:sizeof(table);
+  if(!rd(base+rva+pos,table,take)){unreadable++;pos+=take;continue;}
+  for(unsigned j=0;j<take;j+=12){
+   unsigned start=u32(table+j),end=u32(table+j+4);
+   if(!start||end<=start||end>size)continue;
+   unsigned n=end-start;
+   if(n<7)continue;
+   if(n>65536){large++;continue;}
+   if(!rd(base+start,ed_buf,n)){unreadable++;continue;}
+   unsigned mask=0,first=0;
+   for(unsigned k=0;k+7<=n;k++){
+    unsigned bit=opaque_mask(opaque_member(ed_buf+k,n-k));
+    if(bit){if(!mask)first=k;mask|=bit;}
+   }
+   if(!opaque_interesting(mask))continue;
+   hits++;
+   if(logged>=64)continue;
+   logged++;
+   str("OPAQUE_CODE_FUNCTION rva=");hex(start);str(" size=");dec(n);str(" mask=");hex(mask);str(" first=");hex(first);str("\r\n");
+   unsigned samples=0;
+   for(unsigned k=0;k+7<=n&&samples<12;k++){
+    unsigned off=opaque_member(ed_buf+k,n-k);
+    if(!opaque_mask(off))continue;
+    str("OPAQUE_CODE_REF rva=");hex(start+k);str(" field=");hex(off);str(" bytes=");
+    unsigned lo=k>12?k-12:0,hi=k+24<n?k+24:n;
+    const char digits[]="0123456789ABCDEF";char out[73];unsigned z=0;
+    for(unsigned x=lo;x<hi;x++){out[z++]=digits[ed_buf[x]>>4];out[z++]=digits[ed_buf[x]&15];}
+    out[z]=0;str(out);str("\r\n");samples++;
+   }
+  }
+  pos+=take;
+ }
+ metric("OPAQUE_CODE_CANDIDATES=",hits);metric("OPAQUE_CODE_UNREADABLE=",unreadable);metric("OPAQUE_CODE_LARGE_SKIPPED=",large);
+ str("OPAQUE_CODE_END\r\n");
+}

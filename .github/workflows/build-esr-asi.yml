@@ -28,18 +28,18 @@ jobs:
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
           bash ExpSystemRanks_ASI_2.4/Source/build.sh
       - name: Verify Alpha binary marker
-        run: strings ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll | grep -F "ESR Native Core 2.5 Alpha 13; blueprint subset discovery"
+        run: strings ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll | grep -F "ESR Native Core 2.5 Alpha 14; opaque field code evidence"
       - name: Package both Vortex editions
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-ASI-2.5-Alpha-13-Vortex
+          name: ESR-ASI-2.5-Alpha-14-Vortex
           path: ${{ runner.temp }}/esr-asi/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-UE4SS-2.5-Alpha-13-Vortex
+          name: ESR-UE4SS-2.5-Alpha-14-Vortex
           path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
