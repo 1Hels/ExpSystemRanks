@@ -64,7 +64,7 @@ static D layout_attempts,layout_cooldown;
 static float layout_target[2];static unsigned char layout_written[2];
 static int layout_done;
 static void layout_reset(void){layout_pair[0]=(Binding){0};layout_pair[1]=(Binding){0};layout_page=(Binding){0};layout_attempts=layout_cooldown=0;layout_target[0]=layout_target[1]=0;layout_written[0]=layout_written[1]=0;layout_done=0;}
-static int layout_due(void){return ui_mounted()&&(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial||(!layout_done&&!layout_cooldown));}
+static int layout_due(void){return valid_binding(ui_active_view)&&ui_mounted()&&(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial||(!layout_done&&!layout_cooldown));}
 static U ui_named_child(U tree,const char*nm,const char*cls){U a[256],match=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),a,256);for(int i=0;i<n;i++){char namebuf[256];if(objname(a[i],namebuf)&&eq(namebuf,nm)&&(!cls||derives(q(a[i]+0x10),cls))){if(match)return 0;match=a[i];}}return match;}
 /* Icon-only experiment: borrow existing UTexture2D resources, never copy
    SlateBrush ownership or edit original widgets. Discover struct metadata. */
@@ -82,7 +82,7 @@ static void ui_language(void){static int disabled;if(!disabled){__try {ui_engine
 static U layout_find(const char*nm){U card=ui_ptr(upage.obj,nm);if(!card)card=ui_named_child(utree.obj,nm,0);if(!card||q(card+0x20)!=utree.obj)return 0;U tree=ui_ptr(card,"WidgetTree"),box=ui_named_child(tree,"SizeBox_85","SizeBox");return box&&q(box+0x20)==tree?box:0;}
 static int layout_xy(U o,float*x,float*y){union{float f[4];double d[2];}p={{0}};if(!ui_call(UF_DESIRED,o,&p))return 0;if(r16(uf[UF_DESIRED].obj+0xb6)==16){*x=(float)p.d[0];*y=(float)p.d[1];}else{*x=p.f[0];*y=p.f[1];}return *x==*x&&*y==*y;}
 static int layout_near(float a,float b){float delta=a-b;return delta>-.6f&&delta<.6f;}
-static void layout_apply(void){if(!ui_mounted())return;if(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial){layout_reset();layout_page=upage;}if(layout_done||layout_cooldown)return;if(layout_attempts<12)layout_attempts++;layout_cooldown=layout_attempts>=12?50:5;
+static void layout_apply(void){if(!valid_binding(ui_active_view)||!ui_mounted())return;if(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial){layout_reset();layout_page=upage;}if(layout_done||layout_cooldown)return;if(layout_attempts<12)layout_attempts++;layout_cooldown=layout_attempts>=12?50:5;
  if(!ui_fn_ok(UF_DESIRED)||!ui_fn_ok(UF_HEIGHT)){str("UI_LAYOUT_PENDING missing reflected setters\r\n");return;}
  if(!valid_binding(layout_pair[0])||!valid_binding(layout_pair[1])){U a=layout_find("StatsWeapon"),b=layout_find("StatsMutants");if(!a||!b||a==b){str("UI_LAYOUT_PENDING SizeBox_85 pair\r\n");return;}U pair[2]={a,b};for(int i=0;i<2;i++){Binding fresh=capture_binding(pair[i]);if(!fresh.obj)return;if(layout_pair[i].obj!=fresh.obj||layout_pair[i].serial!=fresh.serial){layout_target[i]=0;layout_written[i]=0;}layout_pair[i]=fresh;}}
  float x[2],y[2];for(int i=0;i<2;i++)if(!layout_xy(layout_pair[i].obj,&x[i],&y[i]))return;

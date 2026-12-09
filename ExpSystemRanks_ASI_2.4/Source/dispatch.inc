@@ -60,10 +60,22 @@ static void dispatch_controller(U o,U pawn,D off){Binding a=capture_binding(o),b
 static void dispatch_function(U f){Binding b=capture_binding(f);if(b.obj){fn_matches++;rank_fn=b;}}
 static void dispatch_command(U o){Binding b=capture_binding(o);if(b.obj){command_matches++;command_fn=b;command_cdo=q(q(o+0x20)+0x110);}}
 static void dispatch_engine(U o){Binding b=capture_binding(o);if(b.obj){engine_matches++;rank_engine=b;}}
+#include "tick_slot_policy.h"
+static int discover_tick_slot(U vt,U entry,U *slot,U *original){
+ /* Stop at the first non-code entry; do not cross a neighbouring vtable. */
+ U values[256];unsigned n=0;
+ if(!vt||(vt&7)||!executable(vt))return 0;
+ for(;n<256;n++){U v=0;if(!rd(vt+8ULL*n,&v,8)||!code_page(v))break;values[n]=v;}
+ int ix=tick_unique_index(values,n,entry);
+ if(ix<0)return 0;
+ *slot=vt+8ULL*(unsigned)ix;*original=values[ix];
+ static U reported=0;if(reported!=*slot){field("TICK_SLOT_DYNAMIC_OFFSET=",8ULL*(unsigned)ix);reported=*slot;}
+ return 1;
+}
 static void dispatch_start(void){
  dispatch_verbose=diagnostic_verbose;if(dispatch_verbose){str("RANK_PROBE_BEGIN\r\n");metric("rank_pc_matches=",pc_matches);metric("rank_function_matches=",fn_matches);metric("rank_engine_matches=",engine_matches);}
  if(pc_matches!=1||fn_matches!=1||engine_matches!=1||!rank_function_ok()||!command_ok()||!valid_binding(rank_engine)||!xp_have){str("RANK_PROBE_REJECT candidates or XP not ready\r\n");return;}
- unsigned char bytes[32];U entry=image+profile->tick;U vt=q(rank_engine.obj);tick_slot=vt+0x308;U original=q(tick_slot);if(dispatch_verbose){field("engine_tick_slot=",tick_slot);field("engine_tick_original=",original);}
+ unsigned char bytes[32];U entry=image+profile->tick;U vt=q(rank_engine.obj);U original=0;if(!discover_tick_slot(vt,entry,&tick_slot,&original)){str("RANK_PROBE_REJECT tick slot missing or ambiguous\r\n");return;}if(dispatch_verbose){field("engine_tick_slot=",tick_slot);field("engine_tick_original=",original);}
  /* The tested vtable slot points at the known Tick entry. A previous diagnostic
     showed a JMP trampoline; also allow the unpatched entry if its intact
     prologue suffix matches and the vtable points directly to it. */
