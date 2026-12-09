@@ -159,10 +159,10 @@ static void opaque_code_probe(U base,D pe){
    for(unsigned i=0;i<step&&i+23<=read;i++){
     unsigned char*b=ed_buf+i;
     if(!opaque_semantic_match(b,read-i))continue;
-    unsigned off=u32(b+3),at=va+pos+i,target,call;
+    unsigned off=opaque_semantic_u32(b+3),at=va+pos+i,target,call;
     if(off<0x28||off>0x10000||(off&7))continue;
-    if(!opaque_semantic_target(at,18,u32(b+14),size,&target)||
-       !opaque_semantic_target(at,23,u32(b+19),size,&call))continue;
+    if(!opaque_semantic_target(at,18,opaque_semantic_u32(b+14),size,&target)||
+       !opaque_semantic_target(at,23,opaque_semantic_u32(b+19),size,&call))continue;
     if(!code_page(base+call))continue;
     hits++;if(off==0x4e0)artifact++;if(off==0x588)anomaly++;
     if(hits>128&&off!=0x4e0&&off!=0x588)continue;
