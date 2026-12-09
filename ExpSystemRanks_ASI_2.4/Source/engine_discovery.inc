@@ -123,43 +123,46 @@ static int ed_unknown_allowed(void){
  return n==1&&value[0]==L'1';
 }
 
-#include "analytics_xref.h"
-/* One bounded executable-section pass, diagnostic only.
-   These matches are leads, not proof of AnalyticsManager ownership. */
-static void ed_analytics_xrefs(U base,D pe){
- unsigned char h[264],sec[40];unsigned counts[8]={0},shown[8]={0},skips=0;
- const unsigned offsets[]={0x190,0x280,0x2f0,0x340,0x4e0,0x530,0x588,0x5d8};
- if(!rd(base+pe,h,sizeof(h))||u32(h)!=0x4550)return;
- unsigned ns=ed_u16(h+6),opt=ed_u16(h+20),size=u32(h+80);
- if(!ns||ns>96||opt<112||size!=profile->size)return;
- str("ANALYTICS_XREF_BEGIN\r\n");
- for(unsigned s=0;s<ns;s++){
-  if(!rd(base+pe+24+opt+s*40,sec,40)){skips++;continue;}
-  unsigned va=u32(sec+12),n=u32(sec+8);
-  if(!(u32(sec+36)&0x20000000)||va>=size)continue;
-  if(n>size-va)n=size-va;
-  for(unsigned pos=0;pos<n;){
-   unsigned step=n-pos<65536?n-pos:65536,read=n-pos<step+22?n-pos:step+22;
-   if(!rd(base+va+pos,ed_buf,read)){skips++;pos+=step;continue;}
-   for(unsigned i=0;i<step;i++){
-    unsigned off;
-    if(!analytics_disp_candidate(ed_buf+i,read-i,&off))continue;
-    for(unsigned k=0;k<8;k++)if(off==offsets[k]){
-     counts[k]++;
-     if(shown[k]<24){
-      shown[k]++;
-      str("ANALYTICS_XREF offset=");hex(off);str(" rva=");hex(va+pos+i);str(" bytes=");
-      unsigned start=i>=8?i-8:i,end=i+23<read?i+23:read;
-      for(unsigned j=start;j<end;j++){char b[3]={ "0123456789ABCDEF"[ed_buf[j]>>4],"0123456789ABCDEF"[ed_buf[j]&15],0};str(b);}
-      str("\r\n");
-     }
-     break;
+#include "analytics_leaf.h"
+/* Inspect only validated live instance's primary virtual table and reflected
+   native children. No invocation, hooks, game writes or inferred offsets. */
+static U analytics_code_class;
+static void analytics_code_probe(U obj,U cls){
+ if(cls==analytics_code_class||!object_valid(obj)||!object_valid(cls)||q(obj+0x10)!=cls)return;
+ U cdo=q(cls+0x110),vt=q(obj);
+ if(!object_valid(cdo)||q(cdo+0x10)!=cls||!executable(vt)||q(cdo)!=vt)return;
+ str("ANALYTICS_CODE_BEGIN\r\n");
+ unsigned count=0,leaves=0,functions=0;
+ for(unsigned i=0;i<256;i++){
+  U fn=0;unsigned char b[96];
+  if(!rd(vt+8ULL*i,&fn,8)||!executable(fn)||!code_page(fn))break;
+  if(!rd(fn,b,sizeof(b)))break;
+  count++;
+  str("ANALYTICS_VFUNC slot=");hex(i*8);str(" rva=");hex(fn-image);str(" bytes=");
+  for(unsigned j=0;j<sizeof(b);j++){char z[3]={"0123456789ABCDEF"[b[j]>>4],"0123456789ABCDEF"[b[j]&15],0};str(z);}
+  str("\r\n");
+  unsigned off;
+  if(analytics_leaf(b,sizeof(b),d(cls+0x58),&off)){leaves++;field("ANALYTICS_LEAF_OFFSET=",off);}
+ }
+ U owner=cls;
+ for(unsigned depth=0;owner&&depth<16;depth++){
+  if(!object_valid(owner))break;
+  U f=q(owner+0x48);
+  for(unsigned j=0;f&&j<256&&functions<512;j++){
+   if(!object_valid(f)||q(f+0x20)!=owner)break;
+   char cn[256],nm[256];
+   if(name(q(q(f+0x10)+0x18),cn)&&eq(cn,"Function")&&name(q(f+0x18),nm)){
+    U fn=q(f+0xd8);unsigned char b[96];
+    if(executable(fn)&&code_page(fn)&&rd(fn,b,sizeof(b))){
+     functions++;str("ANALYTICS_NATIVE_FUNCTION ");str(nm);str(" rva=");hex(fn-image);str(" bytes=");
+     for(unsigned k=0;k<sizeof(b);k++){char z[3]={"0123456789ABCDEF"[b[k]>>4],"0123456789ABCDEF"[b[k]&15],0};str(z);}
+     str("\r\n");
     }
    }
-   pos+=step;
+   U next=q(f+0x28);if(next==f)break;f=next;
   }
+  U next=q(owner+0x40);if(next==owner)break;owner=next;
  }
- for(unsigned k=0;k<8;k++){str("ANALYTICS_XREF_COUNT offset=");hex(offsets[k]);str(" count=");dec(counts[k]);str("\r\n");}
- metric("ANALYTICS_XREF_UNREADABLE=",skips);
- str("ANALYTICS_XREF_END\r\n");
+ metric("ANALYTICS_VFUNC_COUNT=",count);metric("ANALYTICS_LEAF_COUNT=",leaves);metric("ANALYTICS_NATIVE_FUNCTION_COUNT=",functions);
+ str("ANALYTICS_CODE_END\r\n");if(count)analytics_code_class=cls;
 }
