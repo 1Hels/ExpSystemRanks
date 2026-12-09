@@ -122,3 +122,44 @@ static int ed_unknown_allowed(void){
  D n=GetEnvironmentVariableW(L"ESR_ALLOW_UNKNOWN_LAYOUT",value,8);
  return n==1&&value[0]==L'1';
 }
+
+#include "analytics_xref.h"
+/* One bounded executable-section pass, diagnostic only.
+   These matches are leads, not proof of AnalyticsManager ownership. */
+static void ed_analytics_xrefs(U base,D pe){
+ unsigned char h[264],sec[40];unsigned counts[8]={0},shown[8]={0},skips=0;
+ const unsigned offsets[]={0x190,0x280,0x2f0,0x340,0x4e0,0x530,0x588,0x5d8};
+ if(!rd(base+pe,h,sizeof(h))||u32(h)!=0x4550)return;
+ unsigned ns=ed_u16(h+6),opt=ed_u16(h+20),size=u32(h+80);
+ if(!ns||ns>96||opt<112||size!=profile->size)return;
+ str("ANALYTICS_XREF_BEGIN\r\n");
+ for(unsigned s=0;s<ns;s++){
+  if(!rd(base+pe+24+opt+s*40,sec,40)){skips++;continue;}
+  unsigned va=u32(sec+12),n=u32(sec+8);
+  if(!(u32(sec+36)&0x20000000)||va>=size)continue;
+  if(n>size-va)n=size-va;
+  for(unsigned pos=0;pos<n;){
+   unsigned step=n-pos<65536?n-pos:65536,read=n-pos<step+22?n-pos:step+22;
+   if(!rd(base+va+pos,ed_buf,read)){skips++;pos+=step;continue;}
+   for(unsigned i=0;i<step;i++){
+    unsigned off;
+    if(!analytics_disp_candidate(ed_buf+i,read-i,&off))continue;
+    for(unsigned k=0;k<8;k++)if(off==offsets[k]){
+     counts[k]++;
+     if(shown[k]<24){
+      shown[k]++;
+      str("ANALYTICS_XREF offset=");hex(off);str(" rva=");hex(va+pos+i);str(" bytes=");
+      unsigned start=i>=8?i-8:i,end=i+23<read?i+23:read;
+      for(unsigned j=start;j<end;j++){char b[3]={ "0123456789ABCDEF"[ed_buf[j]>>4],"0123456789ABCDEF"[ed_buf[j]&15],0};str(b);}
+      str("\r\n");
+     }
+     break;
+    }
+   }
+   pos+=step;
+  }
+ }
+ for(unsigned k=0;k<8;k++){str("ANALYTICS_XREF_COUNT offset=");hex(offsets[k]);str(" count=");dec(counts[k]);str("\r\n");}
+ metric("ANALYTICS_XREF_UNREADABLE=",skips);
+ str("ANALYTICS_XREF_END\r\n");
+}
