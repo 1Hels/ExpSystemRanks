@@ -44,9 +44,10 @@ jobs:
           test -z "$(find "$stage" -iname dsound.dll -print)"
           (cd "$stage"; find Stalker2 -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS_RUNTIME.txt; sha256sum -c SHA256SUMS_RUNTIME.txt; zip -q -r "$GITHUB_WORKSPACE/dist/ExpSystemRanks_ASI_${GITHUB_SHA:0:8}_Vortex.zip" .)
           unzip -t dist/*.zip
+          python3 -c 'import glob,zipfile; z=zipfile.ZipFile(glob.glob("dist/*.zip")[0]); n=z.namelist(); assert "Stalker2/Binaries/Win64/ExpSystemRanksASI.asi" in n; assert "Stalker2/Binaries/Win64/DCRNativeMultiASI.dll" in n; assert not any(x.lower().endswith((".zip","/dsound.dll")) for x in n)'
       - uses: actions/upload-artifact@v4
         with:
           name: ESR-ASI-Vortex
-          path: dist/*.zip
+          path: ${{ runner.temp }}/esr-package/
           if-no-files-found: error
           retention-days: 30
