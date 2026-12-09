@@ -117,11 +117,6 @@ static int ed_abi_preflight(void){
  metric("LAYOUT_ABI_CLASS_REJECTS=",bad);
  return good>=8&&bad<=good/4;
 }
-static int ed_unknown_allowed(void){
- W value[8]={0};
- D n=GetEnvironmentVariableW(L"ESR_ALLOW_UNKNOWN_LAYOUT",value,8);
- return n==1&&value[0]==L'1';
-}
 
 
 #include "opaque_semantic_policy.h"
@@ -152,7 +147,7 @@ static void opaque_code_probe(U base,D pe){
        !opaque_semantic_target(at,23,opaque_semantic_u32(b+19),size,&call))continue;
     if(!code_page(base+call))continue;
     hits++;if(off==0x4e0)artifact++;if(off==0x588)anomaly++;
-    if(hits>128&&off!=0x4e0&&off!=0x588)continue;
+    if(hits>128){opaque_ref_overflow=1;continue;}
     str("OPAQUE_SEMANTIC_REF rva=");hex(at);str(" field=");hex(off);str(" static=");hex(target);str(" call=");hex(call);str("\r\n");
     unsigned char desc[20];unsigned token;
     if(size-target<20||!rd(base+target,desc,20)||!descriptor20(desc,20,&token))continue;
@@ -165,5 +160,6 @@ static void opaque_code_probe(U base,D pe){
  metric("OPAQUE_SEMANTIC_MATCHES=",hits);metric("OPAQUE_SEMANTIC_ARTIFACT_REFS=",artifact);metric("OPAQUE_SEMANTIC_ANOMALY_REFS=",anomaly);metric("OPAQUE_SEMANTIC_UNREADABLE=",unreadable);
  opaque_scan_complete=unreadable==0&&!opaque_ref_overflow;
  metric("OPAQUE_VALIDATED_REFS=",opaque_ref_count);
+ if(opaque_ref_overflow)str("OPAQUE_SCAN_LIMIT_REACHED\r\n");
  str("OPAQUE_SEMANTIC_END\r\n");
 }
