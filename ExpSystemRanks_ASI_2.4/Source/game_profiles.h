@@ -1,4 +1,4 @@
-/* Exact supported game 2.1 profiles. No scanning or guessing. */
+/* Known game 2.1 regression vectors and diagnostic PE fingerprints. */
 typedef struct {unsigned size,stamp,checksum,gobj,gmalloc,fname,process,tick,sid,quest,quest_ins;} GameProfile;
 static const GameProfile game_profiles[]={
  {0xb972000u,0x669e7755u,0xa6ccd68u,0xa0ee900u,0x9feb640u,0x1fdcd42u,0x207f260u,0x68feeeu,0xb129778u,0xa2e2590u,0x6afa428u},
@@ -10,7 +10,7 @@ static int ed_reference_matches(const GameProfile*a,const GameProfile*b){
  return a->gobj==b->gobj&&a->gmalloc==b->gmalloc&&a->fname==b->fname&&a->process==b->process&&a->tick==b->tick&&a->sid==b->sid&&a->quest==b->quest&&a->quest_ins==b->quest_ins;
 }
 /* A changed PE fingerprint alone is not a reason to reject a matching address
-   vector. Relocated or otherwise unknown layouts remain diagnostic-only. */
+   vector. Unknown vectors require separate ABI preflight and explicit opt-in. */
 static const GameProfile *ed_known_layout(const GameProfile *p){
  for(unsigned i=0;i<sizeof(game_profiles)/sizeof(game_profiles[0]);i++)
   if(ed_reference_matches(p,&game_profiles[i]))return &game_profiles[i];

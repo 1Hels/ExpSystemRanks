@@ -90,6 +90,7 @@ static int select_save(void){
   U32 attr=GetFileAttributesW(path);if(attr!=~0u&&!(attr&16))mask|=1u<<i;
  }
  int selected=choose_platform(choice,platform_hint,mask);
+ if(selected==-5)return fail("unknown_layout_set_DCR_platform_txt_and_restart");
  if(selected==-4)return fail("DCR_platform_conflicts_with_engine");
  if(selected==-2)return fail("invalid_DCR_platform_txt");
  if(selected==-3)return fail("multiple_platforms_set_DCR_platform_txt_and_restart");

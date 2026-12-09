@@ -15,5 +15,9 @@ int main(void){
  assert(choose_platform(2,0,3)==1);
  assert(choose_platform(0,2,1)==-1);
  assert(choose_platform(-2,1,1)==-2);
+ assert(choose_platform(0,-1,1)==-5);
+ assert(choose_platform(0,-1,3)==-5);
+ assert(choose_platform(2,-1,3)==1);
+ assert(choose_platform(2,-1,1)==-1);
  puts("PASS save routing: discovered platform, explicit choice, ambiguity and conflict");
 }

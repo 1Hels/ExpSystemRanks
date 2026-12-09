@@ -1,6 +1,6 @@
 /* ESR 2.5 alpha: EngineDiscovery 0.4 signature resolver, read-only.
    Address resolution is independent of the executable fingerprint.
-   The caller retains the known-layout gate until structure validation is complete. */
+   Unknown address vectors require ABI preflight and explicit experimental opt-in. */
 typedef struct {const char *name,*pattern; unsigned anchor;} EDPattern;
 static const EDPattern ed_patterns[]={
  {"TICK","?? ?? ?? ?? ?? 55 41 54 56 57 55 53 48 81 EC E8 00 00 00 0F 29 BC 24 D0 00 00 00 0F 29 B4 24 C0 00 00 00 44 89 C3 0F 28 F1 48 89 CF 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 84 24 B8 00 00 00",5},
@@ -84,4 +84,41 @@ static int ed_array_layout(void){
  if(!rd(arr,h2,sizeof(h2))||!samebytes(h,h2,sizeof(h)))return 0;
  if(bad>good)return -1;
  return good>=8?1:0;
+}
+
+#include "layout_activation.h"
+/* Unknown-layout preflight performs no engine calls and writes no game memory.
+   It verifies native entry heads, executable pages, allocator Free and class
+   backlinks against a stable object-array sample. Existing runtime checks
+   still gate statistics, reflection, dispatch, rank and UI individually. */
+static int ed_abi_preflight(void){
+ unsigned char f[16],p[16],h[32],h2[32],sample[24*128];
+ if(!rd(image+profile->fname,f,16)||!rd(image+profile->process,p,16)||!layout_heads(f,p))return 0;
+ if(!code_page(image+profile->fname)||!code_page(image+profile->process)||!code_page(image+profile->tick))return 0;
+ U alloc=q(image+profile->gmalloc),vt=q(alloc),fre=q(vt+0x48);
+ if(!alloc||!vt||!executable(fre)||!code_page(fre))return 0;
+ U arr=image+profile->gobj+0x10;
+ if(!rd(arr,h,32))return 0;
+ U chunks=from(h);D num=u32(h+20),nc=u32(h+28);
+ if(!chunks||!num||!nc||nc>1024||(U)nc*65536<num)return 0;
+ U first=q(chunks);D n=num<128?num:128;
+ if(!first||!rd(first,sample,n*24ULL))return 0;
+ unsigned good=0,bad=0;
+ for(D i=0;i<n;i++){
+  U o=from(sample+i*24);if(!o)continue;
+  U cls=q(o+0x10);
+  if(d(o+0xc)!=i||!object_valid(cls)){bad++;continue;}
+  U meta=q(cls+0x10);
+  if(!object_valid(meta)||!code_page(q(q(cls)))){bad++;continue;}
+  good++;
+ }
+ if(!rd(arr,h2,32)||!samebytes(h,h2,32))return 0;
+ metric("LAYOUT_ABI_CLASS_BACKLINKS=",good);
+ metric("LAYOUT_ABI_CLASS_REJECTS=",bad);
+ return good>=8&&bad<=good/4;
+}
+static int ed_unknown_allowed(void){
+ W value[8]={0};
+ D n=GetEnvironmentVariableW(L"ESR_ALLOW_UNKNOWN_LAYOUT",value,8);
+ return n==1&&value[0]==L'1';
 }
