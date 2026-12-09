@@ -14,6 +14,8 @@ static D rank_pawn_offset,pc_matches,fn_matches,engine_matches;
 static U tick_slot,tick_original; static int hook_installed;
 static volatile int request_state; /* 0 idle, 1 queued, 2 running, 3 finished */
 static volatile D tick_calls, result_thread; static volatile int result_rank,result_code;
+ #include "rank_retry_policy.h"
+static RankRetry rank_retry;
 static D dispatch_wait;static int queued_rank_allowed;static int dispatch_verbose;static void ui_language(void);
 static Binding capture_binding(U o){U cls=q(o+0x10);D idx=d(o+0xc),num=d(image+(profile->gobj+0x10)+0x14);if(!o||!cls||idx>=num)return (Binding){0};U chunks=q(image+(profile->gobj+0x10)),ch=q(chunks+8ULL*(idx/65536));if(!ch)return (Binding){0};U it=ch+24ULL*(idx%65536);Binding b={o,cls,it,d(it+0x10),idx,d(cls+0x58)};return valid_binding(b)?b:(Binding){0};}
 static int owner_matches(U cls,U owner){for(int i=0;cls&&i<32;i++){if(cls==owner)return 1;U next=q(cls+0x40);if(next==cls)return 0;cls=next;}return 0;}
@@ -103,7 +105,14 @@ static void dispatch_start(void){
  if(!change_slot(original,(U)&rank_tick)){__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);str("RANK_PROBE_REJECT slot swap\r\n");return;}
  hook_installed=1;if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
 }
-static void dispatch_poll(void){if(!hook_installed)return;int state=__atomic_load_n(&request_state,__ATOMIC_ACQUIRE);if(state!=3&&++dispatch_wait<150)return;if(state==2)return;if(state==1){int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;str("RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");}else if(state==3&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target)){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
+static void dispatch_poll(void){if(!hook_installed)return;int state=__atomic_load_n(&request_state,__ATOMIC_ACQUIRE);if(state!=3&&++dispatch_wait<150)return;if(state==2)return;if(state==1){int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;str("RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");}else if(state==3&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
  if(state==3){ui_report();mcm_report();int actual=result_code==0?result_rank:-1;if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}}
- if(change_slot((U)&rank_tick,tick_original)){hook_installed=0;if(dispatch_verbose)str("TICK_SLOT_RESTORED\r\n");}else{str("TICK_SLOT_RESTORE_REJECT; no further probes\r\n");hook_installed=2;}__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);
+ int attempted=queued_rank_allowed&&(state==1||state==3);
+ int success=state==3&&result_code==0&&result_rank==(int)queued_target;
+ int recovering=rank_retry.pending;
+ unsigned delay=rank_retry_result(&rank_retry,attempted,success);
+ if(change_slot((U)&rank_tick,tick_original)){hook_installed=0;
+  if(delay&&sync_cooldown>delay){sync_cooldown=delay;str("RANK_SYNC_RETRY_SCHEDULED\r\n");}
+  if(recovering&&attempted&&success)str("RANK_SYNC_RECOVERED\r\n");
+  if(dispatch_verbose)str("TICK_SLOT_RESTORED\r\n");}else{str("TICK_SLOT_RESTORE_REJECT; no further probes\r\n");hook_installed=2;}__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);
 }
