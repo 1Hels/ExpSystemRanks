@@ -9,6 +9,7 @@ EXPORTS
  CloseHandle
  CreateThread
  Sleep
+ GetTickCount64
  GetEnvironmentVariableW
  MoveFileExW
  VirtualProtect
