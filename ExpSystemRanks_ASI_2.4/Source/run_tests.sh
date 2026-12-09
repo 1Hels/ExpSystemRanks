@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")"
 b=$(mktemp -d); trap 'rm -rf "$b"' EXIT
-for f in test_combined test_gate test_rank_policy test_mcm test_death_policy test_locale test_text_storage test_game_profiles test_tick_slot test_recalc_schedule test_save_platform test_layout_activation test_schema_field test_analytics_xref test_analytics_leaf test_analytics_layout test_analytics_offsets test_analytics_probe_schedule test_blueprint_policy test_opaque_code_policy test_opaque_semantic_policy; do
+for f in test_combined test_gate test_rank_policy test_mcm test_death_policy test_locale test_text_storage test_game_profiles test_tick_slot test_recalc_schedule test_save_platform test_layout_activation test_schema_field test_analytics_xref test_analytics_leaf test_analytics_layout test_analytics_offsets test_analytics_probe_schedule test_blueprint_policy test_opaque_code_policy test_opaque_semantic_policy test_descriptor_policy; do
  cc -O2 "$f.c" -o "$b/$f"; "$b/$f"
 done
 clang -O1 -g -fsanitize=address,undefined test_mcm_transaction.c -o "$b/test_mcm_transaction"

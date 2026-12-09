@@ -127,18 +127,41 @@ static int ed_unknown_allowed(void){
 #include "opaque_semantic_policy.h"
 /* Search executable sections in chunks, not every unwind function.
    Dump only in-image static targets; no calls or writes. */
+#include "descriptor_policy.h"
+static unsigned opaque_calls[32],opaque_call_count;
+static void opaque_dump_hex(const char*label,U at,unsigned n){
+ unsigned char buf[128];const char digits[]="0123456789ABCDEF";char out[257];
+ while(n){unsigned take=n>128?128:n;if(!rd(at,buf,take)){str("OPAQUE_DUMP_UNREADABLE\r\n");return;}
+  for(unsigned i=0;i<take;i++){out[i*2]=digits[buf[i]>>4];out[i*2+1]=digits[buf[i]&15];}
+  out[take*2]=0;str(label);hex(at-image);str(" ");str(out);str("\r\n");at+=take;n-=take;
+ }
+}
 static void opaque_static_dump(U base,unsigned target,unsigned size){
- unsigned char b[128];unsigned n=size-target<sizeof(b)?size-target:sizeof(b);
- if(!rd(base+target,b,n)){str("OPAQUE_STATIC_UNREADABLE\r\n");return;}
- const char digits[]="0123456789ABCDEF";char out[257];unsigned z=0;
- for(unsigned i=0;i<n;i++){out[z++]=digits[b[i]>>4];out[z++]=digits[b[i]&15];}
- out[z]=0;str("OPAQUE_STATIC_HEX=");str(out);str("\r\n");
- for(unsigned wide=0;wide<2;wide++){
-  unsigned k=0,step=wide?2:1;
-  for(unsigned i=0;i+step<=n;i+=step){
-   unsigned c=b[i];if((wide&&b[i+1])||c<32||c>126)break;out[k++]=(char)c;
-  }
-  out[k]=0;if(k>=3){str(wide?"OPAQUE_STATIC_UTF16=":"OPAQUE_STATIC_ASCII=");str(out);str("\r\n");}
+ unsigned char b[20];unsigned id;
+ if(size-target<20||!rd(base+target,b,20)||!descriptor20(b,20,&id)){str("OPAQUE_DESCRIPTOR_UNVERIFIED\r\n");return;}
+ str("OPAQUE_DESCRIPTOR_TOKEN=");hex(id);str("\r\n");
+ /* SID lookup is read-only and validates every pointer and string.
+    Do not call FName_ToString on an unverified identifier. */
+ char label[256];
+ if(sid(base,id,label)){str("OPAQUE_DESCRIPTOR_SID=");str(label);str("\r\n");}
+ else str("OPAQUE_DESCRIPTOR_SID_UNRESOLVED\r\n");
+}
+static void opaque_call_dump(U base,unsigned call,unsigned size){
+ for(unsigned i=0;i<opaque_call_count;i++)if(opaque_calls[i]==call)return;
+ if(opaque_call_count>=32)return;
+ opaque_calls[opaque_call_count++]=call;
+ unsigned n=size-call<512?size-call:512;
+ opaque_dump_hex("OPAQUE_CALLEE_BYTES rva=",base+call,n);
+ /* Inspect RIP-relative LEA/MOV operands in the callee, not execute them. */
+ unsigned char buf[512];if(!rd(base+call,buf,n))return;
+ unsigned logged=0;
+ for(unsigned i=0;i+7<=n&&logged<24;i++){
+  unsigned char*p=buf+i;
+  if((p[0]&0xf8)!=0x48||(p[1]!=0x8d&&p[1]!=0x8b)||(p[2]&0xc7)!=5)continue;
+  unsigned target;
+  if(!opaque_semantic_target(call+i,7,opaque_semantic_u32(p+3),size,&target))continue;
+  str("OPAQUE_CALLEE_RIP rva=");hex(call+i);str(" target=");hex(target);str("\r\n");
+  opaque_dump_hex("OPAQUE_CALLEE_DATA rva=",base+target,size-target<64?size-target:64);logged++;
  }
 }
 static void opaque_code_probe(U base,D pe){
@@ -168,6 +191,7 @@ static void opaque_code_probe(U base,D pe){
     if(hits>128&&off!=0x4e0&&off!=0x588)continue;
     str("OPAQUE_SEMANTIC_REF rva=");hex(at);str(" field=");hex(off);str(" static=");hex(target);str(" call=");hex(call);str("\r\n");
     opaque_static_dump(base,target,size);
+    opaque_call_dump(base,call,size);
    }
    pos+=step;
   }
