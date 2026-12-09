@@ -61,6 +61,27 @@ static int ed_resolve(U base,D pe,GameProfile*out){
  field("QUEST_INSTRUCTION_RESOLVED_RVA=",out->quest_ins);
  return 1;
 }
-static int ed_reference_matches(const GameProfile*a,const GameProfile*b){
- return a->gobj==b->gobj&&a->gmalloc==b->gmalloc&&a->fname==b->fname&&a->process==b->process&&a->tick==b->tick&&a->sid==b->sid&&a->quest==b->quest&&a->quest_ins==b->quest_ins;
+/* Read-only check of the existing UObject layout, before calling engine functions.
+   0 = initialization pending, -1 = incompatible, 1 = validated sample. */
+static int ed_array_layout(void){
+ U arr=image+profile->gobj+0x10;
+ unsigned char h[32],h2[32],sample[24*128];
+ if(!rd(arr,h,sizeof(h)))return 0;
+ U chunks=from(h);D max=u32(h+16),num=u32(h+20),mc=u32(h+24),nc=u32(h+28);
+ if(!chunks||!num||!nc)return 0;
+ if(num>max||max>16000000||nc>mc||mc>1024||(U)nc*65536<num)return -1;
+ U ch=q(chunks);if(!ch)return 0;
+ D n=num<128?num:128;
+ if(!rd(ch,sample,n*24ULL))return 0;
+ unsigned good=0,bad=0;
+ for(D i=0;i<n;i++){
+  U o=from(sample+i*24);if(!o)continue;
+  unsigned char ob[24];if(!rd(o,ob,sizeof(ob))){bad++;continue;}
+  U cls=from(ob+16);
+  if(u32(ob+12)!=i||!cls||!q(cls)){bad++;continue;}
+  good++;
+ }
+ if(!rd(arr,h2,sizeof(h2))||!samebytes(h,h2,sizeof(h)))return 0;
+ if(bad>good)return -1;
+ return good>=8?1:0;
 }
