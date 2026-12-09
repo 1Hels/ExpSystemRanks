@@ -26,20 +26,21 @@ jobs:
       - name: Build native Windows x64 binaries
         run: |
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
+          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll
           bash ExpSystemRanks_ASI_2.4/Source/build.sh
-      - name: Verify Alpha binary marker
-        run: strings ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll | grep -F "ESR Native Core 2.5 Alpha 24.1; expedited post-load rebinding"
+      - name: Verify RC1 binary marker
+        run: strings ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll | grep -F "ESR Native Core 2.5 RC1; shared native core"
       - name: Package both Vortex editions
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-ASI-2.5-Alpha-24.1-Vortex
+          name: ESR-ASI-2.5-RC1-Vortex
           path: ${{ runner.temp }}/esr-asi/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-UE4SS-2.5-Alpha-24.1-Vortex
+          name: ESR-UE4SS-2.5-RC1-Vortex
           path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
