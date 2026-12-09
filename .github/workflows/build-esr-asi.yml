@@ -18,7 +18,7 @@ jobs:
       - name: Install compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld g++ zip
+          sudo apt-get install -y clang lld llvm g++ zip
           clang --version
           lld-link --version
       - name: Run existing tests
