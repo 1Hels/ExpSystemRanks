@@ -79,34 +79,18 @@ static int platform_choice(void){
  if(n-a==3&&eq(b+a,"EOS",3))return 3;
  return -2;
 }
-static int choose_platform(int choice,unsigned mask){
- if(choice<0||choice>3)return -2;
- if(choice)return (mask&(1u<<(choice-1)))?choice-1:-1;
- if(!mask)return -1;
- if(mask&(mask-1))return -3;
- return mask==1?0:mask==2?1:2;
-}
-#include "platform_profile.h"
-IMP H GetModuleHandleW(const W*);
-IMP int ReadProcessMemory(H,const void*,void*,U64,U64*);
-static int read_image(const void*address,void*buffer,U64 size){
- U64 got=0;return ReadProcessMemory((H)(I64)-1,address,buffer,size,&got)&&got==size;
-}
-static int running_profile(void){
- const U8*image=(const U8*)GetModuleHandleW(0);U8 dos[64],pe[92];
- if(!image||!read_image(image,dos,sizeof(dos))||u16(dos)!=0x5a4d)return 0;
- U32 off=u32(dos+60);if(off<64||off>0x100000||!read_image(image+off,pe,sizeof(pe)))return 0;
- if(u32(pe)!=0x4550||u16(pe+4)!=0x8664||u16(pe+20)<68||u16(pe+24)!=0x20b)return 0;
- return dcr_profile(u32(pe+80),u32(pe+8),u32(pe+88));
-}
+#include "save_platform_policy.h"
+static int platform_hint;
+DCR_API void esr_death_set_platform(int hint){platform_hint=hint;}
 static int select_save(void){
  U32 n=GetEnvironmentVariableW(((const W*)L"LOCALAPPDATA"),env,4096);if(!n||n>=4096)return fail("save_path");
- int choice=running_profile();if(!choice)choice=platform_choice();unsigned mask=0;
+ int choice=platform_choice();unsigned mask=0;
  for(int i=0;i<3;i++){
   if(!join(path,env,platform_suffix[i]))return fail("save_path");
   U32 attr=GetFileAttributesW(path);if(attr!=~0u&&!(attr&16))mask|=1u<<i;
  }
- int selected=choose_platform(choice,mask);
+ int selected=choose_platform(choice,platform_hint,mask);
+ if(selected==-4)return fail("DCR_platform_conflicts_with_engine");
  if(selected==-2)return fail("invalid_DCR_platform_txt");
  if(selected==-3)return fail("multiple_platforms_set_DCR_platform_txt_and_restart");
  if(selected<0)return fail("no_supported_save_found");

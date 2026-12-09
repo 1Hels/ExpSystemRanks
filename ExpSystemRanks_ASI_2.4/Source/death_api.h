@@ -15,4 +15,5 @@ _Static_assert(__builtin_offsetof(DeathSample,id)==16,"DeathSample ABI offset");
 DCR_API int esr_death_read(const unsigned short*,DeathSample*);
 DCR_API const char* esr_death_error(void);
 DCR_API void esr_death_reset(void);
+DCR_API void esr_death_set_platform(int);
 #endif

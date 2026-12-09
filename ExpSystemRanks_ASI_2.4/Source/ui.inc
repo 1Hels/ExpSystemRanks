@@ -18,7 +18,7 @@ static U ui_ptr(U o,const char*pn){if(!object_valid(o))return 0;U cls=q(o+0x10),
 static U ui_parent(U o){return ui_ptr(ui_ptr(o,"Slot"),"Parent");}
 static int ui_ancestor(U o,U parent){for(int i=0;o&&i<16;i++,o=ui_parent(o))if(o==parent)return 1;return 0;}
 static int ui_page_owner_ok(U page){return !valid_binding(ui_active_view)||q(q(page+0x20)+0x20)==ui_active_view.obj;}
-static int ui_bound(void){return valid_binding(upage)&&ui_page_owner_ok(upage.obj)&&valid_binding(utree)&&q(upage.obj+0x268)==utree.obj&&valid_binding(usample)&&valid_binding(upanel)&&valid_binding(uartifact)&&q(usample.obj+0x20)==utree.obj&&q(upanel.obj+0x20)==utree.obj&&ui_ancestor(usample.obj,upanel.obj)&&ui_ancestor(uartifact.obj,upanel.obj);}
+static int ui_bound(void){return valid_binding(upage)&&ui_page_owner_ok(upage.obj)&&valid_binding(utree)&&ui_ptr(upage.obj,"WidgetTree")==utree.obj&&valid_binding(usample)&&valid_binding(upanel)&&valid_binding(uartifact)&&q(usample.obj+0x20)==utree.obj&&q(upanel.obj+0x20)==utree.obj&&ui_ancestor(usample.obj,upanel.obj)&&ui_ancestor(uartifact.obj,upanel.obj);}
 static int ui_mounted(void){return valid_binding(umounted)&&valid_binding(upanel)&&ui_parent(umounted.obj)==upanel.obj&&valid_binding(urank)&&valid_binding(uxp)&&ui_parent(urank.obj)==umounted.obj&&ui_parent(uxp.obj)==umounted.obj;}
 static int ui_text_stale(void){if(!ui_mounted())return 0;for(int i=0;i<4;i++)if(!valid_binding(utext[i]))return 1;return 0;}
 static U ui_add(int i,U parent,U child){U p[2]={child,0};if(!ui_call(i,parent,p)||!object_valid(p[1]))return 0;return p[1];}
