@@ -1,21 +1,14 @@
-# ExpSystemRanks 2.5 — release preparation
+# ExpSystemRanks 2.5 — release build
 
-Status: release baseline selected by owner; public publication pending security review and final platform validation.
+Owner approved release after RC2 smoke testing. Runtime baseline: 6924f5b1ffed07cc04da6eae27710ef9f6a9619d. Final runtime source changes: common log filename ExpSystemRanks.log, UE4SS message referring to it, and version banner. No change to XP, UI, discovery, synchronization or death logic.
 
-Runtime source: 68844c48f0956e019b2a2b7229880d0dbe6fc77a (Alpha 24.1).
-CI: https://github.com/1Hels/ExpSystemRanks/actions/runs/48426596294 (success).
-No runtime changes or recompilation in this promotion. The internal log banner remains Alpha 24.1. The original archive bytes and filenames are retained for provenance.
-
-| Edition | Original artifact | ZIP SHA-256 |
+| Platform | ASI | UE4SS |
 | --- | --- | --- |
-| ASI | ESR-ASI-2.5-Alpha-24.1-Vortex.zip (16344178688) | 27fb1e57d11dd2d6159865c43a3ca95347ab9d5093c10a2f3c25ef6e27f082a3 |
-| UE4SS | ESR-UE4SS-2.5-Alpha-24.1-Vortex.zip (16344223645) | 88fae949592591bd17c0ad5ed6d9d50c176241a31f20346b591c177fb34394b5 |
+| GOG 2.1 | RC2 startup/reload passed | RC2 startup/reload passed |
+| Steam 2.1 | RC2 startup/reload passed | RC2 startup/reload passed |
 
-Shared ESRNativeCore.dll SHA-256: 372b00977dad1cf93140dc57b0fa84e3820058bee041aee9e8cc6d65478661c0.
-Shared DCRNativeMultiASI.dll SHA-256: 7ba3ab6d0d947004b9a0007ffcf06a4ff0517f4f4e202e6f093f0556741adee4.
+GOG ASI and Steam ASI ABI preflight 128/128, UE4SS preflight unverified but known layout accepted. Steam small saves use reference statistics fallback when semantic discovery is ambiguous. XP restored 24835 GOG and 534 Steam. Last Steam ASI: 2.28s retry intervals, Pawn detected to XP commit 3.64s; both UI rows mounted and 47 MCM settings detected. Prior alpha tests covered MCM recalculation, rank changes and death penalty. Fresh kills and active death penalty were not exercised in RC2 matrix. Final renamed-log build needs startup smoke verification. Unknown layouts remain inactive.
 
-Original ZIPs independently checked against CI digests: CRC, per-file SHA-256 manifest, Vortex root, native PE x64, identical shared core. This is an integrity check, not an antivirus verdict.
+RC1 received Chrome Safe Browsing DANGEROUS verdict; precise reason unknown. RC2 game tests are not independent antivirus verification. Final binary hashes differ after compilation. Do not ignore security warnings. Independent security review and licensing confirmation remain pending for public distribution. No Nexus publication performed.
 
-GOG ASI Alpha 24.1 tested in game, including reloads and rank recovery. Owner confirmed acceptable PDA recovery speed. Previous iterations were tested on Steam and GOG; final exact-build four-configuration matrix is incomplete. Unknown game layouts remain unsupported.
-
-RC1 was separately rebuilt from the same runtime logic with a different banner. Chrome Safe Browsing classified both RC1 archives DANGEROUS. Exact detection reason is unknown; independent malware assessment remains pending. Do not equate the absence of a warning for another build with security certification. Do not bypass security warnings. No RC1 binaries are included in this baseline selection. No public release or Nexus publication has been performed.
+Historical Alpha 6 experimental opt-in documentation is obsolete: unknown address vectors are blocked in 2.5.
