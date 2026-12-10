@@ -97,7 +97,8 @@ static void mcm_cleaner(McmSample live){
 }
 /* Worker only queues. Reads, preflight and migration run on the game thread. */
 static int mcm_poll(void){if(mcm_matches!=1||!valid_binding(mcm_manager)){mcm_status(1,"MCM_MANAGER_PENDING");return 0;}mcm_requested=1;return 1;}
-static void mcm_prepare_job(void){mcm_job=mcm_requested&&mcm_matches==1&&valid_binding(mcm_manager);if(mcm_job)mcm_requested=0;mcm_result=0;}
+static int mcm_job_pending(void){return mcm_requested&&mcm_matches==1&&valid_binding(mcm_manager);}
+static int mcm_prepare_job(void){mcm_job=mcm_job_pending();if(mcm_job)mcm_requested=0;mcm_result=0;return mcm_job;}
 /* A job was prepared but the callback never ran. Preserve the request. */
 static void mcm_cancel_job(void){
  if(mcm_job){mcm_requested=1;str("MCM_JOB_REQUEUED\r\n");}
