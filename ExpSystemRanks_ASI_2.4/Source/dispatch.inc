@@ -14,6 +14,7 @@ static D rank_pawn_offset,pc_matches,fn_matches,engine_matches;
 static U tick_slot,tick_original; static int hook_installed;
 static volatile int request_state; /* 0 idle, 1 queued, 2 running, 3 finished */
 static volatile D tick_calls, result_thread; static volatile int result_rank,result_code;
+static U dispatch_job_us[4];static int dispatch_job_timed;
  #include "rank_retry_policy.h"
 static RankRetry rank_retry;
 static D dispatch_wait;static int queued_rank_allowed;static int dispatch_verbose;static void ui_language(void);
@@ -41,6 +42,7 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  if(engine!=rank_engine.obj)return;
  __atomic_add_fetch(&tick_calls,1,__ATOMIC_RELAXED);
  int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+ U started=perf_clock(),next=0;dispatch_job_timed=started!=0;
  result_thread=GetCurrentThreadId();result_rank=-1;result_before=-1;result_command=0;result_code=1;
  if(pc_matches==1&&fn_matches==1&&valid_binding(rank_engine)&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&code_page(image+profile->process)){
   unsigned char v=255;
@@ -52,9 +54,13 @@ static void rank_tick(U engine,float dt,unsigned char idle){
     v=255;((void(*)(U,U,void*))(image+profile->process))(rank_pawn.obj,rank_fn.obj,&v);result_rank=v;result_code=v<=3?0:2;
    }} __except(1) {result_code=3;}
  }
+ next=perf_clock();dispatch_job_us[0]=perf_elapsed(started,next);started=next;
  __try {mcm_execute();} __except(1) {mcm_exception();}
+ next=perf_clock();dispatch_job_us[1]=perf_elapsed(started,next);started=next;
  __try {ui_language();} __except(1) {str("LANGUAGE_QUERY_EXCEPTION\r\n");}
+ next=perf_clock();dispatch_job_us[2]=perf_elapsed(started,next);started=next;
  __try {ui_execute();} __except(1) {ui_exception();}
+ next=perf_clock();dispatch_job_us[3]=perf_elapsed(started,next);
  __atomic_store_n(&request_state,3,__ATOMIC_RELEASE);
 }
 static int change_slot(U expected,U replacement){D old=0,tmp=0;if(!tick_slot||(tick_slot&7)||!VirtualProtect((void*)tick_slot,8,4,&old))return 0;U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);if(!VirtualProtect((void*)tick_slot,8,old,&tmp))str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return ok;}
@@ -113,7 +119,8 @@ static void dispatch_start(void){
  unsigned char bytes[32];U entry=image+profile->tick;U vt=q(rank_engine.obj);U original=0;U now=GetTickCount64();
  if(dispatch_failed_engine!=rank_engine.obj||dispatch_failed_vt!=vt){dispatch_failures=0;dispatch_retry_at=0;dispatch_failed_engine=rank_engine.obj;dispatch_failed_vt=vt;}
  if(now<dispatch_retry_at&&!dispatch_verbose)return;
- if(!discover_tick_slot(vt,entry,&tick_slot,&original)){
+ U search_start=perf_clock();int found=discover_tick_slot(vt,entry,&tick_slot,&original);perf_finish(PERF_TICK_SEARCH,search_start);
+ if(!found){
   str("RANK_PROBE_REJECT tick slot missing or ambiguous\r\n");field("TICK_REJECT_VTABLE=",vt);field("TICK_REJECT_ENTRY=",entry);dispatch_backoff(now);return;
  }if(dispatch_verbose){field("engine_tick_slot=",tick_slot);field("engine_tick_original=",original);}
  /* The tested vtable slot points at the known Tick entry. A previous diagnostic
@@ -144,7 +151,7 @@ static void dispatch_start(void){
  dispatch_failures=0;dispatch_retry_at=0;hook_installed=1;if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
 }
 static void dispatch_poll(void){if(!hook_installed)return;int state=__atomic_load_n(&request_state,__ATOMIC_ACQUIRE);if(state!=3&&++dispatch_wait<150)return;if(state==2)return;if(state==1){int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;mcm_cancel_job();str("RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");}else if(state==3&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
- if(state==3){ui_report();mcm_report();int actual=result_code==0?result_rank:-1;if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}}
+ if(state==3){if(dispatch_job_timed)for(unsigned i=0;i<4;i++)perf_add(&perf_samples[PERF_RANK+i],dispatch_job_us[i]);ui_report();mcm_report();int actual=result_code==0?result_rank:-1;if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}}
  int attempted=queued_rank_allowed&&(state==1||state==3);
  int success=state==3&&result_code==0&&result_rank==(int)queued_target;
  int recovering=rank_retry.pending;
