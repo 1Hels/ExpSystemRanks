@@ -97,6 +97,17 @@ static void mcm_cleaner(McmSample live){
 }
 /* Worker only queues. Reads, preflight and migration run on the game thread. */
 static int mcm_poll(void){if(mcm_matches!=1||!valid_binding(mcm_manager)){mcm_status(1,"MCM_MANAGER_PENDING");return 0;}mcm_requested=1;return 1;}
+/* Poll separately from rank and language; a replacement manager wakes immediately. */
+static Binding mcm_poll_owner;
+static U mcm_poll_next;
+static int mcm_poll_scheduled(U now){
+ if(mcm_matches!=1||!valid_binding(mcm_manager)){mcm_poll_owner=(Binding){0};mcm_poll_next=0;return mcm_poll();}
+ if(mcm_poll_owner.obj!=mcm_manager.obj||mcm_poll_owner.item!=mcm_manager.item||mcm_poll_owner.serial!=mcm_manager.serial){
+  mcm_poll_owner=mcm_manager;mcm_poll_next=0;
+ }
+ if(now<mcm_poll_next)return 0;
+ mcm_poll_next=now+4000;return mcm_poll();
+}
 static int mcm_job_pending(void){return mcm_requested&&mcm_matches==1&&valid_binding(mcm_manager);}
 static int mcm_prepare_job(void){mcm_job=mcm_job_pending();if(mcm_job)mcm_requested=0;mcm_result=0;return mcm_job;}
 /* A job was prepared but the callback never ran. Preserve the request. */
