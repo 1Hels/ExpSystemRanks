@@ -32,7 +32,7 @@ jobs:
         run: |
           core=ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
           strings "$core" | grep -F "ESR Native Core 2.5; shared native core"
-          strings -el "$core" | grep -Fx "ExpSystemRanks.log"
+          python3 ExpSystemRanks_ASI_2.4/Source/test_log_path.py
           grep -F "Win64/ExpSystemRanks.log" ExpSystemRanks_ASI_2.4/Source/main.lua
       - name: Package both Vortex editions
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
