@@ -98,6 +98,11 @@ static void mcm_cleaner(McmSample live){
 /* Worker only queues. Reads, preflight and migration run on the game thread. */
 static int mcm_poll(void){if(mcm_matches!=1||!valid_binding(mcm_manager)){mcm_status(1,"MCM_MANAGER_PENDING");return 0;}mcm_requested=1;return 1;}
 static void mcm_prepare_job(void){mcm_job=mcm_requested&&mcm_matches==1&&valid_binding(mcm_manager);if(mcm_job)mcm_requested=0;mcm_result=0;}
+/* A job was prepared but the callback never ran. Preserve the request. */
+static void mcm_cancel_job(void){
+ if(mcm_job){mcm_requested=1;str("MCM_JOB_REQUEUED\r\n");}
+ mcm_job=0;mcm_result=0;
+}
 static void mcm_execute(void){if(!mcm_job||!valid_binding(mcm_manager))return;if(!mcm_live.addr||!object_valid(mcm_live.st)){if(!mcm_layout()){mcm_status(2,"MCM_LAYOUT_PENDING");return;}}McmSample a,b;int diag=mcm_state!=3&&mcm_state!=0;if(!mcm_scan(mcm_live,&a,diag)||a.seen!=MCM_FULL){mcm_status(3,"MCM_SETTINGS_INCOMPLETE_OR_DUPLICATE");return;}
  mcm_cleaner(a);if(!mcm_scan(mcm_live,&a,0)||a.seen!=MCM_FULL||!mcm_scan(mcm_live,&b,0)||a.seen!=b.seen||!samebytes((unsigned char*)a.value,(unsigned char*)b.value,sizeof(a.value))||!valid_binding(mcm_manager))return;
  if(!mcm_policy(a.value)){if(mcm_state!=4){for(int i=0;i<47;i++){str("MCM_REJECT_VALUE ");str(mcm_ids[i]);str("=");dec(a.value[i]);str("\r\n");}}mcm_status(4,"MCM_INVALID_SETTINGS");return;}
