@@ -23,3 +23,5 @@ EXPORTS
  GetProcAddress
  FreeLibrary
  OutputDebugStringW
+ QueryPerformanceCounter
+ QueryPerformanceFrequency
