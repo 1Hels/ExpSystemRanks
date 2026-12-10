@@ -28,19 +28,39 @@ jobs:
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll
           bash ExpSystemRanks_ASI_2.4/Source/build.sh
-      - name: Verify RC2 binary marker
-        run: strings ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll | grep -F "ESR Native Core 2.5 RC2; post-load readiness retry"
+      - name: Verify release version and common log filename
+        run: |
+          core=ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
+          strings "$core" | grep -F "ESR Native Core 2.5; shared native core"
+          strings -el "$core" | grep -Fx "ExpSystemRanks.log"
+          grep -F "Win64/ExpSystemRanks.log" ExpSystemRanks_ASI_2.4/Source/main.lua
       - name: Package both Vortex editions
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-ASI-2.5-RC2-Vortex
+          name: ESR-ASI-2.5-Vortex
           path: ${{ runner.temp }}/esr-asi/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-UE4SS-2.5-RC2-Vortex
+          name: ESR-UE4SS-2.5-Vortex
           path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
+      - name: Stage corresponding source separately
+        run: |
+          stage="$RUNNER_TEMP/esr-source"
+          mkdir -p "$stage"
+          cp -a ExpSystemRanks_ASI_2.4/Source ExpSystemRanks_ASI_2.4/OOZ_COPYING.txt ExpSystemRanks_ASI_2.4/THIRD_PARTY_NOTICES.md ExpSystemRanks_ASI_2.4/README_RELEASE.txt "$stage/"
+          cp -a RELEASE-2.5.md CHANGELOG-2.5.md AGENTS.md "$stage/"
+          mkdir -p "$stage/Stalker2/Binaries/Win64" "$stage/Stalker2/Content"
+          cp -a ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRIcons ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/DCR_platform.txt "$stage/Stalker2/Binaries/Win64/"
+          cp -a ExpSystemRanks_ASI_2.4/Stalker2/Content/Paks "$stage/Stalker2/Content/"
+          test -z "$(find "$stage" -type f \( -iname '*.dll' -o -iname '*.asi' -o -iname '*.obj' -o -iname '*.log' \) -print)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ESR-2.5-Source
+          path: ${{ runner.temp }}/esr-source/
+          if-no-files-found: error
+          retention-days: 90
