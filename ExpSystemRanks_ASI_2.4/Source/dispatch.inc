@@ -41,7 +41,7 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  __atomic_add_fetch(&tick_calls,1,__ATOMIC_RELAXED);
  int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
  result_thread=GetCurrentThreadId();result_rank=-1;result_before=-1;result_command=0;result_code=1;
- if(valid_binding(rank_engine)&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&code_page(image+profile->process)){
+ if(pc_matches==1&&fn_matches==1&&valid_binding(rank_engine)&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&code_page(image+profile->process)){
   unsigned char v=255;
   __try {((void(*)(U,U,void*))(image+profile->process))(rank_pawn.obj,rank_fn.obj,&v);result_rank=v;result_before=v;result_code=v<=3?0:2;
    if(queued_rank_allowed&&rank_needs_command(v,queued_target)&&valid_binding(sync_analytics)&&valid_binding(sync_managers[0])&&valid_binding(sync_managers[1])&&valid_binding(sync_managers[2])&&command_ok()&&queued_target<=3&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj){
@@ -76,7 +76,7 @@ static int discover_tick_slot(U vt,U entry,U *slot,U *original){
 }
 static void dispatch_start(void){
  dispatch_verbose=diagnostic_verbose;if(dispatch_verbose){str("RANK_PROBE_BEGIN\r\n");metric("rank_pc_matches=",pc_matches);metric("rank_function_matches=",fn_matches);metric("rank_engine_matches=",engine_matches);}
- if(pc_matches!=1||fn_matches!=1||engine_matches!=1||!rank_function_ok()||!command_ok()||!valid_binding(rank_engine)||!xp_have){str("RANK_PROBE_REJECT candidates or XP not ready\r\n");return;}
+ if(engine_matches!=1||!valid_binding(rank_engine)){str("DISPATCH_REJECT engine binding not ready\r\n");return;}
  unsigned char bytes[32];U entry=image+profile->tick;U vt=q(rank_engine.obj);U original=0;if(!discover_tick_slot(vt,entry,&tick_slot,&original)){str("RANK_PROBE_REJECT tick slot missing or ambiguous\r\n");return;}if(dispatch_verbose){field("engine_tick_slot=",tick_slot);field("engine_tick_original=",original);}
  /* The tested vtable slot points at the known Tick entry. A previous diagnostic
     showed a JMP trampoline; also allow the unpatched entry if its intact
@@ -100,7 +100,7 @@ static void dispatch_start(void){
   last_tick_chain=0;
  }else{if(last_tick_chain!=-2||dispatch_verbose)str("RANK_PROBE_REJECT unverified native slot\r\n");last_tick_chain=-2;return;}
  static H pinned=0;if(!pinned&&!GetModuleHandleExW(5,(const W*)(U)&rank_tick,&pinned)){str("RANK_PROBE_REJECT module pin\r\n");return;}
- sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=!hold&&committed_generation==settings_generation;queued_target=desired_rank();mcm_prepare_job();ui_prepare_job();tick_original=original;tick_calls=0;result_code=-1;result_rank=-1;dispatch_wait=0;
+ sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=xp_have&&!hold&&committed_generation==settings_generation&&pc_matches==1&&fn_matches==1&&rank_function_ok()&&command_ok();queued_target=desired_rank();mcm_prepare_job();ui_prepare_job();tick_original=original;tick_calls=0;result_code=-1;result_rank=-1;dispatch_wait=0;
  __atomic_store_n(&request_state,1,__ATOMIC_RELEASE);
  if(!change_slot(original,(U)&rank_tick)){__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);str("RANK_PROBE_REJECT slot swap\r\n");return;}
  hook_installed=1;if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
