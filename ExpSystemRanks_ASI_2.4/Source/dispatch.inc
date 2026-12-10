@@ -144,6 +144,16 @@ static int resolve_tick_slot(U vt,U entry,U now,int force,U *slot,U *original){
  tick_cache_clear();tick_cache_full++;
  return discover_tick_slot(vt,entry,slot,original);
 }
+/* Diagnostic only: a known historical offset is never used for installation. */
+static void tick_diagnose(U vt,U entry){
+ MemInfo m;U v=0;
+ if(VirtualQuery((void*)vt,&m,sizeof(m))==sizeof(m)){field("TICK_DIAG_VTABLE_ALLOCATION=",m.allocation);field("TICK_DIAG_VTABLE_PROTECT=",m.protect);field("TICK_DIAG_VTABLE_TYPE=",m.type);}
+ if(rd(vt+0x308,&v,8)){field("TICK_DIAG_REFERENCE_308_VALUE=",v);
+  if(VirtualQuery((void*)v,&m,sizeof(m))==sizeof(m)){field("TICK_DIAG_REFERENCE_308_ALLOCATION=",m.allocation);field("TICK_DIAG_REFERENCE_308_PROTECT=",m.protect);}
+ }
+ unsigned char b[16];
+ if(rd(entry,b,sizeof(b))){str("TICK_DIAG_ENTRY_BYTES ");for(unsigned i=0;i<sizeof(b);i++){char z[3]={"0123456789ABCDEF"[b[i]>>4],"0123456789ABCDEF"[b[i]&15],0};str(z);}str("\r\n");}
+}
 static U dispatch_failed_engine,dispatch_failed_vt;
 static U dispatch_retry_at;
 static unsigned dispatch_failures;
@@ -166,7 +176,7 @@ static void dispatch_start(void){
  if(!queued_rank_probe&&!queued_language&&!queued_mcm&&!queued_ui){dispatch_no_work++;return;}
  U search_start=perf_clock();int found=resolve_tick_slot(vt,entry,now,dispatch_verbose,&tick_slot,&original);perf_finish(PERF_TICK_SEARCH,search_start);
  if(!found){
-  str("RANK_PROBE_REJECT tick slot missing or ambiguous\r\n");field("TICK_REJECT_VTABLE=",vt);field("TICK_REJECT_ENTRY=",entry);dispatch_backoff(now);return;
+  str("RANK_PROBE_REJECT tick slot missing or ambiguous\r\n");field("TICK_REJECT_VTABLE=",vt);field("TICK_REJECT_ENTRY=",entry);tick_diagnose(vt,entry);dispatch_backoff(now);return;
  }if(dispatch_verbose){field("engine_tick_slot=",tick_slot);field("engine_tick_original=",original);}
  /* The tested vtable slot points at the known Tick entry. A previous diagnostic
     showed a JMP trampoline; also allow the unpatched entry if its intact
