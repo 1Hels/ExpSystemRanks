@@ -45,7 +45,16 @@ static void arr_copy(U p,U a,U b,int n){assert(n==1);McmHeader*x=(McmHeader*)(ui
 static U av[0x168/8],iv[0x168/8];static U ap,ip;
 static void setup(void){av[0xc8/8]=(U)(uintptr_t)arr_eq;av[0x100/8]=(U)(uintptr_t)arr_copy;av[0x148/8]=(U)(uintptr_t)arr_clear;av[0x160/8]=(U)(uintptr_t)arr_init;iv[0xc8/8]=(U)(uintptr_t)row_eq;iv[0x100/8]=(U)(uintptr_t)row_copy;iv[0x148/8]=(U)(uintptr_t)row_clear;iv[0x160/8]=(U)(uintptr_t)row_init;ap=(U)(uintptr_t)av;ip=(U)(uintptr_t)iv;}
 static Row make_row(const char*m,const char*i,D v){return(Row){make_string(m),make_string(i),v,0,make_string("preserve nested data"),123456};}
-int main(void){setup();assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;assert(mcm_id_kind("ExpSystemRanks",mcm_ids[i],&j)==1&&j==i);assert(!mcm_id_kind("OtherMod",mcm_ids[i],&j));}for(D i=0;i<24;i++){D j=99;assert(mcm_id_kind("ExpSystemRanks",mcm_old_ids[i],&j)==2&&j==i);assert(!mcm_id_kind("OtherMod",mcm_old_ids[i],&j));}
+int main(void){setup();
+ mcm_manager=(Binding){.obj=1};mcm_matches=1;
+ assert(mcm_poll()&&mcm_requested);
+ mcm_prepare_job();assert(mcm_job&&!mcm_requested);
+ mcm_cancel_job();assert(!mcm_job&&mcm_requested&&!mcm_result);
+ mcm_prepare_job();assert(mcm_job&&!mcm_requested);
+ mcm_report();assert(!mcm_job&&!mcm_requested);
+ mcm_cancel_job();assert(!mcm_requested);
+ mcm_reset_candidates();
+assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;assert(mcm_id_kind("ExpSystemRanks",mcm_ids[i],&j)==1&&j==i);assert(!mcm_id_kind("OtherMod",mcm_ids[i],&j));}for(D i=0;i<24;i++){D j=99;assert(mcm_id_kind("ExpSystemRanks",mcm_old_ids[i],&j)==2&&j==i);assert(!mcm_id_kind("OtherMod",mcm_old_ids[i],&j));}
  D j=0;assert(!mcm_id_kind("ExpSystemRanks","Unknown future setting",&j));assert(sizeof(named_catalog)/sizeof(*named_catalog)==1470);D h=2166136261u;for(D i=0;i<1470;i++){assert(named_sid(named_catalog[i]));if(i)assert(strcmp(named_catalog[i-1],named_catalog[i])<0);const char*s=named_catalog[i];do{h=(h^(unsigned char)*s)*16777619u;}while(*s++);}assert(h==0x8454a7f2u);assert(!named_sid("NotAnNPC_123"));assert(named_sid("Agata"));
  McmHeader live={(U)(uintptr_t)calloc(6,sizeof(Row)),6,6};Row*r=(Row*)(uintptr_t)live.data;r[0]=make_row("ExpSystemRanks","XP_Headshot",25);r[1]=make_row("OtherMod","XP_Headshot",999);r[2]=make_row("ExpSystemRanks","Master",17000);r[3]=make_row("ExpSystemRanks","Death_Penalty",6);r[4]=make_row("ExpSystemRanks","Future setting",22);r[5]=make_row("OtherMod","Rank_Master",123);
  McmArray a={(U)(uintptr_t)&live,(U)(uintptr_t)&ap,(U)(uintptr_t)&ip,0,sizeof(Row),offsetof(Row,mod),offsetof(Row,id),offsetof(Row,value)};McmTx*t=&mcm_tx[0];t->a=a;assert(mcm_scan(a,&t->before,0));assert(t->before.old==2&&t->before.ncurrent==1);assert(t->before.value[45]==17000);
