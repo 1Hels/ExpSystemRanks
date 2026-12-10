@@ -258,13 +258,14 @@ static D analytics_extra_serial;
 static unsigned analytics_extra_retry;
 static int analytics_extra_done;
 static AnalyticsOffsets analytics_live,analytics_pending;
-static unsigned analytics_confirmations,analytics_retry;
+static unsigned analytics_confirmations,analytics_misses;
+static U analytics_retry;
 static int analytics_layout_mode; /* 0 pending, 1 dynamic, 2 reference */
 static void analytics_layout_probe(U o,D serial){
- if(analytics_layout_obj!=o||analytics_layout_serial!=serial){analytics_layout_done=0;analytics_confirmations=0;analytics_retry=0;analytics_layout_mode=0;analytics_layout_obj=o;analytics_layout_serial=serial;}
+ if(analytics_layout_obj!=o||analytics_layout_serial!=serial){analytics_layout_done=0;analytics_confirmations=0;analytics_retry=0;analytics_misses=0;analytics_layout_mode=0;analytics_layout_obj=o;analytics_layout_serial=serial;}
  if(analytics_layout_done)return;
- if(analytics_retry){analytics_retry--;return;}
- analytics_retry=4;
+ U now=GetTickCount64();if(now<analytics_retry)return;
+ analytics_retry=now+2000;
  /* During initial load, avoid repeatedly scanning all fields when the
     known reference kill table is still empty. Unknown layouts never use it. */
  D ready_count=0;int populated=0;
@@ -307,13 +308,19 @@ static void analytics_layout_probe(U o,D serial){
   if(general&&(seen&2)&&gn<264){go[gn]=off;gt[gn]=total;gc[gn++]=count;}
   if(kill&&off!=wo&&kn<264){ko[kn]=off;kt[kn]=sum;kc[kn++]=count;}
  }
- unsigned pairs=0;D gp=0,kp=0;
+ unsigned pairs=0,reference_pairs=0;D gp=0,kp=0;
  for(unsigned i=0;i<gn;i++)for(unsigned j=0;j<kn;j++)if(go[i]!=ko[j]&&analytics_pair(gt[i],kt[j],gc[i],kc[j])){
+  AnalyticsOffsets pair={wo,so,go[i],ko[j]};
+  if(wc!=1||sc!=1||!analytics_offsets_ok(pair,0x830))continue;
+  if(analytics_offsets_equal(pair,analytics_reference()))reference_pairs++;
   pairs++;gp=go[i];kp=ko[j];str("ANALYTICS_KILL_PAIR general=");hex(gp);str(" kills=");hex(kp);str(" total=");dec(gt[i]);str("\r\n");
  }
  metric("ANALYTICS_WEIGHT_COUNT=",wc);metric("ANALYTICS_SPECIES_COUNT=",sc);metric("ANALYTICS_KILL_PAIR_COUNT=",pairs);
  AnalyticsOffsets candidate={wo,so,gp,kp};
- if(wc==1&&sc==1&&pairs==1&&analytics_offsets_ok(candidate,0x830)&&sid_anchors(localids[3],localids[4],localids[7])){
+ int anchors=wc==1&&sc==1&&sid_anchors(localids[3],localids[4],localids[7]);
+ int unique=anchors&&pairs==1&&analytics_offsets_ok(candidate,0x830);
+ analytics_retry=now+analytics_retry_ms(&analytics_misses,unique);
+ if(unique){
   str(analytics_offsets_equal(candidate,analytics_reference())?"ANALYTICS_LAYOUT_REFERENCE_MATCH\r\n":"ANALYTICS_LAYOUT_REFERENCE_DIFFERENT\r\n");
   if(analytics_confirmations&&analytics_offsets_equal(candidate,analytics_pending))analytics_confirmations++;
   else{analytics_pending=candidate;analytics_confirmations=1;}
@@ -326,6 +333,8 @@ static void analytics_layout_probe(U o,D serial){
   }
  }else{
   analytics_confirmations=0;str("ANALYTICS_LAYOUT_AMBIGUOUS\r\n");
+  if(layout_profile&&anchors&&reference_pairs==1)str("ANALYTICS_REFERENCE_CORROBORATED_AMBIGUITY\r\n");
+  metric("ANALYTICS_RETRY_DELAY_MS=",analytics_retry-now);
  }
  if(!analytics_layout_mode&&layout_profile){
   analytics_live=analytics_reference();analytics_layout_mode=2;
@@ -446,7 +455,7 @@ static void table_select(U o,D serial){
  }
  table_mode=mode;table_live=candidate;
 }
-static void stats(U o,D serial){D count,n,seen=0;if(bp_owner!=o||bp_serial!=serial)bp_reset(o,serial);if(reject_count>=3&&analytics_layout_mode==1){analytics_layout_done=0;analytics_layout_mode=0;analytics_confirmations=0;analytics_retry=0;}analytics_layout_probe(o,serial);table_select(o,serial);if(!table_mode){hold_xp("table layout or external ABI pending");return;}U g[14]={0},counts[18]={0},sum=0,mut=0;if(!auto_mode)str("STATS_BEGIN\r\n");if(!snapmap(o,table_live.weight,16,&count)||count!=18)goto reject;for(D i=0;i<slots;i++)if(active(i)){unsigned char*e=entries+i*16;D w=u32(e+4),j=0;while(j<18&&weights[j]!=w)j++;if(j==18||(seen&(1u<<j)))goto reject;seen|=1u<<j;ids[j]=u32(e);}if(seen!=0x3ffff)goto reject;for(D i=0;i<18;i++)for(D j=0;j<i;j++)if(ids[i]==ids[j])goto reject;
+static void stats(U o,D serial){D count,n,seen=0;if(bp_owner!=o||bp_serial!=serial)bp_reset(o,serial);if(reject_count==3||(reject_count>=3&&analytics_layout_mode==1)){analytics_layout_done=0;analytics_layout_mode=0;analytics_confirmations=0;analytics_retry=0;analytics_misses=0;}analytics_layout_probe(o,serial);table_select(o,serial);if(!table_mode){hold_xp("table layout or external ABI pending");return;}U g[14]={0},counts[18]={0},sum=0,mut=0;if(!auto_mode)str("STATS_BEGIN\r\n");if(!snapmap(o,table_live.weight,16,&count)||count!=18)goto reject;for(D i=0;i<slots;i++)if(active(i)){unsigned char*e=entries+i*16;D w=u32(e+4),j=0;while(j<18&&weights[j]!=w)j++;if(j==18||(seen&(1u<<j)))goto reject;seen|=1u<<j;ids[j]=u32(e);}if(seen!=0x3ffff)goto reject;for(D i=0;i<18;i++)for(D j=0;j<i;j++)if(ids[i]==ids[j])goto reject;
 if(!snapmap(o,table_live.species,12,&count)||count!=18)goto reject;seen=0;for(D i=0;i<slots;i++)if(active(i)){D id=u32(entries+i*12);for(D j=0;j<18;j++)if(ids[j]==id)seen|=1u<<j;}if(seen!=0x3ffff)goto reject;
 if(!snapmap(o,table_live.general,16,&count))goto reject;seen=0;for(D i=0;i<slots;i++)if(active(i)){D id=u32(entries+i*16),v=u32(entries+i*16+4);if(id>=14||v>0x7fffffff||(seen&(1u<<id)))goto reject;seen|=1u<<id;g[id]=v;}
 if(!snapmap(o,table_live.kills,16,&count))goto reject;n=0;for(D i=0;i<slots;i++)if(active(i)){D id=u32(entries+i*16),v=u32(entries+i*16+4);if(v>0x7fffffff)goto reject;for(D j=0;j<n;j++)if(keys[j]==id)goto reject;keys[n]=id;vals[n++]=v;sum+=v;for(D j=0;j<18;j++)if(id==ids[j]){counts[j]+=v;mut+=v;break;}}if(sum!=g[1])goto reject;
