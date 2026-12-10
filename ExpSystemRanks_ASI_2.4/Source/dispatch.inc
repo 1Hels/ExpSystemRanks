@@ -63,13 +63,37 @@ static void dispatch_function(U f){Binding b=capture_binding(f);if(b.obj){fn_mat
 static void dispatch_command(U o){Binding b=capture_binding(o);if(b.obj){command_matches++;command_fn=b;command_cdo=q(q(o+0x20)+0x110);}}
 static void dispatch_engine(U o){Binding b=capture_binding(o);if(b.obj){engine_matches++;rank_engine=b;}}
 #include "tick_slot_policy.h"
-static int discover_tick_slot(U vt,U entry,U *slot,U *original){
- /* Stop at the first non-code entry; do not cross a neighbouring vtable. */
- U values[256];unsigned n=0;
- if(!vt||(vt&7)||!executable(vt))return 0;
+/* A copied vtable is accepted only against the same class's image-backed
+   CDO table. No arbitrary search through heap memory or opaque detours. */
+static unsigned read_tick_table(U vt,U *values){
+ unsigned n=0;if(!vt||(vt&7))return 0;
  for(;n<256;n++){U v=0;if(!rd(vt+8ULL*n,&v,8)||!code_page(v))break;values[n]=v;}
- int ix=tick_unique_index(values,n,entry);
- if(ix<0)return 0;
+ return n;
+}
+static int tick_direct_thunk(U v,U entry){
+ unsigned char b[5];return v!=entry&&executable(v)&&code_page(v)&&rd(v,b,5)&&b[0]==0xe9&&v+5+(int)u32(b+1)==entry;
+}
+static int discover_tick_slot(U vt,U entry,U *slot,U *original){
+ U values[256];unsigned n=0;int ix=-1;
+ if(!vt||(vt&7))return 0;
+ if(executable(vt)){
+  n=read_tick_table(vt,values);ix=tick_unique_index(values,n,entry);
+  if(ix==-1){
+   for(unsigned i=0;i<n;i++)if(tick_direct_thunk(values[i],entry)){if(ix>=0){ix=-2;break;}ix=(int)i;}
+  }
+ }else{
+  U cdo=q(rank_engine.cls+0x110);
+  U canonical=cdo&&q(cdo+0x10)==rank_engine.cls&&(d(cdo+8)&0x10)?q(cdo):0;
+  if(!canonical||!executable(canonical)){str("TICK_REJECT no canonical CDO vtable\r\n");return 0;}
+  U reference[256];n=read_tick_table(canonical,reference);
+  ix=tick_unique_index(reference,n,entry);
+  if(ix<0||!n){str("TICK_REJECT canonical slot not unique\r\n");return 0;}
+  for(unsigned i=0;i<n;i++)if(!rd(vt+8ULL*i,&values[i],8)||!code_page(values[i])){str("TICK_REJECT copied table unreadable\r\n");return 0;}
+  if(!tick_clone_matches(reference,values,n,(unsigned)ix)){str("TICK_REJECT copied table differs\r\n");return 0;}
+  str("TICK_TABLE_VERIFIED_COPY\r\n");
+ }
+ if(ix<0){metric("TICK_SCAN_COUNT=",n);str(ix==-2?"TICK_SCAN_AMBIGUOUS\r\n":"TICK_SCAN_NO_MATCH\r\n");return 0;}
+ if(!valid_binding(rank_engine)||q(rank_engine.obj)!=vt||q(vt+8ULL*(unsigned)ix)!=values[ix])return 0;
  *slot=vt+8ULL*(unsigned)ix;*original=values[ix];
  static U reported=0;if(reported!=*slot){field("TICK_SLOT_DYNAMIC_OFFSET=",8ULL*(unsigned)ix);reported=*slot;}
  return 1;
@@ -97,13 +121,13 @@ static void dispatch_start(void){
  if(bytes[0]==0xe9){
   U dst=entry+5+(int)u32(bytes+1);
   if(dispatch_verbose)field("tick_jump_target=",dst);
-  if(!code_page(dst)||(original!=entry&&original!=dst&&original!=dst+6)){
+  if(!code_page(dst)||(original!=entry&&!tick_direct_thunk(original,entry))){
    if(last_tick_chain!=-2||dispatch_verbose)str("RANK_PROBE_REJECT unverified tick chain\r\n");
    last_tick_chain=-2;return;
   }
   if(dispatch_verbose||last_tick_chain!=1)str("TICK_CHAIN_EXTERNAL (existing jump)\r\n");
   last_tick_chain=1;
- }else if(original==entry){
+ }else if(original==entry||tick_direct_thunk(original,entry)){
   static const unsigned char head[]={0x41,0x57,0x41,0x56,0x41};
   if(!samebytes(bytes,head,sizeof(head))){if(last_tick_chain!=-2||dispatch_verbose)str("RANK_PROBE_REJECT native prologue\r\n");last_tick_chain=-2;return;}
   if(dispatch_verbose||last_tick_chain!=0)str("TICK_CHAIN_NATIVE (direct slot)\r\n");
