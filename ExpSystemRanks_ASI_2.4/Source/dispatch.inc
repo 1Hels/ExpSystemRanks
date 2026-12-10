@@ -27,6 +27,7 @@ _Static_assert(sizeof(RankCommand)==32 && __builtin_offsetof(RankCommand,command
 static const W commands[4][40]={L"XSwitchPlayerRank Newbie",L"XSwitchPlayerRank Experienced",L"XSwitchPlayerRank Veteran",L"XSwitchPlayerRank Master"};
 static D desired_rank(void){return rank_for_xp(lastxp);}
 static void mcm_prepare_job(void);
+static void mcm_cancel_job(void);
 static void mcm_execute(void);
 static void mcm_report(void);
 static void mcm_exception(void);
@@ -139,10 +140,10 @@ static void dispatch_start(void){
  static H pinned=0;if(!pinned&&!GetModuleHandleExW(5,(const W*)(U)&rank_tick,&pinned)){str("RANK_PROBE_REJECT module pin\r\n");dispatch_backoff(now);return;}
  sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=xp_have&&!hold&&committed_generation==settings_generation&&pc_matches==1&&fn_matches==1&&rank_function_ok()&&command_ok();queued_target=desired_rank();mcm_prepare_job();ui_prepare_job();tick_original=original;tick_calls=0;result_code=-1;result_rank=-1;dispatch_wait=0;
  __atomic_store_n(&request_state,1,__ATOMIC_RELEASE);
- if(!change_slot(original,(U)&rank_tick)){__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return;}
+ if(!change_slot(original,(U)&rank_tick)){__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);mcm_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return;}
  dispatch_failures=0;dispatch_retry_at=0;hook_installed=1;if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
 }
-static void dispatch_poll(void){if(!hook_installed)return;int state=__atomic_load_n(&request_state,__ATOMIC_ACQUIRE);if(state!=3&&++dispatch_wait<150)return;if(state==2)return;if(state==1){int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;str("RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");}else if(state==3&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
+static void dispatch_poll(void){if(!hook_installed)return;int state=__atomic_load_n(&request_state,__ATOMIC_ACQUIRE);if(state!=3&&++dispatch_wait<150)return;if(state==2)return;if(state==1){int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;mcm_cancel_job();str("RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");}else if(state==3&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
  if(state==3){ui_report();mcm_report();int actual=result_code==0?result_rank:-1;if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}}
  int attempted=queued_rank_allowed&&(state==1||state==3);
  int success=state==3&&result_code==0&&result_rank==(int)queued_target;
