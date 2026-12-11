@@ -6,7 +6,7 @@ static const char* ui_funcs[UF_COUNT]={"Create","SpawnObject","Conv_StringToText
 static const unsigned short ui_sizes[UF_COUNT]={32,24,32,16,16,8,1,1,16,16,1,9,8,16,16,16,208,208,8,1,16,4,0,9,32,16,32};
 static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535,65535,65535,65535,8,0,65535,65535,65535,65535,65535,65535,65535,0,65535,65535,65535,24,0,16};
 static Binding uf[UF_COUNT],upage,utree,usample,upanel,uartifact,umounted,urank,uxp,utext[4],ui_active_view;
-static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;
+static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static D ui_lasttier,ui_lastgen,ui_lastlang;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;
 static void ui_reset_functions(void){for(int i=0;i<UF_COUNT;i++){uf[i]=(Binding){0};uf_matches[i]=0;}}
 static void ui_capture_fn(U o,const char*owner,const char*fn){for(int i=0;i<UF_COUNT;i++)if(eq(owner,ui_owners[i])&&eq(fn,ui_funcs[i])){Binding b=capture_binding(o);if(b.obj){uf[i]=b;uf_matches[i]++;}}}
 static int ui_fn_ok(int i){U f=uf[i].obj;D size=r16(f+0xb6);int sizeok=i==UF_DESIRED?(size==8||size==16):i==UF_HEIGHT?(size==4||size==8):size==ui_sizes[i];if(uf_matches[i]!=1||!valid_binding(uf[i])||!sizeok||r16(f+0xb8)!=ui_returns[i]||!(d(f+0xb0)&0x400)||!code_page(q(f+0xd8)))return 0;
@@ -37,7 +37,7 @@ static U ui_owner_controller(void){
 }
 static int ui_creation_ready(void){
  for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i))return 0;}
- return ui_fn_ok(UF_SET);
+ return 1;
 }
 #include "ui_policy.h"
 static int ui_data_ready(void){return esr_ui_ready(xp_have,hold);}
@@ -57,7 +57,7 @@ static U ui_find_method(U cls,const char*fn){for(int j=0;cls&&j<32;j++,cls=q(cls
    constructor/destructor or guessed ownership transfer. Stable storage grows
    on demand instead of stopping at 128 batches. */
 #include "text_storage.inc"
-static D ui_lasttier,ui_lastgen,ui_lastlang;static int engine_locale=-1;
+static int engine_locale=-1;
 static U text_vfn(U p,D off){U f=q(q(p)+off);return executable(f)&&code_page(f)?f:0;}
 static void ui_engine_language(void){if(!ui_fn_ok(UF_LANGUAGE))return;U f=uf[UF_LANGUAGE].obj,p=findprop(f,"ReturnValue");if(!p||d(p+0x34)!=16||d(p+0x44)!=0||d(p+0x30)!=1||!(q(p+0x38)&0x400))return;U init=text_vfn(p,0x160),destroy=text_vfn(p,0x148);if(!init||!destroy)return;FString ret={0};char lang[64]={0};int valid=0;((void(*)(U,U))init)(p,(U)&ret);__try {if(ui_call(UF_LANGUAGE,ui_cdo(UF_LANGUAGE),&ret)&&ret.num>1&&ret.num<=64&&ret.cap>=ret.num&&ret.cap<4096){W b[64];if(rd((U)ret.data,b,ret.num*2)&&b[ret.num-1]==0){valid=1;for(int i=0;i<ret.num;i++){if(b[i]>127){valid=0;break;}lang[i]=(char)b[i];}}}} __finally {((void(*)(U,U))destroy)(p,(U)&ret);}if(valid){D next=(D)locale_match(lang);if((int)next!=engine_locale||!locale_generation){engine_locale=(int)next;locale_index=next;locale_generation++;str("LANGUAGE ");str(locales[next].code);str("\r\n");}}}
 static void ui_num(W*b,int*at,U n){W tmp[24];int i=0;do{tmp[i++]=(W)('0'+n%10);n/=10;}while(n);while(i)b[(*at)++]=tmp[--i];}
