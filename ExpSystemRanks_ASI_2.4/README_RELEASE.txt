@@ -1,9 +1,9 @@
-ExpSystemRanks 2.5 — shared native core
+ExpSystemRanks 2.6 — early XP and immediate PDA layout
 
 EN: Choose ASI OR UE4SS, not both. Install the entire corresponding runtime ZIP in Vortex. Compatible Ultimate ASI Loader x64 (ASI edition) or UE4SS (UE4SS edition), and MCM, are required separately. Disable old ESR editions and remove undeployed legacy files before installation. Both editions require ESRNativeCore.dll and DCRNativeMultiASI.dll. Game patch 2.1, Steam and GOG. Other layouts are not supported. Common log: Stalker2/Binaries/Win64/ExpSystemRanks.log. Existing settings remain managed by MCM. Back up saves. DCR_platform.txt defaults to AUTO. Death penalty reads CampaignsSave.sav; updates can be delayed until the game saves its death counter.
 
 RU: Выберите одну редакцию — ASI либо UE4SS. Установите весь архив через Vortex. Совместимый загрузчик ASI x64 либо UE4SS и MCM устанавливаются отдельно. Отключите прежние редакции и проверьте отсутствие оставшихся файлов старого мода. Обязательные общие библиотеки ESRNativeCore.dll и DCRNativeMultiASI.dll. Версия игры 2.1, Steam и GOG. Другие структуры игры не поддерживаются. Общий журнал: Stalker2/Binaries/Win64/ExpSystemRanks.log. Настройки MCM сохраняются. Рекомендуется резервное копирование сохранений. Штраф за смерть читает CampaignsSave.sav без записи; обновление зависит от сохранения счётчика игрой.
 
-RC2 startup and reload smoke tests passed on four configurations. Final release changes only the log filename, bootstrap log message and version banner in runtime code; fresh final binary smoke test still pending. No antivirus certification. See RELEASE-2.5.md for limitations.
+Alpha 6 runtime tests passed on known Steam/GOG 2.1 profiles for XP, PDA layout, save reload, MCM, death penalty and rank sync. Final runtime change is the version banner only. Final binary startup smoke test and separate UE4SS runtime validation remain pending. No antivirus certification. See RELEASE-2.6.md for limitations.
 
 OOZ copyright (C) 2016 Powzix, GPLv3-or-later. See OOZ_COPYING.txt and THIRD_PARTY_NOTICES.md. Corresponding sources and build scripts are supplied separately. Public redistribution requires appropriate GPL-compatible licensing/permissions for the combined native work.
