@@ -1,17 +1,17 @@
 /* Native PDA preview. All mutations run only on the confirmed engine Tick.
    Function identities are captured anew by reflection, never hardcoded pointers. */
-enum {UF_CREATE,UF_SPAWN,UF_TEXT,UF_ADDH,UF_ADDV,UF_SIZE,UF_HALIGN,UF_VALIGN,UF_HPAD,UF_VPAD,UF_VHALIGN,UF_REMOVE,UF_PARENT,UF_SET,UF_BRUSH,UF_IMAGE,UF_BORDER_STYLE,UF_IMAGE_STYLE,UF_VSIZE,UF_VVALIGN,UF_DESIRED,UF_HEIGHT,UF_INVALIDATE,UF_TEXTURE,UF_IMPORT,UF_LANGUAGE,UF_TEXT_STRING,UF_COUNT};
-static const char* ui_owners[UF_COUNT]={"WidgetBlueprintLibrary","GameplayStatics","KismetTextLibrary","HorizontalBox","VerticalBox","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","VerticalBoxSlot","VerticalBoxSlot","PanelWidget","Widget","TextBlock","Border","Image","Border","Image","VerticalBoxSlot","VerticalBoxSlot","Widget","SizeBox","Widget","Image","KismetRenderingLibrary","KismetInternationalizationLibrary","KismetTextLibrary"};
-static const char* ui_funcs[UF_COUNT]={"Create","SpawnObject","Conv_StringToText","AddChildToHorizontalBox","AddChildToVerticalBox","SetSize","SetHorizontalAlignment","SetVerticalAlignment","SetPadding","SetPadding","SetHorizontalAlignment","RemoveChild","GetParent","SetText","SetBrushColor","SetColorAndOpacity","SetBrush","SetBrush","SetSize","SetVerticalAlignment","GetDesiredSize","SetHeightOverride","InvalidateLayoutAndVolatility","SetBrushFromTexture","ImportFileAsTexture2D","GetCurrentLanguage","Conv_TextToString"};
-static const unsigned short ui_sizes[UF_COUNT]={32,24,32,16,16,8,1,1,16,16,1,9,8,16,16,16,208,208,8,1,16,4,0,9,32,16,32};
-static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535,65535,65535,65535,8,0,65535,65535,65535,65535,65535,65535,65535,0,65535,65535,65535,24,0,16};
+enum {UF_CREATE,UF_SPAWN,UF_TEXT,UF_ADDH,UF_ADDV,UF_SIZE,UF_HALIGN,UF_VALIGN,UF_HPAD,UF_VPAD,UF_VHALIGN,UF_REMOVE,UF_PARENT,UF_SET,UF_BRUSH,UF_IMAGE,UF_BORDER_STYLE,UF_IMAGE_STYLE,UF_VSIZE,UF_VVALIGN,UF_DESIRED,UF_HEIGHT,UF_INVALIDATE,UF_TEXTURE,UF_IMPORT,UF_LANGUAGE,UF_TEXT_STRING,UF_PREPASS,UF_COUNT};
+static const char* ui_owners[UF_COUNT]={"WidgetBlueprintLibrary","GameplayStatics","KismetTextLibrary","HorizontalBox","VerticalBox","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","VerticalBoxSlot","VerticalBoxSlot","PanelWidget","Widget","TextBlock","Border","Image","Border","Image","VerticalBoxSlot","VerticalBoxSlot","Widget","SizeBox","Widget","Image","KismetRenderingLibrary","KismetInternationalizationLibrary","KismetTextLibrary","Widget"};
+static const char* ui_funcs[UF_COUNT]={"Create","SpawnObject","Conv_StringToText","AddChildToHorizontalBox","AddChildToVerticalBox","SetSize","SetHorizontalAlignment","SetVerticalAlignment","SetPadding","SetPadding","SetHorizontalAlignment","RemoveChild","GetParent","SetText","SetBrushColor","SetColorAndOpacity","SetBrush","SetBrush","SetSize","SetVerticalAlignment","GetDesiredSize","SetHeightOverride","InvalidateLayoutAndVolatility","SetBrushFromTexture","ImportFileAsTexture2D","GetCurrentLanguage","Conv_TextToString","ForceLayoutPrepass"};
+static const unsigned short ui_sizes[UF_COUNT]={32,24,32,16,16,8,1,1,16,16,1,9,8,16,16,16,208,208,8,1,16,4,0,9,32,16,32,0};
+static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535,65535,65535,65535,8,0,65535,65535,65535,65535,65535,65535,65535,0,65535,65535,65535,24,0,16,65535};
 static Binding uf[UF_COUNT],upage,utree,usample,upanel,uartifact,umounted,urank,uxp,utext[4],ui_active_view;
 static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static D ui_lasttier,ui_lastgen,ui_lastlang;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;
 static void ui_reset_functions(void){for(int i=0;i<UF_COUNT;i++){uf[i]=(Binding){0};uf_matches[i]=0;}}
 static void ui_capture_fn(U o,const char*owner,const char*fn){for(int i=0;i<UF_COUNT;i++)if(eq(owner,ui_owners[i])&&eq(fn,ui_funcs[i])){Binding b=capture_binding(o);if(b.obj){uf[i]=b;uf_matches[i]++;}}}
 static int ui_fn_ok(int i){U f=uf[i].obj;D size=r16(f+0xb6);int sizeok=i==UF_DESIRED?(size==8||size==16):i==UF_HEIGHT?(size==4||size==8):size==ui_sizes[i];if(uf_matches[i]!=1||!valid_binding(uf[i])||!sizeok||r16(f+0xb8)!=ui_returns[i]||!(d(f+0xb0)&0x400)||!code_page(q(f+0xd8)))return 0;
  /* Check all reflected parameters fit the exact verified stack buffer. */
- U p=q(f+0x50);unsigned count=0;for(;p&&count<8;p=q(p+0x18),count++){D off=d(p+0x44),sz=d(p+0x34);if(!sz||d(p+0x30)!=1||off>size||sz>size-off)return 0;if((i==UF_DESIRED||i==UF_HEIGHT)&&(count||off||sz!=size||((q(p+0x38)&0x400)!=0)!=(i==UF_DESIRED)))return 0;}return !p&&(i==UF_INVALIDATE?count==0:count>0);}
+ U p=q(f+0x50);unsigned count=0;for(;p&&count<8;p=q(p+0x18),count++){D off=d(p+0x44),sz=d(p+0x34);if(!sz||d(p+0x30)!=1||off>size||sz>size-off)return 0;if((i==UF_DESIRED||i==UF_HEIGHT)&&(count||off||sz!=size||((q(p+0x38)&0x400)!=0)!=(i==UF_DESIRED)))return 0;}return !p&&((i==UF_INVALIDATE||i==UF_PREPASS)?count==0:count>0);}
 static U ui_cdo(int i){U cls=q(uf[i].obj+0x20),o=q(cls+0x110);return object_valid(o)&&q(o+0x10)==cls?o:0;}
 static int ui_call(int i,U o,void*p){if(!ui_fn_ok(i)||!object_valid(o)||!owner_matches(q(o+0x10),q(uf[i].obj+0x20)))return 0;((void(*)(U,U,void*))(image+profile->process))(o,uf[i].obj,p);return 1;}
 static U ui_ptr(U o,const char*pn){if(!object_valid(o))return 0;U cls=q(o+0x10),p=findprop(cls,pn);if(!p||d(p+0x34)!=8||d(p+0x30)!=1||d(p+0x44)+8>d(cls+0x58))return 0;U v=q(o+d(p+0x44));return object_valid(v)?v:0;}
@@ -101,9 +101,10 @@ static void ui_paint(U card){U nodes[128];int n=ui_walk(ui_ptr(ui_ptr(card,"Widg
 static Binding layout_pair[2],layout_page;
 static D layout_attempts,layout_cooldown;
 static float layout_target[2];static unsigned char layout_written[2];
-static int layout_done;
+static int layout_done;static unsigned layout_prepass_failed;
+#include "ui_layout_policy.h"
 static void layout_reset(void){layout_pair[0]=(Binding){0};layout_pair[1]=(Binding){0};layout_page=(Binding){0};layout_attempts=layout_cooldown=0;layout_target[0]=layout_target[1]=0;layout_written[0]=layout_written[1]=0;layout_done=0;}
-static int layout_due(void){return valid_binding(ui_active_view)&&ui_mounted()&&(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial||(!layout_done&&!layout_cooldown));}
+static int layout_due(void){return ui_bound()&&ui_mounted()&&(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial||(!layout_done&&!layout_cooldown));}
 static U ui_named_child(U tree,const char*nm,const char*cls){U a[256],match=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),a,256);for(int i=0;i<n;i++){char namebuf[256];if(objname(a[i],namebuf)&&eq(namebuf,nm)&&(!cls||derives(q(a[i]+0x10),cls))){if(match)return 0;match=a[i];}}return match;}
 /* Icon-only experiment: borrow existing UTexture2D resources, never copy
    SlateBrush ownership or edit original widgets. Discover struct metadata. */
@@ -120,16 +121,52 @@ static D icon_tier;static Binding icon_row;static int icon_xp_done;static D icon
 static void ui_language(void){static int disabled;if(!disabled){__try {ui_engine_language();}__except(1){disabled=1;str("LANGUAGE_ENGINE_QUERY_EXCEPTION\r\n");}}}
 static U layout_find(const char*nm){U card=ui_ptr(upage.obj,nm);if(!card)card=ui_named_child(utree.obj,nm,0);if(!card||q(card+0x20)!=utree.obj)return 0;U tree=ui_ptr(card,"WidgetTree"),box=ui_named_child(tree,"SizeBox_85","SizeBox");return box&&q(box+0x20)==tree?box:0;}
 static int layout_xy(U o,float*x,float*y){union{float f[4];double d[2];}p={{0}};if(!ui_call(UF_DESIRED,o,&p))return 0;if(r16(uf[UF_DESIRED].obj+0xb6)==16){*x=(float)p.d[0];*y=(float)p.d[1];}else{*x=p.f[0];*y=p.f[1];}return *x==*x&&*y==*y;}
-static int layout_near(float a,float b){float delta=a-b;return delta>-.6f&&delta<.6f;}
-static void layout_apply(void){if(!valid_binding(ui_active_view)||!ui_mounted())return;if(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial){layout_reset();layout_page=upage;}if(layout_done||layout_cooldown)return;if(layout_attempts<12)layout_attempts++;layout_cooldown=layout_attempts>=12?50:5;
+/* Only a reflected, unique, native zero-argument Widget::ForceLayoutPrepass
+   can be invoked. Do not construct Slate manually or guess a vtable slot.
+   Optional: preserve the old deferred path on unsupported builds. */
+static int layout_prepass(U page){
+ if(layout_prepass_failed||!ui_fn_ok(UF_PREPASS)||!ui_bound()||page!=upage.obj)return 0;
+ int ok=0;__try {ok=ui_call(UF_PREPASS,page,0);} __except(1){layout_prepass_failed=1;str("UI_LAYOUT_PREPASS_EXCEPTION_DISABLED\r\n");}
+ if(ok)metric("UI_LAYOUT_PREPASS_AT_MS=",GetTickCount64());return ok;
+}
+static void layout_apply(int fresh){
+ if(!ui_bound()||!ui_mounted())return;
+ if(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial){layout_reset();layout_page=upage;}
+ if(layout_done||(!fresh&&layout_cooldown))return;
+ if(layout_attempts<12)layout_attempts++;
+ layout_cooldown=esr_layout_retry_ticks(layout_attempts);
  if(!ui_fn_ok(UF_DESIRED)||!ui_fn_ok(UF_HEIGHT)){str("UI_LAYOUT_PENDING missing reflected setters\r\n");return;}
- if(!valid_binding(layout_pair[0])||!valid_binding(layout_pair[1])){U a=layout_find("StatsWeapon"),b=layout_find("StatsMutants");if(!a||!b||a==b){str("UI_LAYOUT_PENDING SizeBox_85 pair\r\n");return;}U pair[2]={a,b};for(int i=0;i<2;i++){Binding fresh=capture_binding(pair[i]);if(!fresh.obj)return;if(layout_pair[i].obj!=fresh.obj||layout_pair[i].serial!=fresh.serial){layout_target[i]=0;layout_written[i]=0;}layout_pair[i]=fresh;}}
+ if(!valid_binding(layout_pair[0])||!valid_binding(layout_pair[1])){
+  U a=layout_find("StatsWeapon"),b=layout_find("StatsMutants");
+  if(!a||!b||a==b){str("UI_LAYOUT_PENDING SizeBox_85 pair\r\n");return;}
+  U pair[2]={a,b};for(int i=0;i<2;i++){Binding fresh_binding=capture_binding(pair[i]);if(!fresh_binding.obj)return;if(layout_pair[i].obj!=fresh_binding.obj||layout_pair[i].serial!=fresh_binding.serial){layout_target[i]=0;layout_written[i]=0;}layout_pair[i]=fresh_binding;}
+ }
+ /* First try to populate desired sizes now, in the same game-thread job
+    which mounted the row. This is safe even if no view is open yet:
+    the bound live WidgetTree must still pass all ownership checks. */
+ if(!layout_target[0]||!layout_target[1])layout_prepass(upage.obj);
  float x[2],y[2];for(int i=0;i<2;i++)if(!layout_xy(layout_pair[i].obj,&x[i],&y[i]))return;
- for(int i=0;i<2;i++)if(!layout_target[i]&&!(x[i]>=450&&x[i]<=850&&y[i]>=250&&y[i]<=650)){str("UI_LAYOUT_PENDING desired size\r\n");return;}for(int i=0;i<2;i++)if(!layout_target[i])layout_target[i]=(float)(D)(y[i]+.5f)+90.f;
- int ok=1;for(int i=0;i<2;i++){if(layout_written[i]&&layout_near(y[i],layout_target[i]))continue;ok=0;union{float f;double d;}v;if(r16(uf[UF_HEIGHT].obj+0xb6)==8)v.d=layout_target[i];else v.f=layout_target[i];if(ui_call(UF_HEIGHT,layout_pair[i].obj,&v)){layout_written[i]=1;metric(i?"UI_LAYOUT_MUTANTS_TARGET=":"UI_LAYOUT_WEAPON_TARGET=",(D)layout_target[i]);if(ui_fn_ok(UF_INVALIDATE))ui_call(UF_INVALIDATE,layout_pair[i].obj,0);}}
- if(ok){layout_done=1;str("UI_LAYOUT_21_OK\r\n");}}
-static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_controller();if(!ui_bound()||!owner_pc)return;if(ui_mounted()){int changed=0;if(!ui_bind_texts(urank.obj,uxp.obj,&changed)){ui_result=7;ui_rebind_requested=1;ui_attempted=30;return;}if(changed)str("UI_TEXT_REBOUND\r\n");ui_result=!changed&&!ui_values_dirty(ui_job_ready)?0:ui_update(ui_jobxp,changed)?0:7;if(!ui_result){layout_apply();icon_apply();}else{ui_rebind_requested=1;ui_attempted=30;}return;}if(ui_attempted)return;ui_attempted=30;for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i)){ui_result=10+i;return;}}if(valid_binding(pending_mount)&&valid_binding(pending_parent)&&ui_parent(pending_mount.obj)==pending_parent.obj){U rm[2]={pending_mount.obj,0};if(!ui_call(UF_REMOVE,pending_parent.obj,rm)||ui_parent(pending_mount.obj)==pending_parent.obj){ui_result=8;return;}}pending_mount=(Binding){0};pending_parent=(Binding){0};U pc=owner_pc,cls=usample.cls;
+ if(!esr_layout_targets(layout_target,x,y)){str("UI_LAYOUT_PENDING desired size\r\n");return;}
+ int applied=0;
+ for(int i=0;i<2;i++){
+  if(layout_written[i]&&esr_layout_near(y[i],layout_target[i]))continue;
+  if(!valid_binding(layout_pair[i]))return;
+  union{float f;double d;}v;if(r16(uf[UF_HEIGHT].obj+0xb6)==8)v.d=layout_target[i];else v.f=layout_target[i];
+  if(ui_call(UF_HEIGHT,layout_pair[i].obj,&v)){
+   layout_written[i]=1;applied=1;metric(i?"UI_LAYOUT_MUTANTS_TARGET=":"UI_LAYOUT_WEAPON_TARGET=",(D)layout_target[i]);
+   if(ui_fn_ok(UF_INVALIDATE))ui_call(UF_INVALIDATE,layout_pair[i].obj,0);
+  }
+ }
+ if(applied)layout_prepass(upage.obj);
+ int ok=1;
+ for(int i=0;i<2;i++){
+  float nx,ny;if(!layout_written[i]||!layout_xy(layout_pair[i].obj,&nx,&ny)||!esr_layout_near(ny,layout_target[i]))ok=0;
+ }
+ if(ok){layout_done=1;str("UI_LAYOUT_21_OK\r\n");metric("UI_LAYOUT_READY_AT_MS=",GetTickCount64());metric("UI_LAYOUT_READY_ON_MOUNT=",fresh);}
+ else if(fresh)str("UI_LAYOUT_DEFERRED_AFTER_MOUNT\r\n");
+}
+static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_controller();if(!ui_bound()||!owner_pc)return;if(ui_mounted()){int changed=0;if(!ui_bind_texts(urank.obj,uxp.obj,&changed)){ui_result=7;ui_rebind_requested=1;ui_attempted=30;return;}if(changed)str("UI_TEXT_REBOUND\r\n");ui_result=!changed&&!ui_values_dirty(ui_job_ready)?0:ui_update(ui_jobxp,changed)?0:7;if(!ui_result){layout_apply(0);icon_apply();}else{ui_rebind_requested=1;ui_attempted=30;}return;}if(ui_attempted)return;ui_attempted=30;for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i)){ui_result=10+i;return;}}if(valid_binding(pending_mount)&&valid_binding(pending_parent)&&ui_parent(pending_mount.obj)==pending_parent.obj){U rm[2]={pending_mount.obj,0};if(!ui_call(UF_REMOVE,pending_parent.obj,rm)||ui_parent(pending_mount.obj)==pending_parent.obj){ui_result=8;return;}}pending_mount=(Binding){0};pending_parent=(Binding){0};U pc=owner_pc,cls=usample.cls;
  U a=ui_create(pc,cls),b=ui_create(pc,cls);if(!a||!b){ui_result=2;return;}int text_changed=0;if(!ui_bind_texts(a,b,&text_changed)){ui_result=3;return;}
  style_brushes=style_colors=style_fallbacks=0;ui_paint(a);ui_paint(b);if(!ui_update(ui_jobxp,1)){ui_result=7;return;}str("UI_TEXT_READY_BEFORE_ATTACH\r\n");
- U hcls=q(uf[UF_ADDH].obj+0x20),p[3]={hcls,utree.obj,0};if(!ui_call(UF_SPAWN,ui_cdo(UF_SPAWN),p)||!object_valid(p[2])||q(p[2]+0x10)!=hcls){ui_result=4;return;}U hb=p[2];U sa=ui_add(UF_ADDH,hb,a),sb=ui_add(UF_ADDH,hb,b);if(!sa||!sb){ui_result=5;return;}struct{float value;unsigned char rule,pad[3];}sz={1.f,1,{0}};unsigned char align=3;float gap[4]={-2,0,12,0},inset[4]={-10,10,0,-10};for(int i=0;i<2;i++){U slot=i?sb:sa;if(!ui_call(UF_SIZE,slot,&sz)||!ui_call(UF_HALIGN,slot,&align)||!ui_call(UF_VALIGN,slot,&align)){ui_result=5;return;}}if(!ui_call(UF_HPAD,sa,gap)){ui_result=5;return;}pending_mount=capture_binding(hb);pending_parent=upanel;if(!pending_mount.obj){ui_result=6;return;}U vs=ui_add(UF_ADDV,upanel.obj,hb);if(!vs){ui_result=6;return;}if(!ui_call(UF_VPAD,vs,inset)||!ui_call(UF_VHALIGN,vs,&align)){U rem[2]={hb,0};ui_call(UF_REMOVE,upanel.obj,rem);ui_result=6;return;}umounted=capture_binding(hb);urank=capture_binding(a);uxp=capture_binding(b);ui_result=ui_mounted()?0:8;if(!ui_result){pending_mount=(Binding){0};pending_parent=(Binding){0};ui_attempted=0;layout_cooldown=5;str("UI_NATIVE_21_ROW_OK\r\n");metric("UI_ROW_MOUNT_AT_MS=",GetTickCount64());metric("UI_ROW_MOUNT_DATA_READY=",ui_job_ready);if(valid_binding(ui_stale_row)&&valid_binding(ui_stale_parent)&&ui_stale_row.obj!=hb&&ui_parent(ui_stale_row.obj)==ui_stale_parent.obj){U rm[2]={ui_stale_row.obj,0};if(ui_call(UF_REMOVE,ui_stale_parent.obj,rm))str("UI_STALE_ROW_REMOVED\r\n");}ui_stale_row=(Binding){0};ui_stale_parent=(Binding){0};int post=0;if(ui_bind_texts(a,b,&post)&&post){str("UI_TEXT_REBOUND_AFTER_ATTACH\r\n");if(!ui_update(ui_jobxp,1))ui_rebind_requested=1;}icon_apply();}if(ui_result){U rem[2]={hb,0};ui_call(UF_REMOVE,upanel.obj,rem);umounted=(Binding){0};}
+ U hcls=q(uf[UF_ADDH].obj+0x20),p[3]={hcls,utree.obj,0};if(!ui_call(UF_SPAWN,ui_cdo(UF_SPAWN),p)||!object_valid(p[2])||q(p[2]+0x10)!=hcls){ui_result=4;return;}U hb=p[2];U sa=ui_add(UF_ADDH,hb,a),sb=ui_add(UF_ADDH,hb,b);if(!sa||!sb){ui_result=5;return;}struct{float value;unsigned char rule,pad[3];}sz={1.f,1,{0}};unsigned char align=3;float gap[4]={-2,0,12,0},inset[4]={-10,10,0,-10};for(int i=0;i<2;i++){U slot=i?sb:sa;if(!ui_call(UF_SIZE,slot,&sz)||!ui_call(UF_HALIGN,slot,&align)||!ui_call(UF_VALIGN,slot,&align)){ui_result=5;return;}}if(!ui_call(UF_HPAD,sa,gap)){ui_result=5;return;}pending_mount=capture_binding(hb);pending_parent=upanel;if(!pending_mount.obj){ui_result=6;return;}U vs=ui_add(UF_ADDV,upanel.obj,hb);if(!vs){ui_result=6;return;}if(!ui_call(UF_VPAD,vs,inset)||!ui_call(UF_VHALIGN,vs,&align)){U rem[2]={hb,0};ui_call(UF_REMOVE,upanel.obj,rem);ui_result=6;return;}umounted=capture_binding(hb);urank=capture_binding(a);uxp=capture_binding(b);ui_result=ui_mounted()?0:8;if(!ui_result){pending_mount=(Binding){0};pending_parent=(Binding){0};ui_attempted=0;layout_cooldown=0;str("UI_NATIVE_21_ROW_OK\r\n");metric("UI_ROW_MOUNT_AT_MS=",GetTickCount64());metric("UI_ROW_MOUNT_DATA_READY=",ui_job_ready);if(valid_binding(ui_stale_row)&&valid_binding(ui_stale_parent)&&ui_stale_row.obj!=hb&&ui_parent(ui_stale_row.obj)==ui_stale_parent.obj){U rm[2]={ui_stale_row.obj,0};if(ui_call(UF_REMOVE,ui_stale_parent.obj,rm))str("UI_STALE_ROW_REMOVED\r\n");}ui_stale_row=(Binding){0};ui_stale_parent=(Binding){0};int post=0;if(ui_bind_texts(a,b,&post)&&post){str("UI_TEXT_REBOUND_AFTER_ATTACH\r\n");if(!ui_update(ui_jobxp,1))ui_rebind_requested=1;}icon_apply();layout_apply(1);metric("UI_MOUNT_LAYOUT_READY=",layout_done);}if(ui_result){U rem[2]={hb,0};ui_call(UF_REMOVE,upanel.obj,rem);umounted=(Binding){0};}
 }
