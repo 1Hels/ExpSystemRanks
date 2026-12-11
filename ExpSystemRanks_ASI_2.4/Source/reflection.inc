@@ -17,7 +17,10 @@ static void ui_exception(void){ui_result=99;ui_attempted=30;str("UI_EXCEPTION_RE
 static void ui_report(void){if(ui_rebind_requested){ui_rebind_requested=0;ui_stale_row=umounted;ui_stale_parent=upanel;upage=(Binding){0};utree=(Binding){0};usample=(Binding){0};upanel=(Binding){0};uartifact=(Binding){0};umounted=(Binding){0};urank=(Binding){0};uxp=(Binding){0};str("UI_REDISCOVERY_REQUIRED\r\n");}if(ui_job){metric("UI_RESULT=",(D)ui_result);metric("UI_STYLE_BRUSHES=",style_brushes);metric("UI_STYLE_COLORS=",style_colors);metric("UI_STYLE_FALLBACKS=",style_fallbacks);str(ui_result==0?"UI_NATIVE_OK\r\n":"UI_NATIVE_PENDING_OR_REJECT\r\n");}ui_job=0;}
 /* Read-only lifecycle metadata. This identifies candidates, not executed events. */
 static U ui_lifecycle_logged[64];static unsigned ui_lifecycle_count;
+static U load_lifecycle_logged[64];static unsigned load_lifecycle_count;
 static void ui_lifecycle_candidate(U o,const char*fn){
+ if(load_lifecycle_count<64&&(contains(fn,"Load")||contains(fn,"Ready")||contains(fn,"Progress")||contains(fn,"AnyKey"))){char owner[256];if(objname(q(o+0x20),owner)&&(contains(owner,"LoadingScreen")||contains(owner,"LoadScreen")||contains(owner,"SaveLoad"))){int seen=0;for(unsigned i=0;i<load_lifecycle_count;i++)if(load_lifecycle_logged[i]==o)seen=1;if(!seen){load_lifecycle_logged[load_lifecycle_count++]=o;str("XP_LOAD_LIFECYCLE_METADATA ");str(owner);str("::");str(fn);str(" flags=");hex(d(o+0xb0));str(" parms=");dec(r16(o+0xb6));str("\r\n");}}}
+
  if(!contains(fn,"Construct")&&!contains(fn,"Initializ")&&!contains(fn,"Destruct")&&!contains(fn,"Show")&&!contains(fn,"Hide")&&!contains(fn,"Activat")&&!contains(fn,"Statistic")&&!contains(fn,"PDA")&&!contains(fn,"PDABook")&&!contains(fn,"ExecuteUbergraph"))return;
  char own[256];if(!objname(q(o+0x20),own)||(!eq(own,"W_StatisticPage_C")&&!eq(own,"W_PDABookView_C")&&!eq(own,"UserWidget")))return;
  for(unsigned i=0;i<ui_lifecycle_count;i++)if(ui_lifecycle_logged[i]==o)return;
@@ -146,8 +149,8 @@ static void load_context_poll(void){
  if(pc_matches==1){pawn=load_candidate(rank_pc,rank_pawn_offset);if(pawn.obj){pc=rank_pc;off=rank_pawn_offset;}}
  Binding alt=load_candidate(load_pc_hint,load_pc_offset);
  if(alt.obj&&(!pawn.obj||(pc.obj==load_pc_hint.obj&&pc.serial==load_pc_hint.serial))){pc=load_pc_hint;pawn=alt;off=load_pc_offset;}
- else if(alt.obj&&pawn.obj&&pc.obj!=load_pc_hint.obj){pc=(Binding){0};pawn=(Binding){0};}
- if(!pawn.obj&&ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset)){pc=ui_early_pc;pawn=ui_early_pawn;off=ui_early_pawn_offset;}
+ else if(alt.obj&&pawn.obj&&(pc.obj!=load_pc_hint.obj||pc.serial!=load_pc_hint.serial)){pc=(Binding){0};pawn=(Binding){0};off=0;}
+ else if(!pawn.obj&&ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset)){pc=ui_early_pc;pawn=ui_early_pawn;off=ui_early_pawn_offset;}
  int old=load_pawn.obj!=0,changed=old&&(pawn.obj!=load_pawn.obj||pawn.serial!=load_pawn.serial);
  if(changed){hold_xp("player context changed or unavailable");death_binding=(DeathBinding){0};metric("XP_LOAD_CONTEXT_LOST_AT_MS=",GetTickCount64());}
  if(pawn.obj&&(!old||changed)){metric("XP_LOAD_CONTEXT_READY_AT_MS=",GetTickCount64());if(xp_have&&!hold)hold_xp("player context acquired");}

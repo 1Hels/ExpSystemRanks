@@ -70,7 +70,7 @@ static void export_state(const U*f,int ready){
 }
 static const char* xp_wait_reason;
 static void hold_xp(const char*why){if(!hold){str("XP_HOLD ");str(why);str("\r\n");metric("XP_HOLD_AT_MS=",GetTickCount64());}if(xp_wait_reason!=why){xp_wait_reason=why;str("XP_WAIT_REASON ");str(why);str("\r\n");metric("XP_WAIT_AT_MS=",GetTickCount64());}hold=1;pending_count=0;if(exported!=1)export_state(0,0);}
-static int new_player_context(void);static void commit_player_context(void);
+static int new_player_context(void);static void commit_player_context(void);static int load_player_ready(void);
 #include "xp_gate.inc"
 static int samebytes(const unsigned char*a,const unsigned char*b,D n){for(D i=0;i<n;i++)if(a[i]!=b[i])return 0;return 1;}
 #include "time_layout_policy.h"
@@ -244,6 +244,7 @@ static int bp_read(U o,D off,unsigned *out,D *n){
  *n=k;return k==count;
 }
 static void progression(U o,U*g,U*counts,D n){char a[128];if(!validate_sid_anchors()){str("XP_PENDING SID anchors\r\n");hold_xp("SID anchors");return;}U kxp=0,unresolved=0;for(D j=0;j<18;j++)kxp+=counts[j]*mutant_reward(j);for(D i=0;i<n;i++){D j=0;while(j<18&&ids[j]!=keys[i])j++;if(j<18)continue;if(!sid(image,keys[i],a)){unresolved+=vals[i];continue;}kxp+=(U)npc_reward(a)*vals[i];}D artifacts,anomalies,blueprints;if(unresolved||!snapmap(o,table_live.artifacts,12,&artifacts)||!snapmap(o,table_live.anomalies,12,&anomalies)||!snapmap(o,table_live.blueprints,12,&blueprints)){str("XP_PENDING invalid source\r\n");hold_xp("invalid source");return;}U xp=kxp+g[10]*rates[24]+g[8]*rates[25]+g[9]*rates[26]+g[12]*rates[36]+g[11]*rates[27]+(g[3]/2500)*rates[37]+(U)artifacts*rates[30]+(U)anomalies*rates[31]+(U)blueprints*rates[35];U f[9]={0};f[1]=g[1];f[2]=xp;int mask=extras(f+3);if(mask!=7){static int last_mask=-1;if(last_mask!=mask){metric("XP_SOURCE_MASK=",mask);last_mask=mask;}hold_xp("missing source");return;}f[0]=xp+f[3]*rates[28]+f[4]*rates[29]+f[5]*rates[38]+f[6]*rates[33]+f[7]*rates[34]+f[8]*rates[32];
+if((!xp_have||hold)&&!load_player_ready()){hold_xp("waiting for live player context");return;}
 death_base=f[0];if(!death_adjust(f[0],rates[39],&f[0])){hold_xp("death reader pending");return;}
 if(xp_have&&f[1]==0&&lastframe[1]>0&&!new_player_context()){hold_xp("empty analytics");return;}int decrease=0,same=1,changed=!xp_have||settings_generation!=committed_generation||last_death_total!=death_total||last_death_base!=death_base||last_death_enabled!=(rates[39]!=0)||(rates[39]&&!samebytes(last_death_id,death_binding.sample.id,16));for(int i=0;i<9;i++){if(xp_have&&f[i]<lastframe[i])decrease=1;if(f[i]!=pendingframe[i])same=0;if(f[i]!=lastframe[i])changed=1;}if(decrease&&!hold)hold_xp("source rollback");if(!same&&pending_count)pending_count=0;for(int i=0;i<9;i++)pendingframe[i]=f[i];int was_pending=!xp_have||hold;if(!confirm_xp(f[0],g[1])){if(pending_count){metric("XP_STABLE_SAMPLE=",pending_count);metric("XP_SAMPLE_AT_MS=",GetTickCount64());}return;}if(was_pending){metric("XP_COMMIT_AT_MS=",GetTickCount64());xp_wait_reason=0;}
 last_death_base=death_base;last_death_total=death_total;last_death_enabled=rates[39]!=0;for(int j=0;j<16;j++)last_death_id[j]=death_binding.sample.id[j];for(int i=1;i<8;i++)thresholds[i]=rates[39+i];
