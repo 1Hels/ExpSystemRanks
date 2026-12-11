@@ -31,20 +31,20 @@ jobs:
       - name: Verify release version and common log filename
         run: |
           core=ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
-          strings "$core" | grep -F "ESR Native Core 2.5.1 Alpha 3; cached dispatch and independent jobs"
+          strings "$core" | grep -F "ESR Native Core 2.5.1 Alpha 4; independent early PDA UI"
           python3 ExpSystemRanks_ASI_2.4/Source/test_log_path.py
           grep -F "Win64/ExpSystemRanks.log" ExpSystemRanks_ASI_2.4/Source/main.lua
       - name: Package both Vortex editions
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-ASI-2.5.1-Alpha-3-Vortex
+          name: ESR-ASI-2.5.1-Alpha-4-Vortex
           path: ${{ runner.temp }}/esr-asi/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-UE4SS-2.5.1-Alpha-3-Vortex
+          name: ESR-UE4SS-2.5.1-Alpha-4-Vortex
           path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
@@ -60,7 +60,7 @@ jobs:
           test -z "$(find "$stage" -type f \( -iname '*.dll' -o -iname '*.asi' -o -iname '*.obj' -o -iname '*.log' \) -print)"
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-2.5.1-Alpha-3-Source
+          name: ESR-2.5.1-Alpha-4-Source
           path: ${{ runner.temp }}/esr-source/
           if-no-files-found: error
           retention-days: 90

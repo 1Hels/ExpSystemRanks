@@ -1,0 +1,5 @@
+# ESR 2.5.1 Alpha 4 — independent early PDA UI
+
+Experimental, from Alpha 3. No XP formula, rank thresholds, death parser, MCM settings or save format changes. No vanilla asset replacement. The UI can discover its own player/engine/function bindings before XP commit, and can mount existing card design in the earliest verified live StatisticPage tree; pending values are em dashes, not fictitious zero or stale-save XP. Game-thread mutations continue via verified Tick dispatch. The existing active-view and incremental discovery remain fallbacks.
+
+This is NOT yet a native Blueprint lifecycle hook or asset replacement. UI_LIFECYCLE_METADATA reports reflected candidates, not actual execution. UI_PAGE_BOUND_AT_MS, UI_PDA_VIEW_OPEN_AT_MS, UI_ROW_MOUNT_AT_MS, UI_ROW_MOUNT_DATA_READY and UI_DATA_AT_MS separate discovery/mount/data/open timing. Verify on real GOG and Anton's Steam save: open the PDA at the earliest opportunity; reload; reopen; change MCM XP; check the same cards update, no duplicate rows, no false XP while pending and no regressions. Offline policy tests and CI do not prove first-frame rendering.
