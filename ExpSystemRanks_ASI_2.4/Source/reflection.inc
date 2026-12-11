@@ -93,14 +93,14 @@ static int ui_auto_discover(void){if(ui_bound())return 1;U arr=image+(profile->g
    already verified engine dispatch target, but keeps its controller/pawn
    candidates separate from rank and death bookkeeping. Bounded by the
    validated object array; worker thread only, never on a game Tick. */
-static U ui_bootstrap_next;
+static U ui_bootstrap_next;static Binding load_pc_hint;static D load_pc_offset;
 static void ui_bootstrap_probe(U now){
  if(now<ui_bootstrap_next)return;
  ui_bootstrap_next=now+5000;
  U arr=image+(profile->gobj+0x10),chunks=q(arr);D num=d(arr+0x14),max=d(arr+0x10),nc=d(arr+0x1c);
  if(!chunks||!num||num>max||max>16000000||!nc||nc>1024||(U)nc*65536<num)return;
  metric("UI_EARLY_DISCOVERY_AT_MS=",now);
- Binding pc={0},pawn={0},engine={0},manager={0};D poff=0,pcs=0,engines=0,managers_found=0;U page=0;D pages=0;
+ Binding pc={0},pawn={0},engine={0},manager={0},hint={0},early_mcm[3]={{0}};D poff=0,pcs=0,engines=0,managers_found=0,hints=0,hoff=0,early_mcm_count[3]={0};U page=0;D pages=0;
  for(D i=0;i<R_CACHE;i++){rkeys[i]=0;rtypes[i]=0;}
  ui_reset_functions();
  for(D ci=0;ci<nc&&(U)ci*65536<num&&names_ok;ci++){
@@ -115,14 +115,16 @@ static void ui_bootstrap_probe(U now){
      if(wanted_ui&&objname(q(o+0x20),own))ui_capture_fn(o,own,fn);continue;}
     if(!t||(d(o+8)&0x30)||q(cls+0x110)==o)continue;
     if(t==3){U p=findprop(cls,"Pawn");if(p&&d(p+0x34)==8&&d(p+0x30)==1){D offp=d(p+0x44);Binding a=capture_binding(o);
-      if(a.obj&&offp<=a.size&&a.size-offp>=8){Binding b=capture_binding(q(o+offp));if(ui_controller_valid(a,b,offp)){pc=a;pawn=b;poff=offp;pcs++;}}}}
+      if(a.obj&&offp<=a.size&&a.size-offp>=8){hint=a;hoff=offp;hints++;Binding b=capture_binding(q(o+offp));if(ui_controller_valid(a,b,offp)){pc=a;pawn=b;poff=offp;pcs++;}}}}
+    else if(t>=6&&t<=8){Binding b=capture_binding(o);if(b.obj){early_mcm[t-6]=b;early_mcm_count[t-6]++;}}
     else if(t==5){Binding b=capture_binding(o);if(b.obj){engine=b;engines++;}}
     else if(t==4){Binding b=capture_binding(o);if(b.obj){manager=b;managers_found++;}}
     else if(t==2){char nm[256],cn[256];if(objname(o,nm)&&objname(cls,cn)&&eq(nm,"StatisticPage")&&eq(cn,"W_StatisticPage_C")&&ui_page_owner_ok(o)){page=o;pages++;}}
    }
   }
  }
- ui_early_pc=pcs==1?pc:(Binding){0};ui_early_pawn=pcs==1?pawn:(Binding){0};ui_early_pawn_offset=pcs==1?poff:0;
+ ui_early_pc=pcs==1?pc:(Binding){0};ui_early_pawn=pcs==1?pawn:(Binding){0};ui_early_pawn_offset=pcs==1?poff:0;load_pc_hint=hints==1?hint:(Binding){0};load_pc_offset=hints==1?hoff:0;
+ if(early_mcm_count[0]==1&&early_mcm_count[1]==1&&early_mcm_count[2]==1&&(mcm_matches!=1||!valid_binding(mcm_manager))){mcm_reset_candidates();mcm_manager=early_mcm[0];mcm_subsystem=early_mcm[1];mcm_actor=early_mcm[2];mcm_matches=mcm_sub_matches=mcm_actor_matches=1;metric("XP_MCM_DISCOVERED_AT_MS=",now);}
  if(engine_matches!=1||!valid_binding(rank_engine)){rank_engine=engines==1?engine:(Binding){0};engine_matches=engines;}
  ui_manager=managers_found==1?manager:(Binding){0};ui_manager_matches=managers_found;
  metric("UI_EARLY_CONTROLLERS=",pcs);metric("UI_EARLY_ENGINES=",engines);metric("UI_EARLY_PAGES=",pages);
@@ -130,18 +132,64 @@ static void ui_bootstrap_probe(U now){
  ui_report_page();
 }
 
+/* Observe the live controller's Pawn property without waiting for PDA or XP.
+   Prefer the unique proven rank controller; reject conflicting live candidates. */
+static Binding load_pawn,load_controller;
+static D load_pawn_offset;
+static Binding load_candidate(Binding pc,D off){
+ if(!valid_binding(pc)||off>pc.size||pc.size-off<8)return (Binding){0};
+ Binding b=capture_binding(q(pc.obj+off));return ui_controller_valid(pc,b,off)?b:(Binding){0};
+}
+static int load_player_ready(void){return ui_controller_valid(load_controller,load_pawn,load_pawn_offset);}
+static void load_context_poll(void){
+ Binding pc={0},pawn={0};D off=0;
+ if(pc_matches==1){pawn=load_candidate(rank_pc,rank_pawn_offset);if(pawn.obj){pc=rank_pc;off=rank_pawn_offset;}}
+ Binding alt=load_candidate(load_pc_hint,load_pc_offset);
+ if(alt.obj&&(!pawn.obj||(pc.obj==load_pc_hint.obj&&pc.serial==load_pc_hint.serial))){pc=load_pc_hint;pawn=alt;off=load_pc_offset;}
+ else if(alt.obj&&pawn.obj&&pc.obj!=load_pc_hint.obj){pc=(Binding){0};pawn=(Binding){0};}
+ if(!pawn.obj&&ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset)){pc=ui_early_pc;pawn=ui_early_pawn;off=ui_early_pawn_offset;}
+ int old=load_pawn.obj!=0,changed=old&&(pawn.obj!=load_pawn.obj||pawn.serial!=load_pawn.serial);
+ if(changed){hold_xp("player context changed or unavailable");death_binding=(DeathBinding){0};metric("XP_LOAD_CONTEXT_LOST_AT_MS=",GetTickCount64());}
+ if(pawn.obj&&(!old||changed)){metric("XP_LOAD_CONTEXT_READY_AT_MS=",GetTickCount64());if(xp_have&&!hold)hold_xp("player context acquired");}
+ load_controller=pc;load_pawn=pawn;load_pawn_offset=off;
+ if(pawn.obj&&(!ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset))){ui_early_pc=pc;ui_early_pawn=pawn;ui_early_pawn_offset=off;}
+}
+static Binding load_metadata_owner;
+static void load_metadata_poll(void){
+ Binding b=managers[0];if(!valid_binding(b))return;
+ if(load_metadata_owner.obj==b.obj&&load_metadata_owner.serial==b.serial)return;
+ load_metadata_owner=b;metric("XP_SAVE_MANAGER_READY_AT_MS=",GetTickCount64());
+ /* Names and property metadata only; unknown fields never control XP. */
+ unsigned logged=0;U cls=b.cls;
+ for(unsigned depth=0;cls&&depth<32&&logged<64;depth++){
+  U prop=q(cls+0x50);for(unsigned i=0;prop&&i<512&&logged<64;i++){
+   char nm[256];U id;if(!rd(prop+0x20,&id,8)||!name(id,nm))break;
+   if(contains(nm,"Load")||contains(nm,"Save")||contains(nm,"Ready")||contains(nm,"Progress")||contains(nm,"State")){
+    str("XP_LOAD_PROPERTY ");str(nm);str(" offset=");hex(d(prop+0x44));str(" size=");dec(d(prop+0x34));str("\r\n");logged++;}
+   U next=q(prop+0x18);if(next==prop)break;prop=next;
+  }
+  U f=q(cls+0x48);for(unsigned i=0;f&&i<512&&logged<64;i++){
+   char nm[256];if(!object_valid(f)||!objname(f,nm))break;
+   if(contains(nm,"Load")||contains(nm,"Save")||contains(nm,"Ready")||contains(nm,"Progress")){
+    str("XP_LOAD_FUNCTION ");str(nm);str(" flags=");hex(d(f+0xb0));str(" parms=");dec(r16(f+0xb6));str("\r\n");logged++;}
+   U next=q(f+0x28);if(next==f)break;f=next;
+  }
+  U next=q(cls+0x40);if(next==cls)break;cls=next;
+ }
+ metric("XP_LOAD_METADATA_COUNT=",logged);
+}
 /* Read-only native death sample on the worker, never on game Tick. The active
    candidate is bound to the exact live pawn address+GUObject serial. */
 static void death_poll_worker(void){
  if(!rates[39]){if(death_state!=-1){esr_death_reset();death_binding=(DeathBinding){0};death_state=-1;str("DEATH_DISABLED\r\n");}return;}
- if(!valid_binding(rank_pc)||!valid_binding(rank_pawn)||q(rank_pc.obj+rank_pawn_offset)!=rank_pawn.obj){death_accept(&death_binding,0,0,0);if(death_state!=0){death_state=0;str("DEATH_WAIT_PAWN\r\n");}return;}
+ if(!load_player_ready()){death_accept(&death_binding,0,0,0);if(death_state!=0){death_state=0;str("DEATH_WAIT_PAWN\r\n");}return;}
  DeathSample s={0};int ok=0;static int reader_fault; if(!reader_fault){__try {ok=esr_death_read(path,&s);}__except(1){reader_fault=1;str("DEATH_READER_EXCEPTION_DISABLED\r\n");}}
- if(!ok||!valid_binding(rank_pawn)||q(rank_pc.obj+rank_pawn_offset)!=rank_pawn.obj){death_accept(&death_binding,0,0,0);if(death_state!=1){death_state=1;str("DEATH_READER_PENDING ");if(!reader_fault)str(esr_death_error());str("\r\n");}return;}
- int changed=!death_binding.ready||!death_id_equal(&death_binding.sample,&s)||death_binding.sample.deaths!=s.deaths||death_binding.pawn!=rank_pawn.obj||death_binding.serial!=rank_pawn.serial;
- death_accept(&death_binding,&s,rank_pawn.obj,rank_pawn.serial);
+ if(!ok||!load_player_ready()){death_accept(&death_binding,0,0,0);if(death_state!=1){death_state=1;str("DEATH_READER_PENDING ");if(!reader_fault)str(esr_death_error());str("\r\n");}return;}
+ int changed=!death_binding.ready||!death_id_equal(&death_binding.sample,&s)||death_binding.sample.deaths!=s.deaths||death_binding.pawn!=load_pawn.obj||death_binding.serial!=load_pawn.serial;
+ death_accept(&death_binding,&s,load_pawn.obj,load_pawn.serial);
  if(death_binding.ready&&(changed||death_state!=2)){death_state=2;metric("DEATH_SELECTED_SLOT=",s.active);metric("DEATH_COUNT=",s.deaths);str("DEATH_BINDING_READY\r\n");}
 }
 
 static U committed_pawn;static D committed_pawn_serial;
-static int new_player_context(void){return committed_pawn&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&(rank_pawn.obj!=committed_pawn||rank_pawn.serial!=committed_pawn_serial);}
-static void commit_player_context(void){if(valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj){committed_pawn=rank_pawn.obj;committed_pawn_serial=rank_pawn.serial;}}
+static int new_player_context(void){return committed_pawn&&load_player_ready()&&(load_pawn.obj!=committed_pawn||load_pawn.serial!=committed_pawn_serial);}
+static void commit_player_context(void){if(load_player_ready()){committed_pawn=load_pawn.obj;committed_pawn_serial=load_pawn.serial;}}
