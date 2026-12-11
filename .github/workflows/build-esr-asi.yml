@@ -38,13 +38,13 @@ jobs:
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-ASI-2.6-Vortex
+          name: ExpSystemRanks ASI 2.6
           path: ${{ runner.temp }}/esr-asi/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-UE4SS-2.6-Vortex
+          name: ExpSystemRanks UE4SS 2.6
           path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
@@ -60,7 +60,7 @@ jobs:
           test -z "$(find "$stage" -type f \( -iname '*.dll' -o -iname '*.asi' -o -iname '*.obj' -o -iname '*.log' \) -print)"
       - uses: actions/upload-artifact@v4
         with:
-          name: ESR-2.6-Source
+          name: ExpSystemRanks 2.6 Source
           path: ${{ runner.temp }}/esr-source/
           if-no-files-found: error
           retention-days: 90
