@@ -182,7 +182,12 @@ static void dispatch_start(void){
     showed a JMP trampoline; also allow the unpatched entry if its intact
     prologue suffix matches and the vtable points directly to it. */
  static const unsigned char tail[]={0x55,0x41,0x54,0x56,0x57,0x55,0x53,0x48,0x81,0xec,0xe8,0,0,0};
- if(!rd(entry,bytes,32)||!samebytes(bytes+5,tail,sizeof(tail))||!code_page(original)||!code_page(entry)){str("RANK_PROBE_REJECT tick signature\r\n");dispatch_backoff(now);return;}
+ int tick_read=rd(entry,bytes,32),tick_tail=tick_read&&samebytes(bytes+5,tail,sizeof(tail)),tick_original_page=code_page(original),tick_entry_page=code_page(entry);
+ if(!tick_read||!tick_tail||!tick_original_page||!tick_entry_page){
+  if(!dispatch_failures||dispatch_verbose){str("RANK_PROBE_REJECT tick signature\r\n");metric("TICK_DIAG_ENTRY_READ_OK=",tick_read);metric("TICK_DIAG_TAIL_OK=",tick_tail);metric("TICK_DIAG_ORIGINAL_CODE=",tick_original_page);metric("TICK_DIAG_ENTRY_CODE=",tick_entry_page);field("TICK_DIAG_ORIGINAL=",original);tick_diagnose(vt,entry);
+   if(tick_read){str("TICK_DIAG_BYTES32 ");for(unsigned i=0;i<32;i++){char z[3]={"0123456789ABCDEF"[bytes[i]>>4],"0123456789ABCDEF"[bytes[i]&15],0};str(z);}str("\r\n");}
+  }dispatch_backoff(now);return;
+ }
  static int last_tick_chain=-1;
  if(bytes[0]==0xe9){
   U dst=entry+5+(int)u32(bytes+1);

@@ -15,7 +15,7 @@ static int load_due(LoadSchedule *s,unsigned long long now,unsigned interval){
  if(now<s->next)return 0;
  s->next=now+interval;return 1;
 }
-static unsigned load_scan_interval(int missing,int pending,int context){
+static inline unsigned load_scan_interval(int missing,int pending,int context){
  return missing?(context?3000:5000):(pending&&context?5000:16000);
 }
 #endif
