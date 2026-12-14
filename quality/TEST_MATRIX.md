@@ -82,3 +82,7 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-045 `8371a321bfa3` CI 49410021672/job 152082447839: FAIL existing suite because baseline mock GetTickCount64 unused under -Werror; actual follow-up replay did not execute. Independent audit 63/0/0 and x64 cross-build PASS, Vortex skipped. Correct the unused test mock only; retain negative history.
 
 - ESR-038 sampling-aware queue lease candidate: expanded actual poll and claim tests, separate queued versus execution deadlines. No host/game PASS claimed before execution; game timings and ESR-010 remain open.
+
+- ESR-045 `86d97fd5b8e06` CI 49410208439/job 152083093552: baseline negative reproduced, follow-up replay PASS, independent audit 63/0/0, x64 cross-build PASS, Vortex skipped; prior harness failure preserved.
+- ESR-038 queue lease `036372034850` CI 49410433731/job 152083894371: actual poll tests (backoff, XP-aligned queue, 200ms floor, running protection, restore quarantine) PASS; independent audit 64/0/0 incl. DISP-10; x64 cross-build PASS. Game and performance BLOCKED; Vortex skipped.
+- Controlled Battle Test 1 candidate: exact-SHA CI, actual uploaded ZIP verification and game test matrix required. No runtime game PASS yet. See quality/BATTLE_TEST.md.

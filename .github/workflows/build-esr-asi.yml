@@ -8,10 +8,11 @@ on:
       - 'quality/audit_runtime.py'
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
-    # Audit is evidence-only; green host tests do not authorize packaging.
-    if: github.ref_name != 'dev/2.6.1-quality-audit'
+    # Dedicated owner-requested controlled test; never package the audit branch.
+    if: github.ref_name == 'dev/2.6.1-battle-test'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -36,20 +37,28 @@ jobs:
       - name: Verify release version and common log filename
         run: |
           core=ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
-          strings "$core" | grep -F "ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler"
+          strings "$core" | grep -F "ESR Native Core 2.6.1 Battle Test 1; audited recovery"
           python3 ExpSystemRanks_ASI_2.4/Source/test_log_path.py
           grep -F "Win64/ExpSystemRanks.log" ExpSystemRanks_ASI_2.4/Source/main.lua
       - name: Package both Vortex editions
-        run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
+        run: |
+          bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
+          for edition in asi ue4ss; do
+            stage="$RUNNER_TEMP/esr-$edition"
+            printf 'version=2.6.1 Battle Test 1\ncommit=%s\nedition=%s\nstatus=controlled-game-test-only\n' "$GITHUB_SHA" "$edition" > "$stage/BUILD_PROVENANCE.txt"
+            cp quality/BATTLE_TEST.md "$stage/README_BATTLE_TEST.md"
+          done
       - uses: actions/upload-artifact@v4
+        id: upload_asi
         with:
-          name: ExpSystemRanks ASI 2.6.1 Alpha 2
+          name: ExpSystemRanks ASI 2.6.1 Battle Test 1
           path: ${{ runner.temp }}/esr-asi/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
+        id: upload_ue4ss
         with:
-          name: ExpSystemRanks UE4SS 2.6.1 Alpha 2
+          name: ExpSystemRanks UE4SS 2.6.1 Battle Test 1
           path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
@@ -58,14 +67,40 @@ jobs:
           stage="$RUNNER_TEMP/esr-source"
           mkdir -p "$stage"
           cp -a ExpSystemRanks_ASI_2.4/Source ExpSystemRanks_ASI_2.4/OOZ_COPYING.txt ExpSystemRanks_ASI_2.4/THIRD_PARTY_NOTICES.md ExpSystemRanks_ASI_2.4/README_RELEASE.txt "$stage/"
-          cp -a RELEASE-2.5.md CHANGELOG-2.5.md RELEASE-2.6.md CHANGELOG-2.6.md AGENTS.md "$stage/"
+          cp -a RELEASE-2.5.md CHANGELOG-2.5.md RELEASE-2.6.md CHANGELOG-2.6.md AGENTS.md quality "$stage/"
+          cp "$RUNNER_TEMP/esr-asi/BUILD_PROVENANCE.txt" "$stage/BUILD_PROVENANCE.txt"
+          sed -i "s/edition=asi/edition=source/" "$stage/BUILD_PROVENANCE.txt"
           mkdir -p "$stage/Stalker2/Binaries/Win64" "$stage/Stalker2/Content"
           cp -a ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRIcons ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/DCR_platform.txt "$stage/Stalker2/Binaries/Win64/"
           cp -a ExpSystemRanks_ASI_2.4/Stalker2/Content/Paks "$stage/Stalker2/Content/"
           test -z "$(find "$stage" -type f \( -iname '*.dll' -o -iname '*.asi' -o -iname '*.obj' -o -iname '*.log' \) -print)"
       - uses: actions/upload-artifact@v4
+        id: upload_source
         with:
-          name: ExpSystemRanks 2.6.1 Alpha 2 Source
+          name: ExpSystemRanks 2.6.1 Battle Test 1 Source
           path: ${{ runner.temp }}/esr-source/
           if-no-files-found: error
           retention-days: 90
+
+      - name: Verify the actual uploaded artifact ZIPs via GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASI_ID: ${{ steps.upload_asi.outputs.artifact-id }}
+          UE4SS_ID: ${{ steps.upload_ue4ss.outputs.artifact-id }}
+          SOURCE_ID: ${{ steps.upload_source.outputs.artifact-id }}
+          ASI_DIGEST: ${{ steps.upload_asi.outputs.artifact-digest }}
+          UE4SS_DIGEST: ${{ steps.upload_ue4ss.outputs.artifact-digest }}
+          SOURCE_DIGEST: ${{ steps.upload_source.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          for edition in asi ue4ss source; do
+            case "$edition" in
+              asi) id="$ASI_ID"; digest="$ASI_DIGEST";;
+              ue4ss) id="$UE4SS_ID"; digest="$UE4SS_DIGEST";;
+              source) id="$SOURCE_ID"; digest="$SOURCE_DIGEST";;
+            esac
+            test -n "$id"
+            archive="$RUNNER_TEMP/esr-$edition-downloaded.zip"
+            curl --fail --location --silent --show-error --retry 4 --retry-all-errors --retry-delay 2 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" --output "$archive"
+            python3 quality/verify_artifact_zip.py "$archive" "$RUNNER_TEMP/esr-$edition" "$edition" "$digest"
+          done
