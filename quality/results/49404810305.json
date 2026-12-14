@@ -1,0 +1,339 @@
+{
+  "commit": "064b66c95e3bd0e602d3cdb9ee76cc0d6557d780",
+  "run_id": 49404810305,
+  "job_id": 152064010721,
+  "legacy_step": "success",
+  "acceptance_step": "success",
+  "native_compile_step": "success PE32+ x86-64",
+  "runtime_packaging": "skipped (audit branch)",
+  "artifacts": [
+    {
+      "id": 16815731500,
+      "digest": "sha256:4ce22760ebb71229c67d82db19e992de325e23cf659018a2f967ed80f3f4c8fe",
+      "expired": false
+    }
+  ],
+  "summary": {
+    "PASS": 63,
+    "FAIL": 0,
+    "ERROR": 0
+  },
+  "note": "One PASS (DISP-04-BASELINE) means successful reproduction of historical failure, not a passed historical candidate.",
+  "tests": [
+    {
+      "status": "PASS",
+      "id": "MAP-01",
+      "detail": "stable valid sparse map"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-02",
+      "detail": "changed header rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-03",
+      "detail": "unreadable payload rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-04",
+      "detail": "invalid bucket rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-021",
+      "detail": "torn payload with unchanged header: before=(10,20), after=(11,21), mixed=(10,21)"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-022",
+      "detail": "duplicate keys in artifact-like TSet must not inflate count"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-05",
+      "detail": "two distinct TSet entries"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-06",
+      "detail": "external bitmap changed without header change"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-07",
+      "detail": "valid empty map"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-08",
+      "detail": "invalid stride rejected without division by zero"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-01",
+      "detail": "matching object/class/index/serial"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-02",
+      "detail": "serial changed"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-03",
+      "detail": "excluded object flags"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-023",
+      "detail": "old GUObject item still readable but current registry chunk changed"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-04",
+      "detail": "fresh registry item accepted after relocation"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-05",
+      "detail": "failed flag read cannot pass as zero"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-06",
+      "detail": "zero serial remains accepted if actual checked reads match"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-01",
+      "detail": "initial three samples cannot commit"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-02",
+      "detail": "actual reward and combined XP formula"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-03",
+      "detail": "bad artifact source holds XP without zeroing committed value"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-04",
+      "detail": "recovery requires four paced calls (clock supplied by caller)"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-05",
+      "detail": "fourth complete frame restores XP"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-06",
+      "detail": "missing region source rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-07",
+      "detail": "no commit without valid player"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-08",
+      "detail": "new artifact counted exactly once"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-09",
+      "detail": "death reader pending cannot silently waive penalty"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-10",
+      "detail": "exact death penalty and restored XP"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-024",
+      "detail": "failed ready-state publication must retry even when next frame unchanged"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-11",
+      "detail": "successful unchanged frame does not rewrite state"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-00",
+      "detail": "all 18 species/weight pairs match archived live fixture"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-01",
+      "detail": "reference SID map accepted"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-02",
+      "detail": "wrong Flesh anchor rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-025",
+      "detail": "Rat/Chimera exchanged, all three current anchors still correct"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-03",
+      "detail": "GOG legacy anchor triple cannot bypass a wrong map"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-04",
+      "detail": "all 153 pairwise species swaps rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-05",
+      "detail": "every unreadable species SID rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-06",
+      "detail": "same semantic table with relocated numeric SIDs accepted"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-07",
+      "detail": "stale numeric SID from previous mapping rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-01",
+      "detail": "startup fast sampling"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-02",
+      "detail": "ordinary idle pending exits fast mode"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-026",
+      "detail": "continuously changing pending candidate must have hard fast-mode ceiling"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-03",
+      "detail": "late candidate gets bounded confirmation grace"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-01",
+      "detail": "quarantined dispatch cannot freeze worker or reinstall"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-02",
+      "detail": "queued job cancels at deadline"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-03",
+      "detail": "already-running game-thread call not forcibly cancelled"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-027",
+      "detail": "8192 successful UI sets, no growing host slots or mock temporary refs, widget retains own ref"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-01",
+      "detail": "unverified ABI refuses before allocation"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-02",
+      "detail": "conversion refused before invocation: initialized value destroyed"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-03",
+      "detail": "unverified release leaves slot quarantined"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-04",
+      "detail": "modified input quarantined without destroying uncertain reference"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-05",
+      "detail": "init/convert/set/destroy exceptions each quarantine exactly one slot (host longjmp model)"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-06",
+      "detail": "normal updates after isolated faults preserve quarantined value"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-07",
+      "detail": "fault capacity exhausted safely, no unbounded allocation or overwrite"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-08",
+      "detail": "both archived exact FText ABI profiles accepted"
+    },
+    {
+      "status": "PASS",
+      "id": "TEXT-09",
+      "detail": "wrong property type/vtable, slot, final body byte, non-code and array dimension rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-04-BASELINE",
+      "detail": "Alpha2 actual admission prefix wrongly claims successor after original Tick republished request; reproduced expected historical failure"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-04",
+      "detail": "ordinary current callback admitted once"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-043",
+      "detail": "late original Tick cannot claim successor generation"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-05",
+      "detail": "idle entry cannot claim task published during original call"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-06",
+      "detail": "expired task aborted before any game mutation"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-07",
+      "detail": "lost player context aborts claimed task"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-08",
+      "detail": "invalid engine binding aborts task"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-09",
+      "detail": "other engine instance cannot consume queued task"
+    }
+  ]
+}
