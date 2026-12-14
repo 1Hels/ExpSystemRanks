@@ -10,6 +10,8 @@ permissions:
   contents: read
 jobs:
   build:
+    # Audit is evidence-only; green host tests do not authorize packaging.
+    if: github.ref_name != 'dev/2.6.1-quality-audit'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
