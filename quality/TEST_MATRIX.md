@@ -86,3 +86,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-045 `86d97fd5b8e06` CI 49410208439/job 152083093552: baseline negative reproduced, follow-up replay PASS, independent audit 63/0/0, x64 cross-build PASS, Vortex skipped; prior harness failure preserved.
 - ESR-038 queue lease `036372034850` CI 49410433731/job 152083894371: actual poll tests (backoff, XP-aligned queue, 200ms floor, running protection, restore quarantine) PASS; independent audit 64/0/0 incl. DISP-10; x64 cross-build PASS. Game and performance BLOCKED; Vortex skipped.
 - Controlled Battle Test 1 candidate: exact-SHA CI, actual uploaded ZIP verification and game test matrix required. No runtime game PASS yet. See quality/BATTLE_TEST.md.
+
+- Initial packaging candidate `3b5a3d9a4918` superseded before delivery: source artifact uses `Source/` rather than repository `ExpSystemRanks_ASI_2.4/Source/`, so the independent audit now explicitly accepts both and is rerun from staged corresponding source. Runtime logic unchanged. Do not distribute prior candidate artifact.

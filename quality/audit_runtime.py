@@ -7,6 +7,8 @@ from pathlib import Path
 import tempfile, subprocess, re, json, os, sys
 root=Path(__file__).resolve().parents[1]
 src=root/"ExpSystemRanks_ASI_2.4"/"Source"
+if not src.is_dir():
+    src=root/"Source"  # corresponding-source artifact layout
 p=(src/"probe.c").read_text()
 results=[]
 def section(a,b):

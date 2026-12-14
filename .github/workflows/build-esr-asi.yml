@@ -74,6 +74,7 @@ jobs:
           cp -a ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRIcons ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/DCR_platform.txt "$stage/Stalker2/Binaries/Win64/"
           cp -a ExpSystemRanks_ASI_2.4/Stalker2/Content/Paks "$stage/Stalker2/Content/"
           test -z "$(find "$stage" -type f \( -iname '*.dll' -o -iname '*.asi' -o -iname '*.obj' -o -iname '*.log' \) -print)"
+          python3 "$stage/quality/audit_runtime.py"
       - uses: actions/upload-artifact@v4
         id: upload_source
         with:
