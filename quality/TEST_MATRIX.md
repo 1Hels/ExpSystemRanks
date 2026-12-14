@@ -72,3 +72,6 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 
 - ESR-038 `6c2bddb4baa7` CI 49408398948/job 152076686868: fail-before/pass-after as recorded in DEFECT_REGISTER; existing suite, independent audit, native Windows x64 PASS. Package workflow skipped. Game tests BLOCKED.
 - ESR-041 candidate: loader tests added; no local/CI PASS asserted before execution. Existing core and XP formulas unchanged.
+
+- ESR-041 `283df5b31ee8` CI 49409319579/job 152080076648: inspected actual log, baseline missing-core diagnostic gap reproduced, both adapter tests PASS, independent audit 63 PASS/0 FAIL/0 ERROR, legacy suite and Windows x64 PASS. Vortex workflow skipped; game integration BLOCKED.
+- ESR-044 candidate: startup baseline/candidate replay added to legacy suite. CI pending, no host execution claimed yet. Export I/O failures remain explicitly blocked where pending cannot be written.

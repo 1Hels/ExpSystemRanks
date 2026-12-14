@@ -12,7 +12,7 @@ state = source[source.index("enum {CORE_COLD"):source.index("static D worker_bod
 start = source.index("static D worker(void*p){")
 end = source.index("\nint DllMain(", start)
 body = (state + source[start:end]).replace("__declspec(dllexport) ", "")
-assert "else statepath[0]=0;core_mark_ready();D ui_ticks=0;" in source
+assert "if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;" in source
 mock = r'''
 #include <assert.h>
 #include <stdio.h>

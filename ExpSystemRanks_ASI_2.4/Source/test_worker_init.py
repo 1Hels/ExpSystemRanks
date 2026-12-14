@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Replay real worker initialization before/after moving pending-state export.
+File export and UE boundary are mocked here; real export failure tests remain
+in quality/audit_runtime.py. No game executable is launched by this test.
+"""
+from pathlib import Path
+import tempfile, subprocess
+root=Path(__file__).parent
+s=(root/"probe.c").read_text()
+body=s[s.index("static void state_path_init(void){"):s.index("enum {CORE_COLD")]
+mock=r'''
+#include <assert.h>
+#include <stdio.h>
+typedef void* H; typedef unsigned long long U; typedef unsigned long D; typedef unsigned short W;
+typedef struct {U fname,process;} GameProfile;
+static GameProfile game_profiles[2],dynamic_profile;
+static const GameProfile *layout_profile,*profile;
+static H self,logf;
+static U image;
+static W path[1024],statepath[1024],temppath[1024];
+static unsigned scenario, exports, closes, resolves, array_calls, sleeps, seq, export_at, resolve_at;
+static int weq(const W*a,const W*b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
+static H GetCurrentProcess(void){return (H)1;}
+static H CreateFileW(const W*file,D a,D b,void*c,D d,D e,H f){
+ assert(file==path&&a==0x40000000&&b==1&&!c&&d==2&&e==0x80&&!f);return (H)2;
+}
+static void str(const char*s){(void)s;}
+static void field(const char*s,U x){(void)s;(void)x;}
+static void perf_init(void){}
+static H GetModuleHandleW(const W*s){assert(!s);return (H)0x100000;}
+static D d(U a){
+ if(a==0x100000+0x3c)return scenario==1?0:0x100;
+ if(a==0x100100)return 0x4550;
+ return 0;
+}
+static int CloseHandle(H h){assert(h==(H)2);closes++;return 1;}
+static D GetEnvironmentVariableW(const W*key,W*out,D n){
+ assert(weq(key,L"LOCALAPPDATA")&&n==900);
+ if(scenario==6)return 900;
+ const W v[]=L"C:\\Users\\Tester\\AppData\\Local";
+ for(unsigned i=0;i<sizeof(v)/sizeof(W);i++)out[i]=v[i];
+ return sizeof(v)/sizeof(W)-1;
+}
+static void export_state(const U*f,int ready){
+ assert(!f&&!ready);
+ assert(weq(statepath,L"C:\\Users\\Tester\\AppData\\Local\\Stalker2\\Saved\\ExpSystemRanks_State.txt"));
+ assert(weq(temppath,L"C:\\Users\\Tester\\AppData\\Local\\Stalker2\\Saved\\ExpSystemRanks_State.txt.tmp"));
+ exports++;export_at=++seq;
+}
+static const GameProfile*select_profile(D a,D b,D c){(void)a;(void)b;(void)c;return &game_profiles[0];}
+static int ed_resolve(U base,D pe,GameProfile*out){
+ assert(base==0x100000&&pe==0x100&&out==&dynamic_profile);
+ resolves++;resolve_at=++seq;return scenario!=2;
+}
+static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return scenario==4?0:&game_profiles[0];}
+static int ed_array_layout(void){
+ array_calls++;if(scenario==3)return -1;
+ if(scenario==5&&array_calls<=2)return 0;
+ return 1;
+}
+static void Sleep(D ms){assert(ms==100);sleeps++;}
+static int ed_abi_preflight(void){return scenario!=7;}
+static int layout_activation(int known){return known;}
+static void esr_death_set_platform(int p){assert(p==1);}
+#ifdef BASELINE
+static void core_mark_ready(void){}
+#endif
+'''
+check=r'''
+static int initialize(unsigned test){
+ scenario=test;exports=closes=resolves=array_calls=sleeps=seq=export_at=resolve_at=0;
+ statepath[0]=temppath[0]=0;
+#ifdef BASELINE
+ worker_body(0);return !closes;
+#else
+ U base=0;D pe=0;
+ int ok=worker_initialize(&base,&pe);
+ if(ok)assert(base==0x100000&&pe==0x100);
+ return ok;
+#endif
+}
+int main(void){
+ assert(!initialize(1)&&!exports&&!resolves&&closes==1);
+ for(unsigned test=2;test<=4;test++){
+  assert(!initialize(test)&&closes==1&&resolves==1);
+#ifdef BASELINE
+  assert(exports==0);
+#else
+  assert(exports==1&&export_at<resolve_at);
+#endif
+ }
+#ifdef BASELINE
+ puts("BASELINE NEGATIVE REPRO: rejected worker never publishes pending state, previous ready file can remain");
+#else
+ puts("PASS pending state before discovery/layout rejection, invalid PE does not write");
+#endif
+ assert(initialize(0)&&exports==1&&!closes);
+#ifdef BASELINE
+ assert(resolve_at<export_at);
+#else
+ assert(export_at<resolve_at);
+#endif
+ assert(initialize(5)&&exports==1&&sleeps==2&&array_calls==3);
+ assert(initialize(6)&&exports==0&&!statepath[0]);
+ assert(initialize(7)&&exports==1); /* preserve existing known-layout preflight policy */
+ puts("PASS successful, delayed-array, missing path and known-layout preflight paths");
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    for label, src in (("baseline",(root/"test_worker_init_baseline.inc").read_text()),("candidate",body)):
+        c=Path(tmp)/(label+".c")
+        exe=Path(tmp)/label
+        c.write_text(mock+src+check)
+        flags=["-DBASELINE"] if label=="baseline" else []
+        subprocess.run(["clang","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",*flags,str(c),"-o",str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)

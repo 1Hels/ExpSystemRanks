@@ -12,6 +12,7 @@ python3 test_dispatch_publish.py
 python3 test_dispatch_retry.py
 python3 test_log_path.py
 python3 test_bootstrap.py
+python3 test_worker_init.py
 clang -O1 -g -fsanitize=address,undefined test_mcm_transaction.c -o "$b/test_mcm_transaction"
 "$b/test_mcm_transaction"
 for f in EmbeddedOozC.cpp ooz/kraken.cpp ooz/bitknit.cpp ooz/lzna.cpp; do
