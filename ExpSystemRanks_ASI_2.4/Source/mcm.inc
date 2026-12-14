@@ -19,7 +19,7 @@ static U mcm_diag_cls;
 static Binding mcm_clean_manager,mcm_clean_sub,mcm_clean_actor;
 static int mcm_same_binding(Binding a,Binding b){return a.obj==b.obj&&a.cls==b.cls&&a.item==b.item&&a.serial==b.serial&&a.index==b.index&&a.size==b.size;}
 static D mcm_diag_serial;
-static int mcm_clean_done;
+static int mcm_clean_done,mcm_clean_unsafe;
 static McmArray mcm_clean_pending_cache,mcm_clean_save_cache;static McmHeader mcm_clean_pending_header,mcm_clean_save_header;
 static D mcm_candidate_values[47];
 static void mcm_status(int s,const char*msg){if(s!=mcm_state){str(msg);str("\r\n");mcm_state=s;}}
@@ -95,7 +95,7 @@ static void mcm_cleaner(McmSample live){
  D total=live.old+ps.old+ss.old;if(!total){mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_pending_header=ps.h;mcm_clean_save_header=ss.h;mcm_clean_done=1;mcm_clean_status(5,"MCM_CLEAN_NO_LEGACY_ROWS");return;}
  mcm_tx[0].a=mcm_live;mcm_tx[0].before=live;mcm_tx[1].a=pending;mcm_tx[1].before=ps;mcm_tx[2].a=save;mcm_tx[2].before=ss;metric("MCM_CLEAN_PLAN_TOTAL=",total);
  int ok=0;__try {ok=mcm_tx_apply();}__except(1){str("MCM_CLEAN_TRANSACTION_EXCEPTION\r\n");}
- if(!ok){int restored=mcm_rollback();mcm_clean_failed=1;mcm_clean_status(6,restored?"MCM_CLEAN_ABORTED_ROLLBACK_OK":"MCM_CLEAN_ROLLBACK_FAILED_DO_NOT_SAVE");if(!restored)return;}else{mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_done=mcm_header(pending,&mcm_clean_pending_header)&&mcm_header(save,&mcm_clean_save_header);mcm_clean_status(7,"MCM_CLEAN_SUCCESS_IN_MEMORY (normal game save only)");}
+ if(!ok){int restored=mcm_rollback();mcm_clean_failed=1;mcm_clean_status(6,restored?"MCM_CLEAN_ABORTED_ROLLBACK_OK":"MCM_CLEAN_ROLLBACK_FAILED_DO_NOT_SAVE");if(!restored){mcm_clean_unsafe=1;return;}}else{mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_done=mcm_header(pending,&mcm_clean_pending_header)&&mcm_header(save,&mcm_clean_save_header);mcm_clean_status(7,"MCM_CLEAN_SUCCESS_IN_MEMORY (normal game save only)");}
  mcm_tx_release();
 }
 /* Worker only queues. Reads, preflight and migration run on the game thread. */
@@ -118,9 +118,12 @@ static void mcm_cancel_job(void){
  if(mcm_job){mcm_requested=1;str("MCM_JOB_REQUEUED\r\n");}
  mcm_job=0;mcm_result=0;
 }
-static void mcm_execute(void){if(!mcm_job||!valid_binding(mcm_manager))return;if(!mcm_live.addr||!object_valid(mcm_live.st)){if(!mcm_layout()){mcm_status(2,"MCM_LAYOUT_PENDING");return;}}McmSample a,b;int diag=mcm_state!=3&&mcm_state!=0;if(!mcm_scan(mcm_live,&a,diag)||a.seen!=MCM_FULL){mcm_status(3,"MCM_SETTINGS_INCOMPLETE_OR_DUPLICATE");return;}
- mcm_cleaner(a);if(!mcm_scan(mcm_live,&a,0)||a.seen!=MCM_FULL||!mcm_scan(mcm_live,&b,0)||a.seen!=b.seen||!samebytes((unsigned char*)a.value,(unsigned char*)b.value,sizeof(a.value))||!valid_binding(mcm_manager))return;
+static void mcm_execute(void){if(!mcm_job||!valid_binding(mcm_manager)||mcm_clean_unsafe)return;if(!mcm_live.addr||!object_valid(mcm_live.st)){if(!mcm_layout()){mcm_status(2,"MCM_LAYOUT_PENDING");return;}}McmSample a,b;int diag=mcm_state!=3&&mcm_state!=0;if(!mcm_scan(mcm_live,&a,diag)||a.seen!=MCM_FULL){mcm_status(3,"MCM_SETTINGS_INCOMPLETE_OR_DUPLICATE");return;}
+ if(!mcm_scan(mcm_live,&b,0)||a.seen!=b.seen||!samebytes((unsigned char*)a.value,(unsigned char*)b.value,sizeof(a.value))||!valid_binding(mcm_manager))return;
  if(!mcm_policy(a.value)){if(mcm_state!=4){for(int i=0;i<47;i++){str("MCM_REJECT_VALUE ");str(mcm_ids[i]);str("=");dec(a.value[i]);str("\r\n");}}mcm_status(4,"MCM_INVALID_SETTINGS");return;}
+ mcm_cleaner(a);
+ if(mcm_clean_unsafe)return;
+ if(!mcm_scan(mcm_live,&a,0)||a.seen!=MCM_FULL||!mcm_scan(mcm_live,&b,0)||a.seen!=b.seen||!samebytes((unsigned char*)a.value,(unsigned char*)b.value,sizeof(a.value))||!mcm_policy(a.value)||!valid_binding(mcm_manager))return;
  mcm_status(0,"MCM_SETTINGS_READY");for(int i=0;i<47;i++)mcm_candidate_values[i]=a.value[i];mcm_result=1;
 }
 static void mcm_exception(void){mcm_result=0;mcm_live=(McmArray){0};mcm_status(9,"MCM_GAME_THREAD_EXCEPTION");}

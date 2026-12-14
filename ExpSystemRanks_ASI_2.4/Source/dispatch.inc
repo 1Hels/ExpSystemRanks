@@ -167,6 +167,16 @@ static void dispatch_backoff(U now){
  dispatch_retry_at=now+(1000ULL<<dispatch_failures);
  metric("TICK_RETRY_DELAY_MS=",1000ULL<<dispatch_failures);
 }
+/* Install while the job is still idle. A late callback (including one
+   arriving inside the slot swap) must not claim unpublished work. */
+static int dispatch_install_prepared(U original,U now){
+ if(!change_slot(original,(U)&rank_tick)){mcm_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return 0;}
+ dispatch_deadline=GetTickCount64()+3000;dispatch_running_warned=0;
+ dispatch_failures=0;dispatch_retry_at=0;hook_installed=DISPATCH_IN_FLIGHT;dispatch_queued++;
+ __atomic_store_n(&request_state,1,__ATOMIC_RELEASE);
+ if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
+ return 1;
+}
 static void dispatch_start(void){
  if(!dispatch_can_install(hook_installed))return;
  dispatch_verbose=diagnostic_verbose;if(dispatch_verbose){str("RANK_PROBE_BEGIN\r\n");metric("rank_pc_matches=",pc_matches);metric("rank_function_matches=",fn_matches);metric("rank_engine_matches=",engine_matches);}
@@ -212,10 +222,8 @@ static void dispatch_start(void){
   str("TICK_ORIGINAL_CHANGED; safe dispatch quarantine\r\n");hook_installed=DISPATCH_QUARANTINED;return;
  }
  static H pinned=0;if(!pinned&&!GetModuleHandleExW(5,(const W*)(U)&rank_tick,&pinned)){str("RANK_PROBE_REJECT module pin\r\n");dispatch_backoff(now);return;}
- sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=queued_rank_probe&&rank_function_ok()&&command_ok();queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();if(!__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))__atomic_store_n(&tick_original,original,__ATOMIC_RELEASE);tick_calls=0;result_code=-1;result_rank=-1;dispatch_deadline=GetTickCount64()+3000;dispatch_running_warned=0;
- __atomic_store_n(&request_state,1,__ATOMIC_RELEASE);
- if(!change_slot(original,(U)&rank_tick)){__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);mcm_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return;}
- dispatch_failures=0;dispatch_retry_at=0;hook_installed=DISPATCH_IN_FLIGHT;dispatch_queued++;if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
+ sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=queued_rank_probe&&rank_function_ok()&&command_ok();queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();if(!__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))__atomic_store_n(&tick_original,original,__ATOMIC_RELEASE);tick_calls=0;result_code=-1;result_rank=-1;
+ dispatch_install_prepared(original,now);
 }
 static void dispatch_poll(void){
  if(hook_installed!=DISPATCH_IN_FLIGHT)return;
