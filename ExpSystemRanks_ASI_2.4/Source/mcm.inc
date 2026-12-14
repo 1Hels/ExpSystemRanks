@@ -15,7 +15,9 @@ static Binding mcm_manager,mcm_subsystem,mcm_actor;
 static D mcm_matches,mcm_sub_matches,mcm_actor_matches;
 static McmArray mcm_live;
 static int mcm_state=-1,mcm_clean_state=-1,mcm_job,mcm_requested,mcm_result,mcm_clean_failed;
-static U mcm_diag_cls,mcm_clean_manager,mcm_clean_sub;
+static U mcm_diag_cls;
+static Binding mcm_clean_manager,mcm_clean_sub,mcm_clean_actor;
+static int mcm_same_binding(Binding a,Binding b){return a.obj==b.obj&&a.cls==b.cls&&a.item==b.item&&a.serial==b.serial&&a.index==b.index&&a.size==b.size;}
 static D mcm_diag_serial;
 static int mcm_clean_done;
 static McmArray mcm_clean_pending_cache,mcm_clean_save_cache;static McmHeader mcm_clean_pending_header,mcm_clean_save_header;
@@ -82,9 +84,10 @@ static int mcm_rollback(void){int ok=1;for(int i=2;i>=0;i--){McmTx*t=&mcm_tx[i];
 static void mcm_tx_release(void){for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];__try {if(t->have_probe)mcm_destroy(t->a.prop,(U)&t->probe);if(t->have_clean)mcm_destroy(t->a.prop,(U)&t->clean);if(t->have_backup)mcm_destroy(t->a.prop,(U)&t->backup);}__except(1){str("MCM_CLEAN_SCRATCH_RELEASE_EXCEPTION\r\n");}*t=(McmTx){0};}__try{if(mcm_defaults_ready)mcm_destroy(mcm_defaults.prop,(U)&mcm_defaults_backup);}__except(1){str("MCM_CLEAN_DEFAULT_RELEASE_EXCEPTION\r\n");}mcm_defaults_ready=0;mcm_defaults_backup=(McmHeader){0};}
 static void mcm_cleaner(McmSample live){
  if(mcm_clean_failed)return;
- if(mcm_clean_manager!=mcm_manager.obj||mcm_clean_sub!=mcm_subsystem.obj){mcm_clean_done=0;mcm_clean_manager=mcm_manager.obj;mcm_clean_sub=mcm_subsystem.obj;}
- if(mcm_clean_done&&!live.old){McmHeader p,s;if(mcm_header(mcm_clean_pending_cache,&p)&&mcm_header(mcm_clean_save_cache,&s)&&samebytes((unsigned char*)&p,(unsigned char*)&mcm_clean_pending_header,16)&&samebytes((unsigned char*)&s,(unsigned char*)&mcm_clean_save_header,16))return;mcm_clean_done=0;}
+ if(!mcm_same_binding(mcm_clean_manager,mcm_manager)||!mcm_same_binding(mcm_clean_sub,mcm_subsystem)||!mcm_same_binding(mcm_clean_actor,mcm_actor)){mcm_clean_done=0;mcm_clean_manager=mcm_manager;mcm_clean_sub=mcm_subsystem;mcm_clean_actor=mcm_actor;}
  if(mcm_sub_matches!=1||mcm_actor_matches!=1||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)){mcm_clean_status(1,"MCM_CLEAN_WAIT_ACTORS");return;}
+ if(mcm_clean_done&&!live.old){McmHeader p,s;if(mcm_header(mcm_clean_pending_cache,&p)&&mcm_header(mcm_clean_save_cache,&s)&&samebytes((unsigned char*)&p,(unsigned char*)&mcm_clean_pending_header,16)&&samebytes((unsigned char*)&s,(unsigned char*)&mcm_clean_save_header,16))return;mcm_clean_done=0;}
+ 
  if(!mcm_hidden()){mcm_clean_status(2,"MCM_CLEAN_WAIT_MENU_CLOSED");return;}
  if(live.seen!=MCM_FULL){mcm_clean_status(3,"MCM_CLEAN_WAIT_CURRENT_SETTINGS");return;}
  int diag=mcm_clean_state!=4;McmArray pending,save;McmSample defaults,ps,ss;
@@ -120,5 +123,5 @@ static void mcm_execute(void){if(!mcm_job||!valid_binding(mcm_manager))return;if
  if(!mcm_policy(a.value)){if(mcm_state!=4){for(int i=0;i<47;i++){str("MCM_REJECT_VALUE ");str(mcm_ids[i]);str("=");dec(a.value[i]);str("\r\n");}}mcm_status(4,"MCM_INVALID_SETTINGS");return;}
  mcm_status(0,"MCM_SETTINGS_READY");for(int i=0;i<47;i++)mcm_candidate_values[i]=a.value[i];mcm_result=1;
 }
-static void mcm_exception(void){mcm_result=0;mcm_status(9,"MCM_GAME_THREAD_EXCEPTION");}
+static void mcm_exception(void){mcm_result=0;mcm_live=(McmArray){0};mcm_status(9,"MCM_GAME_THREAD_EXCEPTION");}
 static void mcm_report(void){if(!mcm_job)return;mcm_job=0;if(!mcm_result)return;int changed=0;for(int i=0;i<47;i++)if(mcm_candidate_values[i]!=rates[i])changed=1;if(!changed)return;for(int i=0;i<47;i++)if(rates[i]!=mcm_candidate_values[i]){str("MCM_CHANGED ");str(mcm_ids[i]);str("=");dec(mcm_candidate_values[i]);str("\r\n");rates[i]=mcm_candidate_values[i];}settings_generation++;sync_cooldown=0;export_state(0,0);metric("MCM_SETTINGS_APPLIED=",settings_generation);}

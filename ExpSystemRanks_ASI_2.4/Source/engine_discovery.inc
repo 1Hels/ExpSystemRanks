@@ -51,12 +51,14 @@ static int ed_resolve(U base,D pe,GameProfile*out){
   }
  }
  field("DISCOVERY_UNREADABLE_BLOCKS=",skips);
+ const GameProfile *known=select_profile(size,u32(h+8),u32(h+88));int tick_found=hits[0]==1&&!amb[0];
  int good=!skips;
- for(unsigned k=0;k<6;k++){str(ed_patterns[k].name);field("_MATCH_COUNT=",hits[k]);str(ed_patterns[k].name);field("_RESOLVED_RVA=",amb[k]?0:vals[k]);if(!hits[k]||amb[k]||(k<3&&hits[k]!=1)||(k==5&&hits[k]!=1))good=0;}
+ for(unsigned k=0;k<6;k++){str(ed_patterns[k].name);field("_MATCH_COUNT=",hits[k]);str(ed_patterns[k].name);field("_RESOLVED_RVA=",amb[k]?0:vals[k]);if((k!=0||!known)&&(!hits[k]||amb[k]||(k<3&&hits[k]!=1)||(k==5&&hits[k]!=1)))good=0;}
  if(!good||!rd(base+vals[2],b,96)||b[63]!=0x39||b[64]!=0x05||b[78]!=0x48||b[79]!=0x8b||b[80]!=0x15)return 0;
  U a=ed_rip(vals[2]+63,b+63,6),c=ed_rip(vals[2]+78,b+78,7);
  if(a<0x24||c<0x10||a>=size||a-0x24!=c-0x10)return 0;
- *out=(GameProfile){size,u32(h+8),u32(h+88),(unsigned)(a-0x24),vals[3],vals[1],vals[2],vals[0],vals[4],vals[5],qi};
+ *out=(GameProfile){size,u32(h+8),u32(h+88),(unsigned)(a-0x24),vals[3],vals[1],vals[2],tick_found?vals[0]:known?known->tick:0,vals[4],vals[5],qi};
+ if(!tick_found){if(!known||!ed_reference_matches(out,known))return 0;str("DISCOVERY_TICK_UNAVAILABLE; reference address diagnostic only until verified dispatch\r\n");}
  field("GUOBJECTARRAY_RESOLVED_RVA=",out->gobj);
  field("QUEST_INSTRUCTION_RESOLVED_RVA=",out->quest_ins);
  return 1;

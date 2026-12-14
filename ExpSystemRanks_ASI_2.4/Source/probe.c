@@ -488,17 +488,125 @@ reject: source_failure_note(0x100);if(!reject_count++)str("STATS_REJECT map vali
 
 static unsigned char prev[0x830], current[0x830]; static U prev_obj,prev_class; static D prev_serial;
 static void snapshot(U o,U cls,D serial){if(!rd(o,current,sizeof(current))){str("snapshot failed\r\n");return;}if(prev_obj==o&&prev_class==cls&&prev_serial==serial){D changes=0;for(D i=0x28;i<0x830;i+=4){D a=0,b=0;for(int j=3;j>=0;j--){a=(a<<8)|prev[i+j];b=(b<<8)|current[i+j];}if(a!=b){changes++;if(diagnostic_verbose&&changes<=150){str("changed offset=");hex(i);str(" before=");hex(a);str(" after=");hex(b);str("\r\n");}}}field("changed_words=",changes);}else str("ANALYTICS_SNAPSHOT_BASELINE\r\n");for(D i=0;i<0x830;i++)prev[i]=current[i];prev_obj=o;prev_class=cls;prev_serial=serial;}
-static void scan(U base){U ga=base+profile->gobj, arr=ga+0x10, chunks=q(arr); D max=d(arr+0x10),num=d(arr+0x14),mc=d(arr+0x18),nc=d(arr+0x1c);field("chunks=",chunks);field("num=",num);field("max=",max);field("numChunks=",nc);field("maxChunks=",mc);
-if(!chunks||!num||num>max||max>16000000||!nc||nc>mc||mc>1024||((U)nc*65536<num)){str("REJECT array layout\r\n");bound=0;hold_xp("invalid object array");return;}
-Binding found[3]={{0}};D matches[3]={0};D valid=0, candidates=0, failed=0, identified=0; U target=0,targetcls=0; D targetserial=0; U targetitem=0; D targetindex=0; for(D ci=0;ci<nc && (U)ci*65536<num;ci++){U chunk=q(chunks+8ULL*ci);if(!chunk){failed++;continue;}D count=num-ci*65536;if(count>65536)count=65536;for(D off=0;off<count;off+=512){D n=count-off;if(n>512)n=512;if(!rd(chunk+24ULL*off,items,24ULL*n)){failed++;continue;}for(D j=0;j<n;j++){U o=from(items+24*j);if(!o||d(o+0xc)!=ci*65536+off+j)continue;U cls=q(o+0x10);if(!cls||!q(cls))continue;valid++;D sz=d(cls+0x58),flags=d(o+8);if(sz!=0x830){for(int k=0;k<3;k++)if(sz==manager_sizes[k]&&!(flags&0x30)&&q(cls+0x110)!=o){char cn[256];if(name(q(cls+0x18),cn)&&eq(cn,manager_names[k])){matches[k]++;U item=chunk+24ULL*(off+j);found[k]=(Binding){o,cls,item,d(item+0x10),ci*65536+off+j,sz};}}continue;}{if(candidates<100){str("candidate ");hex(o);str(" class=");hex(cls);str(" classFName=");hex(q(cls+0x18));str(" objectFName=");hex(q(o+0x18));str(" flags=");hex(flags);str(" index=");hex(ci*65536+off+j);str("\r\n");}char cn[256]; if(name(q(cls+0x18),cn)){if(candidates<100){str(" className=");str(cn);str("\r\n");}if(eq(cn,"AnalyticsManager") && !(flags&0x30) && q(cls+0x110)!=o){identified++;target=o;targetcls=cls;targetitem=chunk+24ULL*(off+j);targetindex=ci*65536+off+j;targetserial=d(targetitem+0x10);}}}candidates++;}}}field("validObjects=",valid);field("size830Candidates=",candidates);field("failedReads=",failed);field("identified_live=",identified);for(int k=0;k<3;k++){managers[k]=matches[k]==1?found[k]:(Binding){0};str("MANAGER ");str(manager_names[k]);metric(" matches=",matches[k]);}if(identified==1&&!failed){if(bound!=target||boundserial!=targetserial)hold_xp("new binding");bound=target;boundcls=targetcls;bounditem=targetitem;boundserial=targetserial;boundindex=targetindex;snapshot(target,targetcls,targetserial);stats(target,targetserial);}else {bound=0;hold_xp("no unique manager");str("No unique live AnalyticsManager; no snapshot\r\n");}str("DONE\r\n");}
+static int scan_incomplete;
+static int scan(U base){U ga=base+profile->gobj, arr=ga+0x10, chunks=q(arr); D max=d(arr+0x10),num=d(arr+0x14),mc=d(arr+0x18),nc=d(arr+0x1c);field("chunks=",chunks);field("num=",num);field("max=",max);field("numChunks=",nc);field("maxChunks=",mc);
+if(!chunks||!num||num>max||max>16000000||!nc||nc>mc||mc>1024||((U)nc*65536<num)){str("REJECT array layout\r\n");scan_incomplete=1;hold_xp("invalid object array");return 0;}
+Binding found[3]={{0}};D matches[3]={0};D valid=0, candidates=0, failed=0, identified=0; U target=0,targetcls=0; D targetserial=0; U targetitem=0; D targetindex=0; for(D ci=0;ci<nc && (U)ci*65536<num;ci++){U chunk=q(chunks+8ULL*ci);if(!chunk){failed++;continue;}D count=num-ci*65536;if(count>65536)count=65536;for(D off=0;off<count;off+=512){D n=count-off;if(n>512)n=512;if(!rd(chunk+24ULL*off,items,24ULL*n)){failed++;continue;}for(D j=0;j<n;j++){U o=from(items+24*j);if(!o||d(o+0xc)!=ci*65536+off+j)continue;U cls=q(o+0x10);if(!cls||!q(cls))continue;valid++;D sz=d(cls+0x58),flags=d(o+8);if(sz!=0x830){for(int k=0;k<3;k++)if(sz==manager_sizes[k]&&!(flags&0x30)&&q(cls+0x110)!=o){char cn[256];if(name(q(cls+0x18),cn)&&eq(cn,manager_names[k])){matches[k]++;U item=chunk+24ULL*(off+j);found[k]=(Binding){o,cls,item,d(item+0x10),ci*65536+off+j,sz};}}continue;}{if(candidates<100){str("candidate ");hex(o);str(" class=");hex(cls);str(" classFName=");hex(q(cls+0x18));str(" objectFName=");hex(q(o+0x18));str(" flags=");hex(flags);str(" index=");hex(ci*65536+off+j);str("\r\n");}char cn[256]; if(name(q(cls+0x18),cn)){if(candidates<100){str(" className=");str(cn);str("\r\n");}if(eq(cn,"AnalyticsManager") && !(flags&0x30) && q(cls+0x110)!=o){identified++;target=o;targetcls=cls;targetitem=chunk+24ULL*(off+j);targetindex=ci*65536+off+j;targetserial=d(targetitem+0x10);}}}candidates++;}}}field("validObjects=",valid);field("size830Candidates=",candidates);field("failedReads=",failed);field("identified_live=",identified);for(int k=0;k<3;k++){str("MANAGER ");str(manager_names[k]);metric(" matches=",matches[k]);}
+ if(failed||!names_ok||q(arr)!=chunks||d(arr+0x14)<num){scan_incomplete=1;str("MANAGER_SCAN_INCOMPLETE; no new binding\r\n");return 0;}
+ scan_incomplete=0;int changed=0;
+ for(int k=0;k<3;k++){
+  Binding next=matches[k]==1&&valid_binding(found[k])?found[k]:(Binding){0};
+  if(managers[k].obj!=next.obj||managers[k].item!=next.item||managers[k].serial!=next.serial)changed=1;
+  managers[k]=next;
+ }
+ Binding a={target,targetcls,targetitem,targetserial,targetindex,0x830};
+ if(identified==1&&valid_binding(a)){
+  if(bound!=target||bounditem!=targetitem||boundserial!=targetserial)changed=1;
+  bound=target;boundcls=targetcls;bounditem=targetitem;boundserial=targetserial;boundindex=targetindex;
+  if(changed){hold_xp("new binding");reject_count=0;snapshot(target,targetcls,targetserial);}
+ }else {bound=0;hold_xp("no unique manager");str("No unique live AnalyticsManager; no snapshot\r\n");}
+ str("DONE\r\n");return changed;
+}
 #include "reflection.inc"
 #include "engine_discovery.inc"
 #include "recalc_schedule.h"
 #include "rebind_schedule.h"
 #include "load_schedule.h"
 #include "recovery_schedule.h"
-static D worker(void*p){(void)p;self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.6.1 Alpha 1; independent source recovery\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");CloseHandle(logf);return 0;}const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");CloseHandle(logf);return 0;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;opaque_code_probe(base,pe);int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");CloseHandle(logf);return 0;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");CloseHandle(logf);return 0;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;D ui_ticks=0,rebind_ticks=0;RecoverySchedule manager_recovery={0},mcm_recovery={0};LoadSchedule load={0};int previous_fast=-1;RecalcSchedule recalc={0};RebindSchedule rebind={0};int activated=1,manual_pending=0;while(1){if(GetAsyncKeyState(0x76)&0x8000){manual_pending=1;str("F7_REQUEST\r\n");perf_report(1);while(GetAsyncKeyState(0x76)&0x8000)Sleep(100);}if(hook_installed==1)dispatch_poll();if(sync_cooldown)sync_cooldown--;if(!hook_installed&&xp_have&&hold){if(++rebind_ticks>=10){rebind_ticks=0;if(rebind_pawn_ready()){sync_cooldown=0;metric("REBIND_PAWN_READY_AT_MS=",GetTickCount64());}}}else rebind_ticks=0;if(!hook_installed&&ui_attempted>0)ui_attempted--;if(!hook_installed&&layout_cooldown)layout_cooldown--;if(manual_pending&&!hook_installed&&load_player_ready()){manual_pending=0;ui_attempted=0;icon_attempts=0;icon_tier=0;icon_xp_done=0;layout_attempts=layout_cooldown=0;manual_reflection=1;diagnostic_verbose=1;if(valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830}))snapshot(bound,boundcls,boundserial);{U started=perf_clock();reflection_probe();perf_finish(PERF_REFLECTION,started);}manual_reflection=0;diagnostic_verbose=0;sync_cooldown=300;}U loop_now=GetTickCount64();if(!hook_installed){load_context_poll();load_metadata_poll();}unsigned mcm_interval=recalc_interval(&recalc,settings_generation,committed_generation);int load_context=load_player_ready();unsigned interval=load_interval(&load,loop_now,!xp_have||hold,load_context&&bound!=0,pending_count!=0,mcm_interval);int fast=interval==500;if(previous_fast!=fast){previous_fast=fast;str(fast?"XP_LOAD_FAST_MODE\r\n":"XP_NORMAL_MODE\r\n");metric("XP_POLL_INTERVAL_MS=",interval);}if(hook_installed!=1&&load_due(&load,loop_now,interval)){int expedited=mcm_interval==3;D before_generation=committed_generation;int before_hold=hold;if(expedited){if(!recalc.attempts)metric("MCM_RECALC_BEGIN=",settings_generation);recalc_attempt(&recalc,settings_generation,committed_generation);}else mcm_poll_scheduled(GetTickCount64());{U started=perf_clock();death_poll_worker();perf_finish(PERF_DEATH,started);}if(bound){if(q(bounditem)!=bound||d(bounditem+0x10)!=boundserial||d(bound+0xc)!=boundindex||q(bound+0x10)!=boundcls||d(boundcls+0x58)!=0x830||(d(bound+8)&0x30)){bound=0;bp_reset(0,0);opaque_done=opaque_confirm=opaque_retry=0;opaque_owner=0;table_reset();analytics_layout_done=0;analytics_layout_obj=0;analytics_layout_mode=0;analytics_extra_obj=0;analytics_extra_done=0;hold_xp("binding lost");str("BIND_LOST; auto retry\r\n");}else{auto_mode=1;U started=perf_clock();stats(bound,boundserial);perf_finish(PERF_STATS,started);auto_mode=0;}}if(bound){U started=perf_clock();analytics_extra_probe(bound,boundserial);blueprint_probe(bound,boundserial);opaque_set_probe(bound,boundserial);external_layout_probe();time_layout_probe();perf_finish(PERF_AUX,started);}if(before_generation!=committed_generation){metric("MCM_RECALC_COMMITTED=",committed_generation);sync_cooldown=0;ui_attempted=0;}if(!hook_installed&&xp_have){if(hold)rank_schedule.initialized=0;int cached=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);if(rebind_wake(&rebind,cached,hold,before_hold&&!hold)){sync_cooldown=0;metric("REBIND_WAKE_AT_MS=",GetTickCount64());}
-if(!sync_cooldown){int bindings_ready=cached&&mcm_matches==1&&valid_binding(mcm_manager)&&mcm_sub_matches==1&&valid_binding(mcm_subsystem)&&mcm_actor_matches==1&&valid_binding(mcm_actor);if(bindings_ready)dispatch_start();else {U started=perf_clock();reflection_probe();perf_finish(PERF_REFLECTION,started);}sync_cooldown=rebind_delay(&rebind,hook_installed==1||(bindings_ready&&!hold),hold);if(sync_cooldown==20)str("REBIND_FAST_RETRY\r\n");else if(hold&&sync_cooldown==50)str("REBIND_HOLD_RETRY\r\n");}else if(engine_matches==1&&valid_binding(rank_engine)&&(mcm_requested||rank_poll_due(GetTickCount64(),0)||GetTickCount64()>=language_next))dispatch_start();}}if(!hook_installed&&activated){int missing=!bound||!valid_binding(managers[0])||!valid_binding(managers[1])||!valid_binding(managers[2]);unsigned cause=manager_recovery_cause(missing,reject_count,xp_source_failure);if(recovery_due(&manager_recovery,loop_now,cause,load_context)){metric("XP_MANAGER_SCAN_AT_MS=",loop_now);metric("XP_MANAGER_RECOVERY_CAUSE=",cause);metric("XP_MANAGER_RETRY_DELAY_MS=",manager_recovery.delay);auto_mode=1;U started=perf_clock();scan(base);perf_finish(PERF_SCAN,started);auto_mode=0;}}if(!hook_installed&&++ui_ticks>=2){ui_ticks=0;U now=GetTickCount64();int mcm_missing=mcm_matches!=1||!valid_binding(mcm_manager);int mcm_wake=recovery_due(&mcm_recovery,now,load_context&&mcm_missing?1u:0u,load_context);if(!ui_owner_controller()||engine_matches!=1||!valid_binding(rank_engine)||!ui_creation_ready()||mcm_wake){if(mcm_wake)metric("MCM_DISCOVERY_RETRY_AT_MS=",now);U started=perf_clock();ui_bootstrap_probe(now);perf_finish(PERF_UI_SEARCH,started);}if(load_context&&engine_matches==1&&valid_binding(rank_engine)&&(mcm_job_pending()||now>=language_next))dispatch_start();if(!hook_installed&&ui_owner_controller()&&engine_matches==1&&valid_binding(rank_engine)&&ui_creation_ready()){U started=perf_clock();ui_check_active_view();int ready=ui_bound();if(!ready)ready=ui_auto_discover();if(ready)ui_report_page();perf_finish(PERF_UI_SEARCH,started);if(ready&&ui_needs_job())dispatch_start();}}perf_report(0);Sleep(100);}return 0;}
+static D worker(void*p){(void)p;self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");CloseHandle(logf);return 0;}const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");CloseHandle(logf);return 0;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");CloseHandle(logf);return 0;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");CloseHandle(logf);return 0;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
+ LoadSchedule load={0};RecalcSchedule recalc={0};
+ int previous_fast=-1,manual_pending=0,f7_down=0,opaque_diagnosed=0,previous_context=0;
+ for(;;){
+  int down=(GetAsyncKeyState(0x76)&0x8000)!=0;
+  if(down&&!f7_down)manual_pending=1;
+  f7_down=down;
+  if(hook_installed==DISPATCH_IN_FLIGHT)dispatch_poll();
+  if(!dispatch_worker_idle(hook_installed)){Sleep(100);continue;}
+  U now=GetTickCount64();
+  if(sync_cooldown)sync_cooldown--;
+  if(ui_attempted>0)ui_attempted--;
+  if(layout_cooldown)layout_cooldown--;
+  load_context_poll();
+  int context=load_player_ready();
+  int game_jobs=dispatch_can_install(hook_installed);
+  unsigned metadata_cause=(!context?1u:0u);
+  if(game_jobs){
+   if(engine_matches!=1||!valid_binding(rank_engine))metadata_cause|=2u;
+   if(!ui_creation_ready()||ui_manager_matches!=1||!valid_binding(ui_manager))metadata_cause|=4u;
+   if(context&&(mcm_matches!=1||!valid_binding(mcm_manager)))metadata_cause|=8u;
+   if(context&&mcm_matches==1&&valid_binding(mcm_manager)&&(mcm_sub_matches!=1||mcm_actor_matches!=1||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)))metadata_cause|=16u;
+  }
+  if(names_ok&&recovery_due(&metadata_recovery,now,metadata_cause,context)){
+   metric("METADATA_RECOVERY_CAUSE=",metadata_cause);
+   U started=perf_clock();ui_bootstrap_probe(now);perf_finish(PERF_UI_SEARCH,started);
+   load_context_poll();context=load_player_ready();
+  }
+  if(context&&!previous_context){load.next=0;sync_cooldown=0;}
+  previous_context=context;
+  if(manual_pending&&context&&names_ok){
+   manual_pending=0;str("F7_REQUEST\r\n");perf_report(1);
+   ui_attempted=0;icon_attempts=0;icon_tier=0;icon_xp_done=0;layout_attempts=layout_cooldown=0;
+   manual_reflection=1;diagnostic_verbose=1;
+   if(valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830}))snapshot(bound,boundcls,boundserial);
+   if(!opaque_diagnosed){opaque_code_probe(base,pe);opaque_diagnosed=1;}
+   U started=perf_clock();reflection_probe();perf_finish(PERF_REFLECTION,started);
+   load_context_poll();context=load_player_ready();
+   if(bound){analytics_extra_probe(bound,boundserial);blueprint_probe(bound,boundserial);opaque_set_probe(bound,boundserial);external_layout_probe();time_layout_probe();}
+   manual_reflection=0;diagnostic_verbose=0;
+  }
+  /* Rebind before calculation and before submitting any game-thread task. */
+  if(context&&names_ok){
+   int missing=!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})||!valid_binding(managers[0])||!valid_binding(managers[1])||!valid_binding(managers[2]);
+   unsigned cause=manager_recovery_cause(missing,reject_count,xp_source_failure)|(scan_incomplete?8u:0u);
+   if(recovery_due(&manager_recovery,now,cause,context)){
+    metric("XP_MANAGER_SCAN_AT_MS=",now);metric("XP_MANAGER_RECOVERY_CAUSE=",cause);metric("XP_MANAGER_RETRY_DELAY_MS=",manager_recovery.delay);
+    auto_mode=1;U started=perf_clock();int changed=scan(base);perf_finish(PERF_SCAN,started);auto_mode=0;
+    if(changed)load.next=0;
+   }
+  }else if(!context){recovery_due(&manager_recovery,now,0,0);}
+  if(context)load_metadata_poll();
+  if(context&&game_jobs)mcm_poll_scheduled(GetTickCount64());
+  unsigned mcm_interval=recalc_interval(&recalc,settings_generation,committed_generation);
+  now=GetTickCount64();
+  unsigned interval=load_interval(&load,now,!xp_have||hold,context&&bound!=0,pending_count!=0,mcm_interval);
+  int fast=interval==500;
+  if(previous_fast!=fast){previous_fast=fast;str(fast?"XP_LOAD_FAST_MODE\r\n":"XP_NORMAL_MODE\r\n");metric("XP_POLL_INTERVAL_MS=",interval);}
+  if(context&&load_due(&load,now,interval)){
+   D before_generation=committed_generation;
+   if(mcm_interval==3){if(!recalc.attempts)metric("MCM_RECALC_BEGIN=",settings_generation);recalc_attempt(&recalc,settings_generation,committed_generation);}
+   U started=perf_clock();death_poll_worker();perf_finish(PERF_DEATH,started);
+   if(bound){
+    if(!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})){
+     bound=0;bp_reset(0,0);opaque_done=opaque_confirm=opaque_retry=0;opaque_owner=0;table_reset();
+     analytics_layout_done=0;analytics_layout_obj=0;analytics_layout_mode=0;analytics_extra_obj=0;analytics_extra_done=0;
+     hold_xp("binding lost");str("BIND_LOST; auto retry\r\n");
+    }else{
+     auto_mode=1;started=perf_clock();stats(bound,boundserial);perf_finish(PERF_STATS,started);auto_mode=0;
+    }
+   }
+   if(before_generation!=committed_generation){metric("MCM_RECALC_COMMITTED=",committed_generation);sync_cooldown=0;ui_attempted=0;}
+  }
+  if(game_jobs&&context&&xp_have&&!hold&&names_ok){
+   int rank_ok=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);
+   if(!rank_ok&&rebind_pawn_ready())rank_recovery.next=0;
+   if(recovery_due(&rank_recovery,now,rank_ok?0u:1u,context)){
+    U started=perf_clock();reflection_probe();perf_finish(PERF_REFLECTION,started);
+   }
+  }else if(!context){recovery_due(&rank_recovery,now,0,0);}
+  if(hold)rank_schedule.initialized=0;
+  if(++ui_ticks>=2){
+   ui_ticks=0;
+   if(game_jobs&&context&&ui_owner_controller()&&engine_matches==1&&valid_binding(rank_engine)&&ui_creation_ready()){
+    U started=perf_clock();ui_check_active_view();int ready=ui_bound();if(!ready)ready=ui_auto_discover();if(ready)ui_report_page();perf_finish(PERF_UI_SEARCH,started);
+   }
+  }
+  perf_report(0);
+  /* The sole normal dispatch point, after all worker-side recovery. */
+  if(game_jobs&&context&&engine_matches==1&&valid_binding(rank_engine))dispatch_start();
+  Sleep(100);
+ }
+ return 0;
+}
 
 static H core_module;
 static volatile long core_started;

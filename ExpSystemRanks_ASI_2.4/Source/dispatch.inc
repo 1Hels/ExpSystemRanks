@@ -11,7 +11,9 @@ static Binding rank_pc,rank_pawn,rank_fn,rank_engine,command_fn;
 static Binding sync_analytics,sync_managers[3];
 static U command_cdo; static D command_matches,queued_target; static volatile int result_before, result_command; static D sync_cooldown; 
 static D rank_pawn_offset,pc_matches,fn_matches,engine_matches;
+#include "dispatch_recovery.h"
 static U tick_slot,tick_original; static int hook_installed;
+static U dispatch_deadline;static int dispatch_running_warned;
 static volatile int request_state; /* 0 idle, 1 queued, 2 running, 3 finished */
 static volatile D tick_calls, result_thread; static volatile int result_rank,result_code;
 static U dispatch_job_us[4];static int dispatch_job_timed;
@@ -22,7 +24,7 @@ static int queued_rank_probe,queued_language,queued_mcm,queued_ui;
 static D queued_generation;
  #include "rank_retry_policy.h"
 static RankRetry rank_retry;
-static D dispatch_wait;static int queued_rank_allowed;static int dispatch_verbose;static void ui_language(void);
+static int queued_rank_allowed;static int dispatch_verbose;static void ui_language(void);static int ui_language_ready(void);
 static Binding capture_binding(U o){U cls=q(o+0x10);D idx=d(o+0xc),num=d(image+(profile->gobj+0x10)+0x14);if(!o||!cls||idx>=num)return (Binding){0};U chunks=q(image+(profile->gobj+0x10)),ch=q(chunks+8ULL*(idx/65536));if(!ch)return (Binding){0};U it=ch+24ULL*(idx%65536);Binding b={o,cls,it,d(it+0x10),idx,d(cls+0x58)};return valid_binding(b)?b:(Binding){0};}
 static int owner_matches(U cls,U owner){for(int i=0;cls&&i<32;i++){if(cls==owner)return 1;U next=q(cls+0x40);if(next==cls)return 0;cls=next;}return 0;}
 static int rank_function_ok(void){U f=rank_fn.obj,p=q(f+0x50);unsigned short ps=0,ro=0;if(!valid_binding(rank_fn)||!owner_matches(rank_pawn.cls,q(f+0x20))||!rd(f+0xb6,&ps,2)||!rd(f+0xb8,&ro,2)||ps!=1||ro!=0||!(d(f+0xb0)&0x400)||!p||d(p+0x44)!=0||d(p+0x34)!=1||d(p+0x30)!=1||!(q(p+0x38)&0x400)||!code_page(q(f+0xd8)))return 0;return 1;}
@@ -50,10 +52,12 @@ static int rank_poll_due(U now,int force){
 }
 static void rank_tick(U engine,float dt,unsigned char idle){
  /* Preserve original Tick and all arguments. Run only after it returns. */
- ((void(*)(U,float,unsigned char))tick_original)(engine,dt,idle);
- if(engine!=rank_engine.obj)return;
- __atomic_add_fetch(&tick_calls,1,__ATOMIC_RELAXED);
+ /* Late calls retain the original target; only the claimed job may read bindings. */
+ U original=__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE);
+ ((void(*)(U,float,unsigned char))original)(engine,dt,idle);
  int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+ if(engine!=rank_engine.obj){__atomic_store_n(&request_state,1,__ATOMIC_RELEASE);return;}
+ __atomic_add_fetch(&tick_calls,1,__ATOMIC_RELAXED);
  U started=perf_clock(),next=0;dispatch_job_timed=started!=0;
  result_thread=GetCurrentThreadId();result_rank=-1;result_before=-1;result_command=0;result_code=queued_rank_probe?1:-1;
  if(queued_rank_probe&&pc_matches==1&&fn_matches==1&&valid_binding(rank_engine)&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&code_page(image+profile->process)){
@@ -75,7 +79,7 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  next=perf_clock();dispatch_job_us[3]=perf_elapsed(started,next);
  __atomic_store_n(&request_state,3,__ATOMIC_RELEASE);
 }
-static int change_slot(U expected,U replacement){D old=0,tmp=0;if(!tick_slot||(tick_slot&7)||!VirtualProtect((void*)tick_slot,8,4,&old))return 0;U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);if(!VirtualProtect((void*)tick_slot,8,old,&tmp))str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return ok;}
+static int change_slot(U expected,U replacement){D old=0,tmp=0;if(!tick_slot||(tick_slot&7)||q(tick_slot)!=expected||!VirtualProtect((void*)tick_slot,8,4,&old))return 0;U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);if(!VirtualProtect((void*)tick_slot,8,old,&tmp))str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return ok;}
 static void dispatch_reset_candidates(void){rank_pc=(Binding){0};rank_pawn=(Binding){0};rank_fn=(Binding){0};rank_engine=(Binding){0};rank_pawn_offset=0;pc_matches=fn_matches=engine_matches=command_matches=0;command_fn=(Binding){0};command_cdo=0;}
 static void dispatch_controller(U o,U pawn,D off){Binding a=capture_binding(o),b=capture_binding(pawn);if(a.obj&&b.obj){pc_matches++;rank_pc=a;rank_pawn=b;rank_pawn_offset=off;}}
 static void dispatch_function(U f){Binding b=capture_binding(f);if(b.obj){fn_matches++;rank_fn=b;}}
@@ -164,14 +168,14 @@ static void dispatch_backoff(U now){
  metric("TICK_RETRY_DELAY_MS=",1000ULL<<dispatch_failures);
 }
 static void dispatch_start(void){
- if(hook_installed)return;
+ if(!dispatch_can_install(hook_installed))return;
  dispatch_verbose=diagnostic_verbose;if(dispatch_verbose){str("RANK_PROBE_BEGIN\r\n");metric("rank_pc_matches=",pc_matches);metric("rank_function_matches=",fn_matches);metric("rank_engine_matches=",engine_matches);}
  if(engine_matches!=1||!valid_binding(rank_engine)){str("DISPATCH_REJECT engine binding not ready\r\n");return;}
  unsigned char bytes[32];U entry=image+profile->tick;U vt=q(rank_engine.obj);U original=0;U now=GetTickCount64();
  if(dispatch_failed_engine!=rank_engine.obj||dispatch_failed_vt!=vt){dispatch_failures=0;dispatch_retry_at=0;dispatch_failed_engine=rank_engine.obj;dispatch_failed_vt=vt;}
  if(now<dispatch_retry_at&&!dispatch_verbose)return;
  queued_rank_probe=rank_poll_due(now,dispatch_verbose);
- queued_language=dispatch_verbose||now>=language_next;
+ queued_language=ui_language_ready()&&(dispatch_verbose||now>=language_next);
  queued_mcm=mcm_job_pending();queued_ui=ui_prepare_job();
  if(!queued_rank_probe&&!queued_language&&!queued_mcm&&!queued_ui){dispatch_no_work++;return;}
  U search_start=perf_clock();int found=resolve_tick_slot(vt,entry,now,dispatch_verbose,&tick_slot,&original);perf_finish(PERF_TICK_SEARCH,search_start);
@@ -204,13 +208,27 @@ static void dispatch_start(void){
   if(dispatch_verbose||last_tick_chain!=0)str("TICK_CHAIN_NATIVE (direct slot)\r\n");
   last_tick_chain=0;
  }else{if(last_tick_chain!=-2||dispatch_verbose)str("RANK_PROBE_REJECT unverified native slot\r\n");last_tick_chain=-2;dispatch_backoff(now);return;}
+ if(!dispatch_original_compatible(__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE),original)){
+  str("TICK_ORIGINAL_CHANGED; safe dispatch quarantine\r\n");hook_installed=DISPATCH_QUARANTINED;return;
+ }
  static H pinned=0;if(!pinned&&!GetModuleHandleExW(5,(const W*)(U)&rank_tick,&pinned)){str("RANK_PROBE_REJECT module pin\r\n");dispatch_backoff(now);return;}
- sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=queued_rank_probe&&rank_function_ok()&&command_ok();queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();tick_original=original;tick_calls=0;result_code=-1;result_rank=-1;dispatch_wait=0;
+ sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=queued_rank_probe&&rank_function_ok()&&command_ok();queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();if(!__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))__atomic_store_n(&tick_original,original,__ATOMIC_RELEASE);tick_calls=0;result_code=-1;result_rank=-1;dispatch_deadline=GetTickCount64()+3000;dispatch_running_warned=0;
  __atomic_store_n(&request_state,1,__ATOMIC_RELEASE);
  if(!change_slot(original,(U)&rank_tick)){__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);mcm_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return;}
- dispatch_failures=0;dispatch_retry_at=0;hook_installed=1;dispatch_queued++;if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
+ dispatch_failures=0;dispatch_retry_at=0;hook_installed=DISPATCH_IN_FLIGHT;dispatch_queued++;if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
 }
-static void dispatch_poll(void){if(!hook_installed)return;int state=__atomic_load_n(&request_state,__ATOMIC_ACQUIRE);if(state!=3&&++dispatch_wait<150)return;if(state==2)return;if(state==1){int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;mcm_cancel_job();tick_cache_clear();str("RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");}else if(state==3&&queued_rank_probe&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
+static void dispatch_poll(void){
+ if(hook_installed!=DISPATCH_IN_FLIGHT)return;
+ U now=GetTickCount64();int state=__atomic_load_n(&request_state,__ATOMIC_ACQUIRE);
+ int action=dispatch_poll_action(state,now,dispatch_deadline);
+ if(action==JOB_WAIT)return;
+ if(action==JOB_RUNNING){
+  if(now>=dispatch_deadline&&!dispatch_running_warned){dispatch_running_warned=1;str("DISPATCH_RUNNING_OVERRUN; wait for game thread, never cancel running job\r\n");}
+  return;
+ }
+ if(action==JOB_CANCEL){int expected=1;if(!__atomic_compare_exchange_n(&request_state,&expected,0,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
+  mcm_cancel_job();tick_cache_clear();str("RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");
+ }else if(state==3&&queued_rank_probe&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
  if(state==3){
   int jobs[4]={queued_rank_probe,queued_mcm,queued_language,queued_ui};
   if(dispatch_job_timed)for(unsigned i=0;i<4;i++)if(jobs[i])perf_add(&perf_samples[PERF_RANK+i],dispatch_job_us[i]);
@@ -224,8 +242,11 @@ static void dispatch_poll(void){if(!hook_installed)return;int state=__atomic_loa
  int success=state==3&&result_code==0&&result_rank==(int)queued_target;
  int recovering=rank_retry.pending;
  unsigned delay=rank_retry_result(&rank_retry,attempted,success);
- if(change_slot((U)&rank_tick,tick_original)){hook_installed=0;
+ U current_vt=valid_binding(rank_engine)?q(rank_engine.obj):0;
+ int restore_allowed=executable(tick_slot)||(current_vt&&tick_slot>=current_vt&&tick_slot-current_vt<2048);
+ if(restore_allowed&&change_slot((U)&rank_tick,__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))){hook_installed=DISPATCH_IDLE;
+  if(state==1)dispatch_backoff(now);
   if(delay&&sync_cooldown>delay){sync_cooldown=delay;str("RANK_SYNC_RETRY_SCHEDULED\r\n");}
   if(recovering&&attempted&&success)str("RANK_SYNC_RECOVERED\r\n");
-  if(dispatch_verbose)str("TICK_SLOT_RESTORED\r\n");}else{tick_cache_clear();str("TICK_SLOT_RESTORE_REJECT; no further probes\r\n");hook_installed=2;}__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);
+  if(dispatch_verbose)str("TICK_SLOT_RESTORED\r\n");}else{tick_cache_clear();str("TICK_SLOT_RESTORE_REJECT; game-thread dispatch quarantined, XP worker remains active\r\n");hook_installed=DISPATCH_QUARANTINED;}__atomic_store_n(&request_state,0,__ATOMIC_RELEASE);
 }

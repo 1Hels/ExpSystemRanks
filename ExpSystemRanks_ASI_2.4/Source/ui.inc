@@ -40,7 +40,7 @@ static int ui_creation_ready(void){
  return 1;
 }
 #include "ui_policy.h"
-static int ui_data_ready(void){return esr_ui_ready(xp_have,hold);}
+static int ui_data_ready(void){return esr_ui_ready(xp_have,hold)&&committed_generation==settings_generation;}
 static int ui_values_dirty(int ready){
  return esr_ui_values_dirty(ui_last_ready,ready,ui_lastxp,lastxp,ui_lastgen,committed_generation,ui_lastlang,locale_generation);
 }
@@ -118,7 +118,12 @@ static D icon_tier;static Binding icon_row;static int icon_xp_done;static D icon
    is initialized and destroyed through its own reflected property. */
 /* GetCurrentLanguage succeeded on the user's actual game (LANGUAGE ru).
    Do not read arbitrary native FText labels using the unverified property ABI. */
-static void ui_language(void){static int disabled;if(!disabled){__try {ui_engine_language();}__except(1){disabled=1;str("LANGUAGE_ENGINE_QUERY_EXCEPTION\r\n");}}}
+static Binding language_fault_binding;
+static int ui_language_ready(void){
+ Binding f=uf[UF_LANGUAGE];
+ return ui_fn_ok(UF_LANGUAGE)&&(!language_fault_binding.obj||f.obj!=language_fault_binding.obj||f.item!=language_fault_binding.item||f.serial!=language_fault_binding.serial);
+}
+static void ui_language(void){if(ui_language_ready()){__try {ui_engine_language();}__except(1){language_fault_binding=uf[UF_LANGUAGE];str("LANGUAGE_ENGINE_QUERY_EXCEPTION; disabled for this binding\r\n");}}}
 static U layout_find(const char*nm){U card=ui_ptr(upage.obj,nm);if(!card)card=ui_named_child(utree.obj,nm,0);if(!card||q(card+0x20)!=utree.obj)return 0;U tree=ui_ptr(card,"WidgetTree"),box=ui_named_child(tree,"SizeBox_85","SizeBox");return box&&q(box+0x20)==tree?box:0;}
 static int layout_xy(U o,float*x,float*y){union{float f[4];double d[2];}p={{0}};if(!ui_call(UF_DESIRED,o,&p))return 0;if(r16(uf[UF_DESIRED].obj+0xb6)==16){*x=(float)p.d[0];*y=(float)p.d[1];}else{*x=p.f[0];*y=p.f[1];}return *x==*x&&*y==*y;}
 /* Only a reflected, unique, native zero-argument Widget::ForceLayoutPrepass
