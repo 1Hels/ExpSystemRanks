@@ -18,7 +18,10 @@ jobs:
           persist-credentials: false
       - name: Toolchain
         run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm g++
           clang --version
+          lld-link --version
           cc --version
           g++ --version
       - name: Existing regression suite

@@ -1,0 +1,215 @@
+{
+  "commit": "e7372cc368f3c6bf6a60ddb3d6a4585b1ca7c793",
+  "run_id": 49400727939,
+  "job_id": 152049482654,
+  "legacy_step": "success",
+  "acceptance_step": "failure",
+  "native_compile_step": "blocked: lld-link unavailable, exit 127",
+  "summary": {
+    "PASS": 38,
+    "FAIL": 2,
+    "ERROR": 0
+  },
+  "tests": [
+    {
+      "status": "PASS",
+      "id": "MAP-01",
+      "detail": "stable valid sparse map"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-02",
+      "detail": "changed header rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-03",
+      "detail": "unreadable payload rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-04",
+      "detail": "invalid bucket rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-021",
+      "detail": "torn payload with unchanged header: before=(10,20), after=(11,21), mixed=(10,21)"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-022",
+      "detail": "duplicate keys in artifact-like TSet must not inflate count"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-05",
+      "detail": "two distinct TSet entries"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-06",
+      "detail": "external bitmap changed without header change"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-07",
+      "detail": "valid empty map"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-08",
+      "detail": "invalid stride rejected without division by zero"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-01",
+      "detail": "matching object/class/index/serial"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-02",
+      "detail": "serial changed"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-03",
+      "detail": "excluded object flags"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-023",
+      "detail": "old GUObject item still readable but current registry chunk changed"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-04",
+      "detail": "fresh registry item accepted after relocation"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-05",
+      "detail": "failed flag read cannot pass as zero"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-06",
+      "detail": "zero serial remains accepted if actual checked reads match"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-01",
+      "detail": "initial three samples cannot commit"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-02",
+      "detail": "actual reward and combined XP formula"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-03",
+      "detail": "bad artifact source holds XP without zeroing committed value"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-04",
+      "detail": "recovery requires four paced calls (clock supplied by caller)"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-05",
+      "detail": "fourth complete frame restores XP"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-06",
+      "detail": "missing region source rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-07",
+      "detail": "no commit without valid player"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-08",
+      "detail": "new artifact counted exactly once"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-09",
+      "detail": "death reader pending cannot silently waive penalty"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-10",
+      "detail": "exact death penalty and restored XP"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-024",
+      "detail": "failed ready-state publication must retry even when next frame unchanged"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-11",
+      "detail": "successful unchanged frame does not rewrite state"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-01",
+      "detail": "reference SID map accepted"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-02",
+      "detail": "wrong Flesh anchor rejected"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-025",
+      "detail": "Rat/Chimera exchanged, all three current anchors still correct"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-01",
+      "detail": "startup fast sampling"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-02",
+      "detail": "ordinary idle pending exits fast mode"
+    },
+    {
+      "status": "PASS",
+      "id": "ESR-026",
+      "detail": "continuously changing pending candidate must have hard fast-mode ceiling"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-03",
+      "detail": "late candidate gets bounded confirmation grace"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-01",
+      "detail": "quarantined dispatch cannot freeze worker or reinstall"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-02",
+      "detail": "queued job cancels at deadline"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-03",
+      "detail": "already-running game-thread call not forcibly cancelled"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-027",
+      "detail": "4096->8192 changes: 32->64 retained host blocks (263168 bytes), engine references excluded"
+    }
+  ]
+}

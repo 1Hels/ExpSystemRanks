@@ -52,3 +52,5 @@ Second independent run 49398359704 reconfirmed all 7 negatives. ESR-021…025 = 
 
 ## 2026-12-15 correction batch 1 (pending CI)
 ESR-021/022: checked double payload/bitmap and header snapshots, active entry comparison, bounded key hash uniqueness, stride and output-state guards. ESR-023: checked fresh GUObject item, read success, repeated registry/serial identity. ESR-024: invalidate publication status before open/write/rename, retry unchanged frame after failure. ESR-026: 12s burst + maximum 3s candidate grace. Regression tests retained and extended. These changes do not prove an atomic multi-manager snapshot or eliminate GC races after validation. ESR-025/027 remain open; no invented SID aliases or guessed FText destructor. No game distribution while audit red.
+
+Batch 1 replay: ESR-021/022/023/024/026 HOST-PASS on e7372cc368f3, CI 49400727939; all game closure gates remain. ESR-025/027 FAIL. Cross-compile blocked by missing lld-link; record in results and retest after installing linker.
