@@ -7,6 +7,7 @@ static inline int dispatch_original_compatible(unsigned long long pinned,unsigne
 enum {JOB_WAIT=0,JOB_CANCEL=1,JOB_RUNNING=2,JOB_FINISHED=3};
 static inline int dispatch_poll_action(int state,unsigned long long now,unsigned long long deadline){
  if(state==3)return JOB_FINISHED;
+ if(state==4)return JOB_CANCEL;
  if(state==2)return JOB_RUNNING;
  if(state==1&&now>=deadline)return JOB_CANCEL;
  return JOB_WAIT;

@@ -367,6 +367,60 @@ int main(void){
  return 0;
 }
 ''')
+
+# Reproduce the actual Alpha2 admission prefix and then execute the corrected
+# production prefix. The old snapshot is retained in a fixture, not rewritten.
+# Only the body after admission is replaced by a counter, no UE process calls.
+dispatch=(src/"dispatch.inc").read_text()
+prefix=dispatch[dispatch.index("static void rank_tick("):dispatch.index(" __atomic_add_fetch(&tick_calls")]
+old=(root/"quality/fixtures/dispatch_alpha2_admission.c").read_text()
+mock=r'''
+#include "dispatch_ticket.h"
+typedef struct {U obj;} Binding;
+static Binding rank_engine={10};static U tick_original;
+static volatile U request_ticket;static volatile int request_state;
+static U dispatch_deadline=3000,clock_ms=100;
+static int admitted,mode,context=1,engine_ok=1;
+static void str(const char*s){(void)s;}
+static int valid_binding(Binding b){return b.obj&&engine_ok;}
+static int dispatch_context_ready(void){return context;}
+static U GetTickCount64(void){return clock_ms;}
+static void original(U engine,float dt,unsigned char idle){
+ (void)engine;(void)dt;(void)idle;
+ if(mode==1){request_ticket=ticket_next(ticket_phase(request_ticket,TICKET_IDLE));request_state=1;}
+ if(mode==2){clock_ms=4000;}
+ if(mode==3){context=0;}
+}
+'''
+run("dispatch-admission-old",mock+old+r'''
+int main(void){
+ tick_original=(U)&original;request_state=1;mode=1;
+ rank_tick(10,0,0);
+ check("DISP-04-BASELINE",admitted==1,"Alpha2 actual admission prefix wrongly claims successor after original Tick republished request; reproduced expected historical failure");
+ return 0;
+}
+''')
+run("dispatch-admission",mock+prefix+r'''
+ admitted++;
+ __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_DONE),__ATOMIC_RELEASE);
+}
+static void reset(int scenario){
+ mode=scenario;admitted=0;context=engine_ok=1;clock_ms=100;
+ tick_original=(U)&original;request_ticket=ticket_next(ticket_phase(request_ticket,TICKET_IDLE));request_state=1;
+}
+int main(void){
+ reset(0);rank_tick(10,0,0);check("DISP-04",admitted==1&&ticket_state(request_ticket)==TICKET_DONE,"ordinary current callback admitted once");
+ reset(1);rank_tick(10,0,0);check("ESR-043",admitted==0&&ticket_state(request_ticket)==TICKET_QUEUED,"late original Tick cannot claim successor generation");
+ reset(0);request_ticket=ticket_phase(request_ticket,TICKET_IDLE);mode=1;rank_tick(10,0,0);
+ check("DISP-05",admitted==0&&ticket_state(request_ticket)==TICKET_QUEUED,"idle entry cannot claim task published during original call");
+ reset(2);rank_tick(10,0,0);check("DISP-06",admitted==0&&ticket_state(request_ticket)==TICKET_ABORTED,"expired task aborted before any game mutation");
+ reset(3);rank_tick(10,0,0);check("DISP-07",admitted==0&&ticket_state(request_ticket)==TICKET_ABORTED,"lost player context aborts claimed task");
+ reset(0);engine_ok=0;rank_tick(10,0,0);check("DISP-08",admitted==0&&ticket_state(request_ticket)==TICKET_ABORTED,"invalid engine binding aborts task");
+ reset(0);rank_tick(11,0,0);check("DISP-09",admitted==0&&ticket_state(request_ticket)==TICKET_QUEUED,"other engine instance cannot consume queued task");
+ return 0;
+}
+''')
+
 summary={s:sum(r["status"]==s for r in results) for s in ("PASS","FAIL","ERROR")}
 report={"commit":os.environ.get("GITHUB_SHA","local"),"summary":summary,"results":results}
 Path("quality/audit-result.json").write_text(json.dumps(report,indent=2)+"\n")

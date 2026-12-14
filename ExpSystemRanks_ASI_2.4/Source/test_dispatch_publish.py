@@ -10,7 +10,8 @@ mock=r'''
 #include <stdio.h>
 #include "dispatch_recovery.h"
 typedef unsigned long long U;
-static volatile int request_state;
+#include "dispatch_ticket.h"
+static volatile U request_ticket;
 static int hook_installed,dispatch_running_warned,dispatch_verbose;
 static unsigned dispatch_failures,dispatch_queued,cancels,backoffs,attempts,early_claims;
 static U dispatch_deadline,dispatch_retry_at,clock_ms;
@@ -22,7 +23,7 @@ static void dispatch_backoff(U now){backoffs++;dispatch_retry_at=now+2000;}
 static U GetTickCount64(void){return clock_ms;}
 static int change_slot(U old,U replacement){
  assert(old==17&&replacement==(U)&rank_tick);attempts++;
- int expected=1;if(__atomic_compare_exchange_n(&request_state,&expected,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))early_claims++;
+ U observed=__atomic_load_n(&request_ticket,__ATOMIC_ACQUIRE);if(ticket_claim(&request_ticket,observed))early_claims++;
  return swap_ok;
 }
 '''
@@ -30,12 +31,15 @@ check=r'''
 int main(void){
  clock_ms=100;swap_ok=0;
  assert(!dispatch_install_prepared(17,clock_ms));
- assert(request_state==0&&hook_installed==DISPATCH_IDLE&&cancels==1&&backoffs==1&&!early_claims);
+ assert(ticket_state(request_ticket)==TICKET_IDLE&&hook_installed==DISPATCH_IDLE&&cancels==1&&backoffs==1&&!early_claims);
  clock_ms=5000;swap_ok=1;
  assert(dispatch_install_prepared(17,clock_ms));
- assert(request_state==1&&hook_installed==DISPATCH_IN_FLIGHT&&dispatch_deadline==8000&&dispatch_queued==1&&!early_claims);
- int expected=1;assert(__atomic_compare_exchange_n(&request_state,&expected,2,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE));
- assert(dispatch_poll_action(request_state,99999,dispatch_deadline)==JOB_RUNNING);
+ assert(ticket_state(request_ticket)==TICKET_QUEUED&&hook_installed==DISPATCH_IN_FLIGHT&&dispatch_deadline==8000&&dispatch_queued==1&&!early_claims);
+ U old=request_ticket;assert(ticket_claim(&request_ticket,old));
+ assert(dispatch_poll_action(ticket_state(request_ticket),99999,dispatch_deadline)==JOB_RUNNING);
+ request_ticket=ticket_phase(old,TICKET_IDLE);hook_installed=DISPATCH_IDLE;clock_ms=10000;
+ assert(dispatch_install_prepared(17,clock_ms));assert(request_ticket!=old);
+ assert(!ticket_claim(&request_ticket,old));assert(ticket_claim(&request_ticket,request_ticket));
  puts("PASS actual dispatch publication: failed swap and early callback cannot claim unpublished job");
  return 0;
 }
