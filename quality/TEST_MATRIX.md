@@ -75,3 +75,6 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 
 - ESR-041 `283df5b31ee8` CI 49409319579/job 152080076648: inspected actual log, baseline missing-core diagnostic gap reproduced, both adapter tests PASS, independent audit 63 PASS/0 FAIL/0 ERROR, legacy suite and Windows x64 PASS. Vortex workflow skipped; game integration BLOCKED.
 - ESR-044 candidate: startup baseline/candidate replay added to legacy suite. CI pending, no host execution claimed yet. Export I/O failures remain explicitly blocked where pending cannot be written.
+
+- ESR-044 `512d4e5ad2b1` CI 49409669180/job 152081191826: exact old/new initialization replay PASS (historical defect reproduced), independent audit 63/0/0, legacy suite and native Windows x64 PASS. No game acceptance; Vortex skipped.
+- ESR-045 candidate: test_dispatch_followups.py added; deadline and context checks do not forcibly abort running call; CI pending. ESR-010 remains OPEN.
