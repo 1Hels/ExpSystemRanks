@@ -94,3 +94,7 @@ AUDIT-07 49404810305 (064b66c95e3b): 63 PASS / 0 FAIL / 0 errors (one baseline r
 - ESR-044 `512d4e5ad2b1` CI 49409669180/job 152081191826: baseline stale-ready publication gap reproduced; pending before discovery, invalid PE no write, normal/delayed array/missing path/known ABI policy PASS; independent audit 63 PASS /0 FAIL /0 ERROR, legacy suite and x64 cross-build PASS. Game and real file I/O scenarios still open. No distribution.
 
 - ESR-045 first CI 49410021672 FAIL: unused baseline-only mock GetTickCount64 (-Werror); independent audit 63/0/0 and native build PASS. This is a harness failure, not evidence that the game or correction works. Fix mock and rerun.
+
+## ESR-038 follow-up — sampling-aware queued lease (ESR-010 mitigation)
+- Existing 3s queued wait could delay XP polling even after consecutive timeouts were backoff-limited. Split queue admission deadline from existing execution deadline. After prior dispatch failure, queue lease is bounded by the next sampling deadline (minimum 200ms so heavy sampling cannot indefinitely starve attempts, maximum original 3s). First/healthy dispatch retains 3s. This 200ms floor is a candidate engineering bound, not a measured game-performance guarantee.
+- Actual production poll/claim tests exercise shortened lease, expired admission, 200ms floor, first attempt, running task unaffected, prior backoff and quarantine. Do not remove worker exclusion while callback executes; ESR-010 genuinely hung callback still OPEN. No XP/balance changes. CI pending.

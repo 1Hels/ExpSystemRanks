@@ -20,6 +20,9 @@ typedef struct {U obj,item; D serial;} Binding;
 #include "perf_policy.h"
 static volatile U request_ticket;
 static U dispatch_deadline,dispatch_retry_at,clock_ms;
+#ifndef BASELINE
+static U dispatch_queue_deadline,dispatch_queue_limit;
+#endif
 static unsigned dispatch_failures,dispatch_queued,cancels;
 static int hook_installed,dispatch_running_warned,dispatch_verbose;
 static U tick_slot=32,tick_original=17,slot_value=17;
@@ -61,7 +64,11 @@ static void queue(void){
 }
 static U timeout(void){
  queue();
+ #ifdef BASELINE
  clock_ms=dispatch_deadline-1;
+ #else
+ clock_ms=dispatch_queue_deadline-1;
+ #endif
  dispatch_poll();
  assert(hook_installed==DISPATCH_IN_FLIGHT);
  clock_ms++;
@@ -104,11 +111,30 @@ int main(void){
  dispatch_poll();
  assert(hook_installed==DISPATCH_IDLE&&slot_value==17&&dispatch_failures==0&&dispatch_retry_at==0);
  assert(timeout()==2000);
- queue();fail_restore=1;clock_ms=dispatch_deadline;
+ /* After one failed callback, queued timeout must not unnecessarily delay
+    the next sampling deadline. Executing callbacks still own shared state. */
+ dispatch_queue_limit=clock_ms+500;
+ queue();
+ assert(dispatch_queue_deadline==clock_ms+500&&dispatch_deadline==clock_ms+3000);
+ clock_ms=dispatch_queue_deadline-1;dispatch_poll();
+ assert(hook_installed==DISPATCH_IN_FLIGHT);
+ clock_ms++;dispatch_poll();
+ assert(hook_installed==DISPATCH_IDLE&&slot_value==17);
+ clock_ms=dispatch_retry_at;
+ dispatch_queue_limit=clock_ms-1;queue();
+ assert(dispatch_queue_deadline==clock_ms+200&&dispatch_deadline==clock_ms+3000);
+ U short_job=request_ticket;assert(ticket_claim(&request_ticket,short_job));
+ clock_ms=dispatch_queue_deadline+1;dispatch_poll();
+ assert(ticket_state(request_ticket)==TICKET_RUNNING&&hook_installed==DISPATCH_IN_FLIGHT);
+ __atomic_store_n(&request_ticket,ticket_phase(short_job,TICKET_DONE),__ATOMIC_RELEASE);dispatch_poll();
+ assert(dispatch_failures==0&&hook_installed==DISPATCH_IDLE);
+ dispatch_queue_limit=clock_ms+500;queue();
+ assert(dispatch_queue_deadline==dispatch_deadline); /* healthy first attempt unchanged */
+ fail_restore=1;clock_ms=dispatch_deadline;
  dispatch_poll();
  assert(hook_installed==DISPATCH_QUARANTINED&&!dispatch_can_install(hook_installed));
  assert(slot_value==(U)&rank_tick&&ticket_state(request_ticket)==TICKET_IDLE);
- puts("PASS bounded consecutive backoff, completed callback resets streak, running job preserved, restore conflict quarantined");
+ puts("PASS bounded consecutive backoff, XP-aligned queued lease, 200ms floor, running job preserved, restore conflict quarantined");
 #endif
  return 0;
 }

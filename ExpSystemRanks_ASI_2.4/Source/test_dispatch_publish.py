@@ -14,7 +14,7 @@ typedef unsigned long long U;
 static volatile U request_ticket;
 static int hook_installed,dispatch_running_warned,dispatch_verbose;
 static unsigned dispatch_failures,dispatch_queued,cancels,backoffs,attempts,early_claims;
-static U dispatch_deadline,dispatch_retry_at,clock_ms;
+static U dispatch_deadline,dispatch_queue_deadline,dispatch_queue_limit,dispatch_retry_at,clock_ms;
 static int swap_ok;
 static void rank_tick(void){}
 static void str(const char*s){(void)s;}
@@ -35,7 +35,7 @@ int main(void){
  clock_ms=5000;swap_ok=1;dispatch_failures=2;
  assert(dispatch_install_prepared(17,clock_ms));
  assert(dispatch_failures==2);
- assert(ticket_state(request_ticket)==TICKET_QUEUED&&hook_installed==DISPATCH_IN_FLIGHT&&dispatch_deadline==8000&&dispatch_queued==1&&!early_claims);
+ assert(ticket_state(request_ticket)==TICKET_QUEUED&&hook_installed==DISPATCH_IN_FLIGHT&&dispatch_deadline==8000&&dispatch_queue_deadline==8000&&dispatch_queued==1&&!early_claims);
  U old=request_ticket;assert(ticket_claim(&request_ticket,old));
  assert(dispatch_poll_action(ticket_state(request_ticket),99999,dispatch_deadline)==JOB_RUNNING);
  request_ticket=ticket_phase(old,TICKET_IDLE);hook_installed=DISPATCH_IDLE;clock_ms=10000;

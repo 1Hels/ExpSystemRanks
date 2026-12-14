@@ -379,7 +379,7 @@ mock=r'''
 typedef struct {U obj;} Binding;
 static Binding rank_engine={10};static U tick_original;
 static volatile U request_ticket;static volatile int request_state;
-static U dispatch_deadline=3000,clock_ms=100;
+static U dispatch_deadline __attribute__((unused))=3000,dispatch_queue_deadline __attribute__((unused))=3000,clock_ms=100;
 static int admitted,mode,context=1,engine_ok=1;
 static void str(const char*s){(void)s;}
 static int valid_binding(Binding b){return b.obj&&engine_ok;}
@@ -405,7 +405,7 @@ run("dispatch-admission",mock+prefix+r'''
  __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_DONE),__ATOMIC_RELEASE);
 }
 static void reset(int scenario){
- mode=scenario;admitted=0;context=engine_ok=1;clock_ms=100;
+ mode=scenario;admitted=0;context=engine_ok=1;clock_ms=100;dispatch_queue_deadline=3000;
  tick_original=(U)&original;request_ticket=ticket_next(ticket_phase(request_ticket,TICKET_IDLE));request_state=1;
 }
 int main(void){
@@ -414,6 +414,7 @@ int main(void){
  reset(0);request_ticket=ticket_phase(request_ticket,TICKET_IDLE);mode=1;rank_tick(10,0,0);
  check("DISP-05",admitted==0&&ticket_state(request_ticket)==TICKET_QUEUED,"idle entry cannot claim task published during original call");
  reset(2);rank_tick(10,0,0);check("DISP-06",admitted==0&&ticket_state(request_ticket)==TICKET_ABORTED,"expired task aborted before any game mutation");
+ reset(0);dispatch_queue_deadline=100;rank_tick(10,0,0);check("DISP-10",admitted==0&&ticket_state(request_ticket)==TICKET_ABORTED,"shortened queue lease rejects claim before execution deadline");
  reset(3);rank_tick(10,0,0);check("DISP-07",admitted==0&&ticket_state(request_ticket)==TICKET_ABORTED,"lost player context aborts claimed task");
  reset(0);engine_ok=0;rank_tick(10,0,0);check("DISP-08",admitted==0&&ticket_state(request_ticket)==TICKET_ABORTED,"invalid engine binding aborts task");
  reset(0);rank_tick(11,0,0);check("DISP-09",admitted==0&&ticket_state(request_ticket)==TICKET_QUEUED,"other engine instance cannot consume queued task");

@@ -13,7 +13,7 @@ static U command_cdo; static D command_matches,queued_target; static volatile in
 static D rank_pawn_offset,pc_matches,fn_matches,engine_matches;
 #include "dispatch_recovery.h"
 static U tick_slot,tick_original; static int hook_installed;
-static U dispatch_deadline;static int dispatch_running_warned;
+static U dispatch_deadline,dispatch_queue_deadline,dispatch_queue_limit;static int dispatch_running_warned;
 #include "dispatch_ticket.h"
 static volatile U request_ticket;
 static volatile D tick_calls, result_thread; static volatile int result_rank,result_code;
@@ -89,7 +89,7 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  ((void(*)(U,float,unsigned char))original)(engine,dt,idle);
  if(!ticket_claim(&request_ticket,observed))return;
  if(engine!=rank_engine.obj){__atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_QUEUED),__ATOMIC_RELEASE);return;}
- if(!valid_binding(rank_engine)||!dispatch_context_ready()||GetTickCount64()>=dispatch_deadline){
+ if(!valid_binding(rank_engine)||!dispatch_context_ready()||GetTickCount64()>=dispatch_queue_deadline){
   str("DISPATCH_ABORT_STALE_CONTEXT_OR_DEADLINE\r\n");
   __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_ABORTED),__ATOMIC_RELEASE);return;
  }
@@ -202,7 +202,18 @@ static void dispatch_backoff(U now){
    arriving inside the slot swap) must not claim unpublished work. */
 static int dispatch_install_prepared(U original,U now){
  if(!change_slot(original,(U)&rank_tick)){mcm_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return 0;}
- dispatch_deadline=GetTickCount64()+3000;dispatch_running_warned=0;
+ U installed=GetTickCount64();
+ dispatch_deadline=installed+3000;
+ dispatch_queue_deadline=dispatch_deadline;
+ /* Healthy first admission retains its historical lease. After a failure,
+    align subsequent queued waits with the next XP sample. A 200ms minimum
+    prevents starvation when sampling itself overruns; running work retains
+    the existing execution deadline and is never forcibly cancelled. */
+ if(dispatch_failures&&dispatch_queue_limit&&dispatch_queue_limit<dispatch_queue_deadline){
+  U floor=installed+200;
+  dispatch_queue_deadline=dispatch_queue_limit>floor?dispatch_queue_limit:floor;
+ }
+ dispatch_running_warned=0;
  /* Slot installation is admission, not execution. Preserve the failure
     streak until a callback completes and its slot is restored. */
  hook_installed=DISPATCH_IN_FLIGHT;dispatch_queued++;
@@ -262,7 +273,7 @@ static void dispatch_start(void){
 static void dispatch_poll(void){
  if(hook_installed!=DISPATCH_IN_FLIGHT)return;
  U now=GetTickCount64();U observed=__atomic_load_n(&request_ticket,__ATOMIC_ACQUIRE);int state=(int)ticket_state(observed);
- int action=dispatch_poll_action(state,now,dispatch_deadline);
+ int action=dispatch_poll_action(state,now,state==TICKET_QUEUED?dispatch_queue_deadline:dispatch_deadline);
  if(action==JOB_WAIT)return;
  if(action==JOB_RUNNING){
   if(now>=dispatch_deadline&&!dispatch_running_warned){dispatch_running_warned=1;str("DISPATCH_RUNNING_OVERRUN; wait for game thread, never cancel running job\r\n");}

@@ -687,7 +687,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   }
   perf_report(0);
   /* The sole normal dispatch point, after all worker-side recovery. */
-  if(game_jobs&&context&&engine_matches==1&&valid_binding(rank_engine)){diagnostic_verbose=force_dispatch;dispatch_start();diagnostic_verbose=0;}
+  if(game_jobs&&context&&engine_matches==1&&valid_binding(rank_engine)){diagnostic_verbose=force_dispatch;dispatch_queue_limit=load.next;dispatch_start();diagnostic_verbose=0;}
   Sleep(100);
  }
  return 0;
