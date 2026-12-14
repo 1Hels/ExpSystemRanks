@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Actual loader functions with mocked WinAPI boundaries, no Lua ABI calls."""
+from pathlib import Path
+import tempfile, subprocess
+root=Path(__file__).parent
+mock=r'''
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#define __declspec(x)
+'''
+win=r'''
+static unsigned scenario,debug_calls,open_calls,write_calls,close_calls,free_calls,start_calls;
+static char appended[160];
+static int weq(const W*a,const W*b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
+D GetModuleFileNameW(H h,W*out,D cap){
+ const W exe[]=L"C:\\Games\\Stalker2\\Binaries\\Win64\\Stalker2-Win64-Shipping.exe";
+ assert(!h&&cap==1024);
+ if(scenario==1)return 0;
+ for(unsigned i=0;i<sizeof(exe)/sizeof(W);i++)out[i]=exe[i];
+ return sizeof(exe)/sizeof(W)-1;
+}
+void OutputDebugStringW(const W*s){assert(s&&*s);debug_calls++;}
+H CreateFileW(const W*path,D access,D share,void*sec,D mode,D flags,H tmpl){
+ assert(weq(path,L"C:\\Games\\Stalker2\\Binaries\\Win64\\ExpSystemRanks.log"));
+ assert(access==4&&share==3&&!sec&&mode==4&&flags==0x80&&!tmpl);
+ open_calls++;
+ return scenario==6?(H)-1:(H)2;
+}
+int WriteFile(H file,const void*buf,D len,D*written,void*ov){
+ assert(file==(H)2&&len<sizeof(appended)&&!ov);
+ memcpy(appended,buf,len);appended[len]=0;*written=len;write_calls++;return 1;
+}
+int CloseHandle(H h){assert(h==(H)2||h==(H)3);close_calls++;return 1;}
+int ESR_Start(void){start_calls++;return scenario!=4&&scenario!=6;}
+static void reset(unsigned n){
+ scenario=n;debug_calls=open_calls=write_calls=close_calls=free_calls=start_calls=0;appended[0]=0;
+}
+'''
+uecheck=r'''
+static int core_status(void){return scenario==5?3:1;}
+H LoadLibraryExW(const W*path,H h,D flags){
+ assert(weq(path,L"C:\\Games\\Stalker2\\Binaries\\Win64\\ESRNativeCore.dll")&&!h&&flags==0x1100);
+ return scenario==2?(H)0:(H)1;
+}
+void *GetProcAddress(H h,const char*name){
+ assert(h==(H)1);
+ if(!strcmp(name,"ESR_Start"))return scenario==3?0:(void*)&ESR_Start;
+ assert(!strcmp(name,"ESR_Status"));
+ return scenario==7?0:(void*)&core_status;
+}
+int FreeLibrary(H h){assert(h==(H)1);free_calls++;return 1;}
+int main(void){
+ reset(2);assert(luaopen_ESRBootstrap(0)==0&&debug_calls==1);
+#ifdef BASELINE
+ assert(!open_calls&&!write_calls);
+ puts("BASELINE NEGATIVE REPRO: missing core only emits debugger output");
+#else
+ assert(open_calls==1&&write_calls==1&&close_calls==1&&strstr(appended,"UE4SS CORE_LOAD"));
+ reset(1);assert(luaopen_ESRBootstrap(0)==0&&debug_calls==1&&!open_calls&&!start_calls);
+ reset(3);assert(luaopen_ESRBootstrap(0)==0&&free_calls==1&&!start_calls&&strstr(appended,"CORE_EXPORTS"));
+ reset(7);assert(luaopen_ESRBootstrap(0)==0&&free_calls==1&&!start_calls&&strstr(appended,"CORE_EXPORTS"));
+ reset(4);assert(luaopen_ESRBootstrap(0)==0&&start_calls==1&&free_calls==1&&strstr(appended,"CORE_START"));
+ reset(5);assert(luaopen_ESRBootstrap(0)==0&&start_calls==1&&free_calls==1&&strstr(appended,"CORE_START"));
+ reset(6);assert(luaopen_ESRBootstrap(0)==0&&start_calls==1&&debug_calls==1&&open_calls==1&&!write_calls&&!close_calls);
+ reset(0);assert(luaopen_ESRBootstrap(0)==0&&start_calls==1&&free_calls==1&&!debug_calls&&!open_calls);
+ puts("PASS UE4SS adapter: path, missing core/exports, startup rejection, terminal status, unavailable log, accepted start");
+#endif
+ return 0;
+}
+'''
+asicheck=r'''
+H CreateThread(void*a,U b,D(*entry)(void*),void*c,D d,D*e){
+ assert(!a&&!b&&entry==launch&&!c&&!d&&!e);
+ return scenario==8?0:(H)3;
+}
+int main(void){
+ reset(0);assert(launch(0)==0&&start_calls==1&&!debug_calls&&!open_calls);
+ reset(4);assert(launch(0)==1&&start_calls==1&&debug_calls==1&&write_calls==1&&strstr(appended,"ASI CORE_START"));
+ reset(6);assert(launch(0)==1&&debug_calls==1&&open_calls==1&&!write_calls);
+ reset(8);assert(DllMain(0,1,0)==1&&debug_calls==1&&!open_calls&&!start_calls);
+ reset(0);assert(DllMain(0,1,0)==1&&close_calls==1&&!debug_calls);
+ puts("PASS ASI adapter: accepted/rejected start, unavailable log, launch-thread failure (debug only)");
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    for label, src, check in (
+        ("baseline",(root/"test_bootstrap_baseline.inc").read_text(),uecheck),
+        ("ue4ss",(root/"ue4ss_loader.c").read_text(),uecheck),
+        ("asi",(root/"asi_loader.c").read_text(),asicheck),
+    ):
+        c=Path(tmp)/(label+".c")
+        exe=Path(tmp)/label
+        c.write_text(mock+src+win+check)
+        flags=["-DBASELINE"] if label=="baseline" else []
+        subprocess.run(["clang","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","-I",str(root.resolve()),*flags,str(c),"-o",str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)

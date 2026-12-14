@@ -69,3 +69,6 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 
 - ESR-028 `2e31ed49bad4` CI 49407204456 / job 152072483941: inspected job log; baseline negative reproduced, deferred/immediate worker failure, single admission, readiness, path/pin/thread failures PASS; existing suite, independent audit, native Windows x64 cross-build PASS. Game acceptance BLOCKED; Vortex workflow skipped. No new runtime distribution.
 - ESR-038 candidate: actual dispatch function baseline/candidate replay added to legacy suite. Static source confirms reset on admission; expected baseline repeated 2s and candidate 2/4/8/16/16s. CI pending, no host execution claimed for this candidate yet. ESR-010 not fixed.
+
+- ESR-038 `6c2bddb4baa7` CI 49408398948/job 152076686868: fail-before/pass-after as recorded in DEFECT_REGISTER; existing suite, independent audit, native Windows x64 PASS. Package workflow skipped. Game tests BLOCKED.
+- ESR-041 candidate: loader tests added; no local/CI PASS asserted before execution. Existing core and XP formulas unchanged.
