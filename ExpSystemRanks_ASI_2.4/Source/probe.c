@@ -268,11 +268,24 @@ static void external_layout_probe(void){
 
 static int sid_anchors(D f,D b,D s){char a[128];return sid(image,f,a)&&eq(a,"Flesh")&&sid(image,b,a)&&eq(a,"Boar")&&sid(image,s,a)&&eq(a,"Bloodsucker");}
 static int validate_sid_anchors(void){
- static int last=-1;int mode=0;
- if(sid_anchors(ids[3],ids[4],ids[7]))mode=1;
- else if(layout_profile==&game_profiles[0]&&sid_anchors(337,340,341))mode=2;
- if(mode!=last){str(mode==1?"SID_ANCHORS_DYNAMIC_OK\r\n":mode==2?"SID_ANCHORS_LEGACY_GOG_OK\r\n":"SID_ANCHORS_REJECT\r\n");last=mode;}
- return mode!=0;
+ /* Full species/weight relation corroborated by archived live 0.9.11 map
+    at 0x280. Resolve current IDs, never authorize a wrong map using an
+    unrelated fixed numeric GOG anchor triple. */
+ static int last_bad=-2;
+ for(D i=0;i<18;i++){
+  char actual[128]={0};
+  int read_ok=sid(image,ids[i],actual);
+  if(!read_ok||!eq(actual,species[i])){
+   if(last_bad!=(int)i){
+    str("SID_ANCHORS_REJECT\r\n");metric("SID_REJECT_INDEX=",i);metric("SID_REJECT_ID=",ids[i]);
+    str("SID_EXPECTED ");str(species[i]);str("\r\n");
+    str("SID_ACTUAL ");str(read_ok?actual:"UNREADABLE");str("\r\n");
+   }
+   last_bad=(int)i;return 0;
+  }
+ }
+ if(last_bad!=-1){str("SID_ANCHORS_DYNAMIC_OK\r\n");str("SID_ALL_18_VERIFIED\r\n");last_bad=-1;}
+ return 1;
 }
 #include "blueprint_policy.h"
 #include "table_activation.h"

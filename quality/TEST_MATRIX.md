@@ -52,3 +52,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - Both original game EXEs match exact 2.1 profiles and original static Tick/FName/ProcessEvent heads; live detours not established. Local release 2.6 ASI archive CRC, SHA256 and PE checked independently. Alpha2 archive only CI-verified in accessible evidence; no Windows acceptance.
 
 - AUDIT-03 e7372cc368f3 CI 49400727939: 38 PASS / 2 FAIL / 0 harness errors, old suite PASS; compile blocked by missing lld-link. Evidence in quality/results/49400727939.json. No runtime release.
+
+- AUDIT-04 f4b3075ebd56 CI 49400997849: 38 PASS / 2 FAIL / 0 harness errors, existing suite PASS, Windows native cross-compile PASS, no runtime artifact. Archived live AMP fixture now recovered for ESR-025; new validation pending CI.

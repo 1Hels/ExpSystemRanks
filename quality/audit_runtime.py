@@ -220,19 +220,41 @@ int main(void){
 }
 ''')
 
-# Actual SID acceptance, not speculative missing-ID mapping.
+# Production species/weight validation against archived live map.
+ref=json.loads((root/"quality/fixtures/mutant_sid_weights.json").read_text())["rows"]
+species_line=next(line for line in p.splitlines() if line.startswith("static const char* species[]="))
+weights_line=next(line for line in p.splitlines() if line.startswith("static const D weights[]="))
+ref_ids=",".join(str(x["id"]) for x in ref)
+ref_names=",".join(json.dumps(x["name"]) for x in ref)
+ref_weights=",".join(str(x["weight"]) for x in ref)
 run("sid-anchors",r'''
 static D ids[18];static U image=1;
 static int game_profiles[2];static const int*layout_profile=&game_profiles[1];
-static const char*names[]={"Tushkan","Rat","Blinddog","Flesh","Boar","MoldyBlinddog","Snork","Bloodsucker","Poltergeist","PseudoDog","Bayun","Deer","Burer","Controller","Pseudogiant","Object68","Chimera","JadedChimera"};
-static int sid(U base,D id,char*out){(void)base;if(id>=18)return 0;strcpy(out,names[id]);return 1;}
-static void str(const char*s){(void)s;}
+static int missing=-1;static D relocation;
+'''+species_line+"\n"+weights_line+"\n"+f"static const D ref_ids[]={{ {ref_ids} }},ref_weights[]={{ {ref_weights} }};\nstatic const char* ref_names[]={{ {ref_names} }};\n"+r'''
+static int sid(U base,D id,char*out){
+ (void)base;for(int i=0;i<18;i++)if(id==ref_ids[i]+relocation&&i!=missing){strcpy(out,ref_names[i]);return 1;}return 0;
+}
+static void str(const char*s){(void)s;}static void metric(const char*s,U x){(void)s;(void)x;}
 '''+line("static int eq(")+ "\n"+section("static int sid_anchors(","#include \"blueprint_policy.h\"")+r'''
 int main(void){
- for(D i=0;i<18;i++)ids[i]=i;
+ int fixture_ok=1;
+ for(D i=0;i<18;i++){ids[i]=ref_ids[i];if(strcmp(species[i],ref_names[i])||weights[i]!=ref_weights[i])fixture_ok=0;}
+ check("SID-00",fixture_ok,"all 18 species/weight pairs match archived live fixture");
  check("SID-01",validate_sid_anchors(),"reference SID map accepted");
- ids[3]=0;check("SID-02",!validate_sid_anchors(),"wrong Flesh anchor rejected");ids[3]=3;
- ids[1]=16;ids[16]=1;check("ESR-025",!validate_sid_anchors(),"Rat/Chimera exchanged, all three current anchors still correct");
+ ids[3]=ids[0];check("SID-02",!validate_sid_anchors(),"wrong Flesh anchor rejected");ids[3]=ref_ids[3];
+ ids[1]=ref_ids[16];ids[16]=ref_ids[1];check("ESR-025",!validate_sid_anchors(),"Rat/Chimera exchanged, all three current anchors still correct");
+ layout_profile=&game_profiles[0];
+ check("SID-03",!validate_sid_anchors(),"GOG legacy anchor triple cannot bypass a wrong map");
+ ids[1]=ref_ids[1];ids[16]=ref_ids[16];
+ int all_rejected=1;
+ for(int i=0;i<18;i++)for(int j=i+1;j<18;j++){D a=ids[i],b=ids[j];ids[i]=b;ids[j]=a;if(validate_sid_anchors())all_rejected=0;ids[i]=a;ids[j]=b;}
+ check("SID-04",all_rejected,"all 153 pairwise species swaps rejected");
+ for(int i=0;i<18;i++){missing=i;if(validate_sid_anchors())all_rejected=0;}missing=-1;
+ check("SID-05",all_rejected,"every unreadable species SID rejected");
+ relocation=5000;for(int i=0;i<18;i++)ids[i]=ref_ids[i]+relocation;
+ check("SID-06",validate_sid_anchors(),"same semantic table with relocated numeric SIDs accepted");
+ ids[17]=ref_ids[17];check("SID-07",!validate_sid_anchors(),"stale numeric SID from previous mapping rejected");
  return 0;
 }
 ''')

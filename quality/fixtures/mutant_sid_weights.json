@@ -1,0 +1,99 @@
+{
+  "source": "AnalyticsManagerProbe_0.9.11_live.log",
+  "lines": "546–564 and repeated 1119–1137",
+  "offset": "0x280",
+  "stride": 16,
+  "note": "Exact gameplay table; historical log does not independently establish Steam 2.1 mapping. Production uses names, not fixed IDs.",
+  "rows": [
+    {
+      "name": "Tushkan",
+      "id": 316,
+      "weight": 5
+    },
+    {
+      "name": "Rat",
+      "id": 346,
+      "weight": 10
+    },
+    {
+      "name": "Blinddog",
+      "id": 349,
+      "weight": 15
+    },
+    {
+      "name": "Flesh",
+      "id": 337,
+      "weight": 20
+    },
+    {
+      "name": "Boar",
+      "id": 340,
+      "weight": 25
+    },
+    {
+      "name": "MoldyBlinddog",
+      "id": 314,
+      "weight": 27
+    },
+    {
+      "name": "Snork",
+      "id": 318,
+      "weight": 30
+    },
+    {
+      "name": "Bloodsucker",
+      "id": 341,
+      "weight": 35
+    },
+    {
+      "name": "Poltergeist",
+      "id": 329,
+      "weight": 40
+    },
+    {
+      "name": "PseudoDog",
+      "id": 328,
+      "weight": 50
+    },
+    {
+      "name": "Bayun",
+      "id": 315,
+      "weight": 55
+    },
+    {
+      "name": "Deer",
+      "id": 330,
+      "weight": 60
+    },
+    {
+      "name": "Burer",
+      "id": 336,
+      "weight": 65
+    },
+    {
+      "name": "Controller",
+      "id": 322,
+      "weight": 70
+    },
+    {
+      "name": "Pseudogiant",
+      "id": 319,
+      "weight": 75
+    },
+    {
+      "name": "Object68",
+      "id": 288,
+      "weight": 80
+    },
+    {
+      "name": "Chimera",
+      "id": 334,
+      "weight": 85
+    },
+    {
+      "name": "JadedChimera",
+      "id": 309,
+      "weight": 90
+    }
+  ]
+}
