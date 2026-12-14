@@ -88,3 +88,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - Controlled Battle Test 1 candidate: exact-SHA CI, actual uploaded ZIP verification and game test matrix required. No runtime game PASS yet. See quality/BATTLE_TEST.md.
 
 - Initial packaging candidate `3b5a3d9a4918` superseded before delivery: source artifact uses `Source/` rather than repository `ExpSystemRanks_ASI_2.4/Source/`, so the independent audit now explicitly accepts both and is rerun from staged corresponding source. Runtime logic unchanged. Do not distribute prior candidate artifact.
+
+- Battle Test 1 exact SHA `1d25bce672cd`: CI 49410960246 and 49410960310 SUCCESS; 64/0/0, source replay 64/0/0, legacy suite, x64, actual uploaded ZIP/CRC/hash verification PASS. Artifact IDs/digests in quality/results/2026-12-15-battle-test-1.md. Game checks BLOCKED; controlled test only, no release.
