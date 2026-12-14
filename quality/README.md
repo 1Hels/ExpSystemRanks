@@ -1,0 +1,2 @@
+# Quality audit baseline
+This branch is for independent acceptance of Alpha2, not a runtime release. Runtime code remains at the audited parent. Audit failures are intentional evidence and block promotion, not a packaging problem. See ACCEPTANCE.md, DEFECT_REGISTER.md and TEST_MATRIX.md. The new CI job runs existing regression tests and the extracted production-code adversarial harness with ASan/UBSan, emits JSON even on failure. Individual findings are not confirmed until the job result is recorded. No raw user logs, EXEs or saves are committed.

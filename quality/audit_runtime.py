@@ -1,0 +1,234 @@
+#!/usr/bin/env python3
+"""Independent acceptance tests on extracted *production* functions.
+No game process, no game writes, no release packaging. FAIL is deliberate
+evidence of an unmet contract, not an expected-pass regression test.
+"""
+from pathlib import Path
+import tempfile, subprocess, re, json, os, sys
+root=Path(__file__).resolve().parents[1]
+src=root/"ExpSystemRanks_ASI_2.4"/"Source"
+p=(src/"probe.c").read_text()
+results=[]
+def section(a,b):
+    i=p.index(a)
+    return p[i:p.index(b,i)]
+def line(a):
+    rows=[s for s in p.splitlines() if s.startswith(a) and "{" in s]
+    if len(rows)!=1: raise RuntimeError(f"anchor {a}: {len(rows)}")
+    return rows[0]
+base=r'''
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <assert.h>
+typedef uint32_t D; typedef uint64_t U; typedef uint16_t W;
+static void check(const char *id,int ok,const char *detail){
+ printf("%s\t%s\t%s\n",ok?"PASS":"FAIL",id,detail);
+}
+'''
+def run(name, code):
+    with tempfile.TemporaryDirectory() as tmp:
+        c=Path(tmp)/"test.c"; exe=Path(tmp)/"test"; c.write_text(base+code)
+        try:
+            subprocess.run(["clang","-std=c11","-O1","-g","-fsanitize=address,undefined","-fno-sanitize-recover=all","-I",str(src),str(c),"-o",str(exe)],check=True,capture_output=True,text=True,timeout=60)
+            q=subprocess.run([str(exe)],capture_output=True,text=True,timeout=30)
+            for s in q.stdout.splitlines():
+                parts=s.split("\t",2)
+                if len(parts)==3 and parts[0] in ("PASS","FAIL"):
+                    results.append(dict(status=parts[0],id=parts[1],detail=parts[2],suite=name))
+                    print(s,flush=True)
+            if q.returncode: raise RuntimeError(f"runtime exit {q.returncode}: {q.stderr[:4000]}")
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired,RuntimeError) as e:
+            detail=(getattr(e,"stderr",None) or str(e))[:4000]
+            print("ERROR",name,detail,flush=True)
+            results.append(dict(status="ERROR",id=name,detail=detail,suite=name))
+
+# Actual snapmap, with deterministic mock memory. Two valid consecutive engine
+# states can produce a third, torn frame without a changed TMap header.
+run("sparse-map",r'''
+static unsigned char header[80],oldrows[32],newrows[32];
+static int mode,hr,dr;
+static unsigned char entries[65536],bitmap[512];static D slots;
+static void w32(unsigned char*p,D x){memcpy(p,&x,4);}
+static void w64(unsigned char*p,U x){memcpy(p,&x,8);}
+static int rd(U a,void*out,U n){
+ if(a==0x10100&&n==80){
+  memcpy(out,header,80);if(mode==1&&hr>0)((unsigned char*)out)[79]^=1;hr++;return 1;
+ }
+ if(a==0x20000&&(n==32||n==24)){
+  if(mode==3)return 0;
+  if(mode==2&&!dr&&n==32){memcpy(out,oldrows,16);memcpy((unsigned char*)out+16,newrows+16,16);}
+  else memcpy(out,mode==2?newrows:oldrows,n);
+  dr++;return 1;
+ }
+ return 0;
+}
+static void fixture(int stride){
+ memset(header,0,sizeof(header));memset(oldrows,0,sizeof(oldrows));
+ w64(header,0x20000);w32(header+8,2);w32(header+12,2);header[16]=3;
+ w32(header+40,2);w32(header+72,4);
+ for(int i=0;i<2;i++){unsigned char*r=oldrows+i*stride;w32(r,i+1);if(stride==16)w32(r+4,(i+1)*10);w32(r+stride-8,0xffffffff);w32(r+stride-4,i+1);}
+ memcpy(newrows,oldrows,sizeof(oldrows));if(stride==16){w32(newrows+4,11);w32(newrows+20,21);}
+ mode=hr=dr=0;
+}
+'''+ "\n".join(line(s) for s in ["static U from(","static D u32(","static int active(","static int snapmap("])+r'''
+int main(void){
+ D count=0;
+ fixture(16);check("MAP-01",snapmap(0x10000,0x100,16,&count)&&count==2,"stable valid sparse map");
+ fixture(16);mode=1;check("MAP-02",!snapmap(0x10000,0x100,16,&count),"changed header rejected");
+ fixture(16);mode=3;check("MAP-03",!snapmap(0x10000,0x100,16,&count),"unreadable payload rejected");
+ fixture(16);w32(oldrows+12,3);check("MAP-04",!snapmap(0x10000,0x100,16,&count),"invalid bucket rejected");
+ fixture(16);mode=2;int ok=snapmap(0x10000,0x100,16,&count);
+ check("ESR-021",!ok,"torn payload with unchanged header: before=(10,20), after=(11,21), mixed=(10,21)");
+ fixture(12);w32(oldrows+12,1);w32(oldrows+20,1);
+ check("ESR-022",!snapmap(0x10000,0x100,12,&count),"duplicate keys in artifact-like TSet must not inflate count");
+ return 0;
+}
+''')
+
+# Actual binding predicate. A stale GUObject item is still readable after
+# chunk replacement; checking only the old item is not a registry lookup.
+run("binding",r'''
+typedef struct {U obj,cls,item;D serial,index,size;} Binding;
+static U image=0x100000;
+static struct {D gobj;} profile_value={0x1000},*profile=&profile_value;
+enum {OBJ=0x200000,CLS=0x300000,OLD=0x400000,NEW=0x500000,CHUNKS=0x600000};
+static U current_item=OLD;static D serial=7,flags=0;
+static U q(U a){
+ if(a==OLD||a==NEW)return OBJ;
+ if(a==OBJ+16)return CLS;
+ if(a==image+profile->gobj+0x10)return CHUNKS;
+ if(a==CHUNKS)return current_item;
+ return 0;
+}
+static D d(U a){
+ if(a==OLD+0x10||a==NEW+0x10)return serial;
+ if(a==OBJ+0xc)return 0;
+ if(a==CLS+0x58)return 0x830;
+ if(a==OBJ+8)return flags;
+ if(a==image+profile->gobj+0x24)return 1;
+ return 0;
+}
+'''+line("static int valid_binding(")+r'''
+int main(void){
+ Binding b={OBJ,CLS,OLD,7,0,0x830};
+ check("BIND-01",valid_binding(b),"matching object/class/index/serial");
+ serial=8;check("BIND-02",!valid_binding(b),"serial changed");serial=7;
+ flags=0x30;check("BIND-03",!valid_binding(b),"excluded object flags");flags=0;
+ current_item=NEW;check("ESR-023",!valid_binding(b),"old GUObject item still readable but current registry chunk changed");
+ return 0;
+}
+''')
+
+# Actual progression and XP gate, real reward policy and catalog, injected
+# engine reads and file-export failure. Test does not pretend to emulate UE.
+progression=section("static void progression(U o,","#include \"analytics_layout_policy.h\"")
+run("progression",r'''
+#include "mcm_policy.inc"
+typedef struct {U obj,cls,item;D serial,index,size;} Binding;
+static U image=1,bound=1,boundcls=2,bounditem=3;
+static D boundserial=7,boundindex=8;
+static Binding managers[3]={{1,2,3,7,8,0x260},{1,2,3,7,8,0x138},{1,2,3,7,8,0x2a8}};
+static D ids[18],keys[4096],vals[4096],thresholds[]={0,2000,3000,5000,8000,12000,17000,24000};
+static struct {D artifacts,anomalies,blueprints;} table_live={0x4e0,0x588,0x5d8};
+static U lastxp,lastkills,pending_xp,pending_kills,lastframe[9],pendingframe[9],death_base,death_total,last_death_base,last_death_total;
+static struct {struct {unsigned char id[16];} sample;} death_binding;
+static unsigned char last_death_id[16];
+static D settings_generation,committed_generation,pending_count;
+static int xp_have,hold,exported,last_death_enabled;
+static const char*xp_wait_reason;
+static unsigned source_failure;
+static unsigned exports,export_ready,fail_export,artifact_count=2;
+static int valid_context=1,mask=7,broken_map=0,new_context=0,death_ready=1;
+static U deaths=0,emitted;
+static int samebytes(const unsigned char*a,const unsigned char*b,D n){return !memcmp(a,b,n);}
+static void str(const char*s){(void)s;}static void metric(const char*s,U x){(void)s;(void)x;}static void field(const char*s,U x){(void)s;(void)x;}
+static U GetTickCount64(void){return 1;}
+static int valid_binding(Binding b){return b.obj!=0;}
+static int load_player_ready(void){return valid_context;}
+static int validate_sid_anchors(void){return 1;}
+static int source_failure_note(unsigned x){int c=source_failure!=x;source_failure=x;return c;}
+static void export_state(const U*f,int ready){exports++;if(fail_export)return;exported=ready?2:1;if(ready){emitted=f[0];export_ready++;}}
+static void hold_xp(const char*s){xp_wait_reason=s;hold=1;pending_count=0;if(exported!=1)export_state(0,0);}
+static int new_player_context(void){return new_context;}
+static void commit_player_context(void){}
+static int sid(U base,D id,char*s){(void)base;if(id==999){strcpy(s,"Uncatalogued_Test_NPC");return 1;}return 0;}
+static int snapmap(U o,D off,D stride,D*n){(void)o;(void)stride;if(broken_map&&off==table_live.artifacts)return 0;*n=off==table_live.artifacts?artifact_count:off==table_live.anomalies?3:1;return 1;}
+static int extras(U*e){U x[]={1,2,3,4,1,1};memcpy(e,x,sizeof(x));return mask;}
+static int death_adjust(U base,D rate,U*out){if(rate&&!death_ready)return 0;death_total=deaths*rate;*out=base>death_total?base-death_total:0;return 1;}
+'''+ "\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',progression])+r'''
+static void sample(void){
+ U g[14]={0},counts[18]={0};g[1]=2;g[10]=2;g[8]=1;g[9]=1;g[12]=1;g[11]=2;g[3]=5000;
+ for(D i=0;i<18;i++)ids[i]=100+i;counts[3]=1;keys[0]=ids[3];keys[1]=999;vals[0]=vals[1]=1;
+ progression(bound,g,counts,2);
+}
+int main(void){
+ sample();sample();sample();check("XP-01",!xp_have&&pending_count==3,"initial three samples cannot commit");
+ sample();check("XP-02",xp_have&&!hold&&lastxp==615&&lastframe[2]==229&&emitted==615,"actual reward and combined XP formula");
+ broken_map=1;sample();check("XP-03",hold&&lastxp==615&&exported==1,"bad artifact source holds XP without zeroing committed value");
+ broken_map=0;sample();sample();sample();check("XP-04",hold&&pending_count==3,"recovery requires four paced calls (clock supplied by caller)");
+ sample();check("XP-05",!hold&&lastxp==615,"fourth complete frame restores XP");
+ mask=3;sample();check("XP-06",hold&&source_failure!=0&&lastxp==615,"missing region source rejected");
+ mask=7;for(int i=0;i<4;i++)sample();
+ valid_context=0;artifact_count=3;sample();check("XP-07",hold&&lastxp==615,"no commit without valid player");
+ valid_context=1;for(int i=0;i<4;i++)sample();check("XP-08",!hold&&lastxp==675,"new artifact counted exactly once");
+ rates[39]=100;settings_generation++;death_ready=0;sample();check("XP-09",hold&&lastxp==675,"death reader pending cannot silently waive penalty");
+ death_ready=1;deaths=2;for(int i=0;i<4;i++)sample();check("XP-10",!hold&&lastxp==475&&death_total==200,"exact death penalty and restored XP");
+ unsigned before=exports;artifact_count=4;fail_export=1;sample();fail_export=0;sample();
+ check("ESR-024",exports>=before+2&&emitted==535,"failed ready-state publication must retry even when next frame unchanged");
+ return 0;
+}
+''')
+
+# Actual SID acceptance, not speculative missing-ID mapping.
+run("sid-anchors",r'''
+static D ids[18];static U image=1;
+static int game_profiles[2];static const int*layout_profile=&game_profiles[1];
+static const char*names[]={"Tushkan","Rat","Blinddog","Flesh","Boar","MoldyBlinddog","Snork","Bloodsucker","Poltergeist","PseudoDog","Bayun","Deer","Burer","Controller","Pseudogiant","Object68","Chimera","JadedChimera"};
+static int sid(U base,D id,char*out){(void)base;if(id>=18)return 0;strcpy(out,names[id]);return 1;}
+static void str(const char*s){(void)s;}
+'''+line("static int eq(")+ "\n"+section("static int sid_anchors(","#include \"blueprint_policy.h\"")+r'''
+int main(void){
+ for(D i=0;i<18;i++)ids[i]=i;
+ check("SID-01",validate_sid_anchors(),"reference SID map accepted");
+ ids[3]=0;check("SID-02",!validate_sid_anchors(),"wrong Flesh anchor rejected");ids[3]=3;
+ ids[1]=16;ids[16]=1;check("ESR-025",!validate_sid_anchors(),"Rat/Chimera exchanged, all three current anchors still correct");
+ return 0;
+}
+''')
+
+run("scheduling",r'''
+#include "load_schedule.h"
+#include "recovery_schedule.h"
+#include "dispatch_recovery.h"
+int main(void){
+ LoadSchedule l={0};check("SCHED-01",load_interval(&l,1000,1,1,0,20)==500,"startup fast sampling");
+ check("SCHED-02",load_interval(&l,13001,1,1,0,20)==2000,"ordinary idle pending exits fast mode");
+ check("ESR-026",load_interval(&l,3601000,1,1,1,20)==2000,"continuously changing pending candidate must have hard fast-mode ceiling");
+ check("DISP-01",dispatch_worker_idle(DISPATCH_QUARANTINED)&&!dispatch_can_install(DISPATCH_QUARANTINED),"quarantined dispatch cannot freeze worker or reinstall");
+ check("DISP-02",dispatch_poll_action(1,3000,3000)==JOB_CANCEL,"queued job cancels at deadline");
+ check("DISP-03",dispatch_poll_action(2,99999,3000)==JOB_RUNNING,"already-running game-thread call not forcibly cancelled");
+ return 0;
+}
+''')
+
+# Intentional monotonic retention is a release risk, not proof of an Unreal
+# leak: count host blocks without calling engine FText destructors.
+run("text-storage",r'''
+typedef struct {W* data;int num,cap;} FString;
+#include "text_storage.inc"
+int main(void){
+ for(unsigned i=0;i<8192;i++){UIText*t=ui_text_reserve();if(!t)return 2;t->text[0]=i+1;}
+ unsigned blocks=0;for(UITextBlock*b=ui_text_block;b;b=b->previous)blocks++;
+ char message[128];snprintf(message,sizeof(message),"8192 changes retain %u host blocks (%zu bytes), engine references excluded",blocks,blocks*sizeof(UITextBlock));
+ check("ESR-027",blocks<=8,message);
+ while(ui_text_block!=&ui_initial_texts){UITextBlock*b=ui_text_block;ui_text_block=b->previous;free(b);}
+ return 0;
+}
+''')
+summary={s:sum(r["status"]==s for r in results) for s in ("PASS","FAIL","ERROR")}
+report={"commit":os.environ.get("GITHUB_SHA","local"),"summary":summary,"results":results}
+Path("quality/audit-result.json").write_text(json.dumps(report,indent=2)+"\n")
+print("AUDIT SUMMARY",summary,flush=True)
+sys.exit(1 if summary["FAIL"] or summary["ERROR"] else 0)

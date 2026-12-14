@@ -1,0 +1,34 @@
+name: ESR independent acceptance audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'quality/audit_runtime.py'
+      - '.github/workflows/esr-quality-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: |
+          clang --version
+          cc --version
+          g++ --version
+      - name: Existing regression suite
+        run: bash ExpSystemRanks_ASI_2.4/Source/run_tests.sh
+      - name: Adversarial acceptance of actual production code
+        if: always()
+        run: python3 quality/audit_runtime.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ESR-Audit-Evidence
+          path: quality/audit-result.json
+          if-no-files-found: error
+          retention-days: 90

@@ -1,0 +1,39 @@
+# ESR — история проверок и матрица регрессии
+
+## Исторические результаты (не переносить PASS на новый SHA)
+
+| ID | Версия / источник | Фактический результат | Ограничение / отрицательные события |
+|---|---|---|---|
+| HIST-01 | 2.5 RC2 / RELEASE-2.5.md, runtime 6924f5b1ffed | 4 комбинации GOG/Steam ASI/UE4SS startup/reload PASS; XP 24835 GOG, 534 Steam; Steam ASI pawn→commit 3.64s | Fresh kills/active death не проверены во всей матрице; UE4SS ABI preflight unverified |
+| HIST-02 | 2.5 GOG log ExpSystemRanks.log | XP 25185→25193; MCM_SETTINGS_READY; повторные commit после reload; rollback 25239→25199 | RANK_PROBE_REJECT candidates or XP not ready, MCM pending; промежуточные ошибки не считать окончательным отказом |
+| HIST-03 | 2.5 Steam log ExpSystemRanks(2).log | XP 1449; ANALYTICS pair count 2; reference reader может работать | многократный RANK_PROBE_REJECT tick slot missing or ambiguous, UI не подтверждён |
+| HIST-04 | 2.5 release, Steam, ExpSystemRanks(6).log / (7).log | 18022 / 1393 XP, TICK_CHAIN_EXTERNAL, UI_NATIVE_OK, MCM_SETTINGS_READY | Только эти сохранения, не доказательство всех установок |
+| HIST-05 | 2.5.1 Alpha2, GOG, ExpSystemRanks(4).log | 1393→1397, reload 1361→1359, UI_NATIVE_OK, MCM ready | Журнал 5644+ строк: нагрузка/диагностика, не полный тест |
+| HIST-06 | 2.5.1 Alpha2, Steam ExpSystemRanks(5)/(8).log | 18022 / 1393 XP, UI_NATIVE_OK, MCM ready | Отдельные конфигурации, не все 47 настроек |
+| HIST-07 | 2.5.1 Alpha3/4, Steam (9)/(10).log | 1393 XP, MCM ready, known external Tick | Долгая инициализация на части тестов; Alpha4 допускает ранний UI |
+| HIST-08 | 2.5.1 Alpha5 Steam 20261211-003436 | 1393 XP; early load context, MCM ready, UI row data ready | no unique manager/missing source/waiting context до восстановления |
+| HIST-09 | 2.5.1 Alpha6 Steam 20261211-004600 | XP 1393→1391 при reload; MCM ready; layout-on-mount=1 дважды; 31/46ms согласно RELEASE-2.6 | нет отдельной UE4SS матрицы Alpha6 |
+| HIST-10 | 2.5.1 Alpha6 GOG 20261211-010059, 010451 | XP 26693→26691; 8 MCM changes; 3 kills +80, death 233→234, rollback; layout-on-mount=1; rank 3→2 (010451) | логи накопительные, не считать несколькими независимыми запусками; конфигурация владельца |
+| HIST-11 | 2.6 GOG 20261211-012407, 013231, 165954 | XP 26693 / 26691; MCM ready; repeated layout-on-mount=1 | invalid snapshot и missing source в ходе загрузок; полный Steam/UE4SS 2.6 matrix отсутствует |
+| HIST-12 | 2.6.1 Alpha1 SHA 82348623634b, CI 49122365989 | tests, PE x64, packaging PASS | нет real game acceptance |
+| HIST-13 | 2.6.1 Alpha2 SHA 0ae54017c2b0, CI 49390259683 | existing tests + dispatch publication/quarantine tests PASS | нет real game acceptance; current independent audit |
+| HIST-14 | 2.6 Steam new game report | XP 551 затем frozen, 5 candidate pairs, tick signature reject (со слов пользователя) | REPORT, полного лога нет |
+| HIST-15 | 2.4 UE4SS works, 2.5 ASI / 2.6 ASI & UE4SS fail (сравнительный bug report) | контрольный сценарий для воспроизведения regression | REPORT, четыре оригинальных лога не предоставлены в текущем доступном наборе |
+
+## Обязательная матрица следующего кандидата
+Каждая строка — самостоятельный тест, по умолчанию BLOCKED/NOT RUN для Alpha2. Вести фактические результаты в отдельном журнале, не менять историю. Все четыре комбинации GOG ASI, GOG UE4SS, Steam ASI, Steam UE4SS; сначала GOG. На чистом наборе, затем с типичным набором модов и PDA Ready, затем проблемная конфигурация.
+- T01 startup, missing dependency, duplicate loader, exact profile/unknown executable; no false success.
+- T02 save load old campaign, no PDA open, delayed pawn and managers; four stable frames; no phantom 0 XP.
+- T03 brand-new game, zero kills, first 1/2/6/10 kills, repeated matching totals; compare to source counts.
+- T04 all 18 mutants, six NPC bands, named/unclassified/zombie/phantom, headshot, stealth, knife, grenade, main/side, artifact, anomaly, location/hub/region, blueprint, repair, coupons, time; exact delta and rollback. Current special mutants fixed 4/50/100/100.
+- T05 all 47 MCM IDs, min/max/invalid/duplicates/missing, batch thresholds, custom prior values, restart, change while PDA open, MCM missing, late subsystem.
+- T06 8 GAMMA levels and 4 real ranks up/down, threshold changes, rank query/command rejection.
+- T07 death penalty off/on, death, older save, multiple campaigns, same pawn transient zero, selected campaign identity, invalid CRC.
+- T08 PDA before XP, ready after XP, open/close, change money/blueprints, localization, resize/height, reload, destruction, duplicate/partial mount, icon updates, other PDA mods.
+- T09 worker fault injection: torn map, invalid pointer, duplicate set, missing source, wrong SID, delayed manager, stale item, file write failure, timeout, Tick restore failure, running callback; no incorrect XP.
+- T10 focus/minimize, main menu and back, 100 save reloads/deaths, prolonged 2h+ scenario, 10k text updates; CPU time, frame times p95/p99, private bytes slope, live object counts, log size, no deadlock/crash. Compare equal settings with 2.4/2.6, thresholds after baseline measurement.
+- T11 user reports: reproduce Steam XP 551, Tick signature rejection, both editions MCM pending, 2.4→2.5 regression, prior missing widgets; exact source and outcome.
+- T12 distribution: exact SHA, CI run, archive root Stalker2, x64, required loader/core/DCR/MCM/icons, source separately, hash, stable ExpSystemRanks.log; independent security/license gate.
+
+## Current acceptance
+Runtime Alpha2 not accepted. No game execution in the host audit environment. CI verifies compile and host tests, not Windows integration. All negative findings and attempted fixes must remain visible.
