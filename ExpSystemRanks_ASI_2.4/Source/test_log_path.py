@@ -49,7 +49,7 @@ static D worker(void *p){return worker_body(p);}
 ''' + (root / "test_start_baseline.inc").read_text() + r'''
 static D worker_body(void *p){(void)p;return 0;}
 int main(void){
- core_module=(H)1;
+ core_module=(H)1;(void)body_ready;
  assert(ESR_Start()==1 && thread_calls==1 && pending);
  pending(0);
  assert(ESR_Start()==1 && thread_calls==1);
