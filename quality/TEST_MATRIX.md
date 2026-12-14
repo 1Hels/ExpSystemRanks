@@ -62,3 +62,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - AUDIT-06 245212ea0722 CI 49404111734: 55 PASS / 0 FAIL, old suite and x64 compile PASS. FText mock lifecycle verified, real UE memory/ownership BLOCKED. Packaging workflow 49404111572 also ran because host gate turned green; resulting artifacts NOT accepted; no link distributed. Audit-only branch packaging skipped explicitly from fab98455493c. ESR-043 new callback generation fault added, next replay pending.
 
 - AUDIT-07 064b66c95e3b CI 49404810305: 63 PASS / 0 FAIL / 0 errors (one baseline negative reproduced as expected). Existing suite PASS; native Windows x64 cross-compile PASS; package workflow 49404810374 skipped. ESR-043 fail-before/pass-after captured. No live game acceptance. See quality/results/49404810305.json.
+
+- ESR-028 local negative control on parent 3be667d4bc0e: extracted ESR_Start + mocked worker return, clang ASan/UBSan. FAIL (false accepted start after worker exit; 1 thread). Candidate host replay added to existing suite; CI and Windows runtime not yet verified.

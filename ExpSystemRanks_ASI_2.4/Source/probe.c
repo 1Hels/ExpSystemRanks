@@ -580,7 +580,15 @@ Binding found[3]={{0}};D matches[3]={0};D valid=0, candidates=0, failed=0, ident
 #include "rebind_schedule.h"
 #include "load_schedule.h"
 #include "recovery_schedule.h"
-static D worker(void*p){(void)p;self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");CloseHandle(logf);return 0;}const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");CloseHandle(logf);return 0;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");CloseHandle(logf);return 0;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");CloseHandle(logf);return 0;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
+/* Startup status describes the worker lifecycle, not whether XP is ready.
+   STARTING = accepted but still validating; READY = initial discovery complete.
+   FAILED is terminal for this process: never re-enter a partially initialized
+   core or retry an unsupported engine ABI on Lua hot reload. */
+enum {CORE_COLD=0,CORE_STARTING=1,CORE_READY=2,CORE_FAILED=3};
+static volatile long core_started;
+__declspec(dllexport) int ESR_Status(void){return (int)__atomic_load_n(&core_started,__ATOMIC_ACQUIRE);}
+static void core_mark_ready(void){__atomic_store_n(&core_started,CORE_READY,__ATOMIC_RELEASE);}
+static D worker_body(void*p){(void)p;self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");CloseHandle(logf);return 0;}const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");CloseHandle(logf);return 0;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");CloseHandle(logf);return 0;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");CloseHandle(logf);return 0;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;core_mark_ready();D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
  LoadSchedule load={0};RecalcSchedule recalc={0};
  int previous_fast=-1,manual_pending=0,f7_down=0,opaque_diagnosed=0,previous_context=0;
  for(;;){
@@ -679,12 +687,20 @@ static D worker(void*p){(void)p;self=GetCurrentProcess();logf=CreateFileW(path,0
  return 0;
 }
 
+/* Every exit, including permanent discovery/layout rejection, publishes
+   terminal failure before another loader can report an accepted start. */
+static D worker(void*p){
+ D result=worker_body(p);
+ __atomic_store_n(&core_started,CORE_FAILED,__ATOMIC_RELEASE);
+ return result;
+}
 static H core_module;
-static volatile long core_started;
 /* Both loaders call this entry. Once started, core remains resident until
    process exit. Hot-reload of the Lua wrapper cannot create another worker. */
 __declspec(dllexport) int ESR_Start(void){
- if(__atomic_exchange_n(&core_started,1,__ATOMIC_ACQ_REL))return 1;
+ long expected=CORE_COLD;
+ if(!__atomic_compare_exchange_n(&core_started,&expected,CORE_STARTING,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
+  return expected==CORE_STARTING||expected==CORE_READY;
  D n=GetModuleFileNameW(core_module,path,1024);
  if(!n||n>=1000)goto failed;
  while(n&&path[n-1]!=L'\\')n--;
@@ -695,7 +711,7 @@ __declspec(dllexport) int ESR_Start(void){
  if(!GetModuleHandleExW(5,(const W*)(U)&ESR_Start,&pinned))goto failed;
  H t=CreateThread(0,0,worker,0,0,0);
  if(!t)goto failed;
- CloseHandle(t);return 1;
- failed:__atomic_store_n(&core_started,0,__ATOMIC_RELEASE);return 0;
+ CloseHandle(t);return ESR_Status()!=CORE_FAILED;
+ failed:__atomic_store_n(&core_started,CORE_FAILED,__ATOMIC_RELEASE);return 0;
 }
 int DllMain(H m,D reason,void*r){(void)r;if(reason==1)core_module=m;return 1;}
