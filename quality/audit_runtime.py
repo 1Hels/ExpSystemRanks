@@ -276,18 +276,94 @@ int main(void){
 }
 ''')
 
-# Intentional monotonic retention is a release risk, not proof of an Unreal
-# leak: count host blocks without calling engine FText destructors.
+# Actual UI set function and slot allocator, with fake engine ownership.
+# The static ABI guard is tested separately; mock callbacks cannot establish
+# the real engine's ownership or Windows SEH behavior.
+ui=(src/"ui.inc").read_text()
+ui_set=ui[ui.index("static int ui_set(int index,"):ui.index("static int ui_bind_texts(")]
 run("text-storage",r'''
+#include <setjmp.h>
 typedef struct {W* data;int num,cap;} FString;
 #include "text_storage.inc"
+typedef struct {U process;} MockProfile;
+static MockProfile game;static MockProfile*profile=&game;static U image;
+typedef struct {const void*abi;U prop,init,destroy,setter,cdo;} TextLifecycle;
+enum {UF_TEXT=1};
+static jmp_buf exception_frame;
+#define __try if(setjmp(exception_frame)==0)
+#define __except(x) else
+static int mode,guard=1,release_ok=1;
+static unsigned init_count,destroy_count,convert_count,set_count,refs,widget_refs;
+static U next_ref=100,widget;
+static void str(const char*s){(void)s;}
+static void metric(const char*s,U v){(void)s;(void)v;}
+static U q(U a){return a;}
+static U ui_find_method(U cls,const char*s){(void)cls;(void)s;return 5;}
+static void init(U prop,U dst){(void)prop;U*p=(U*)dst;init_count++;p[0]=++next_ref;p[1]=0;refs++;if(mode==1)longjmp(exception_frame,1);}
+static void destroy(U prop,U dst){(void)prop;U*p=(U*)dst;destroy_count++;assert(p[0]);assert(refs);if(mode==4)longjmp(exception_frame,1);refs--;p[0]=0;}
+static int text_lifecycle_prepare(U o,U f,TextLifecycle*l){(void)o;if(!guard)return 0;*l=(TextLifecycle){0,1,(U)&init,(U)&destroy,f,2};return 1;}
+static int text_lifecycle_release_ok(TextLifecycle*l,UIText*p){(void)l;(void)p;return release_ok;}
+static int ui_call(int i,U o,UIText*p){(void)i;(void)o;if(mode==5)return 0;convert_count++;assert(p->s.data&&p->s.num==2);assert(p->text[0]);p->text[0]=++next_ref;if(mode==2)longjmp(exception_frame,1);return 1;}
+static void setter(U o,U f,void*arg){(void)o;(void)f;U*p=arg;assert(p[0]);set_count++;if(mode==3)longjmp(exception_frame,1);if(mode==6){p[0]=++next_ref;return;}if(widget){assert(widget_refs==1);widget_refs--;}widget=p[0];widget_refs++;}
+static unsigned occupied(void){unsigned n=0;for(unsigned i=0;i<UI_TEXT_SLOTS;i++)n+=ui_text_slots[i].occupied!=0;return n;}
+'''+ui_set+r'''
 int main(void){
- unsigned half=0;
- for(unsigned i=0;i<8192;i++){UIText*t=ui_text_reserve();if(!t)return 2;t->text[0]=i+1;if(i==4095)for(UITextBlock*b=ui_text_block;b;b=b->previous)half++;}
- unsigned blocks=0;for(UITextBlock*b=ui_text_block;b;b=b->previous)blocks++;
- char message[180];snprintf(message,sizeof(message),"4096->8192 changes: %u->%u retained host blocks (%zu bytes), engine references excluded",half,blocks,blocks*sizeof(UITextBlock));
- check("ESR-027",blocks<=half,message);
- while(ui_text_block!=&ui_initial_texts){UITextBlock*b=ui_text_block;ui_text_block=b->previous;free(b);}
+ game.process=(U)&setter;W txt[]={65,0};int all_ok=1;unsigned half=0;
+ for(unsigned i=0;i<8192;i++){if(!ui_set(3,10,txt))all_ok=0;if(i==4095)half=occupied();}
+ check("ESR-027",all_ok&&occupied()<=half&&occupied()==0&&refs==0&&widget_refs==1&&init_count==8192&&destroy_count==8192&&set_count==8192,"8192 successful UI sets, no growing host slots or mock temporary refs, widget retains own ref");
+ guard=0;unsigned before=init_count;
+ check("TEXT-01",!ui_set(3,10,txt)&&init_count==before&&!occupied(),"unverified ABI refuses before allocation");guard=1;
+ mode=5;before=destroy_count;check("TEXT-02",!ui_set(3,10,txt)&&destroy_count==before+1&&!occupied()&&!refs,"conversion refused before invocation: initialized value destroyed");
+ mode=0;release_ok=0;before=destroy_count;check("TEXT-03",!ui_set(3,10,txt)&&destroy_count==before&&occupied()==1,"unverified release leaves slot quarantined");release_ok=1;
+ mode=6;before=destroy_count;check("TEXT-04",!ui_set(3,10,txt)&&destroy_count==before&&occupied()==2,"modified input quarantined without destroying uncertain reference");
+ int fault_ok=1;
+ for(int m=1;m<=4;m++){mode=m;unsigned n=occupied();if(ui_set(3,10,txt)||occupied()!=n+1)fault_ok=0;}
+ check("TEXT-05",fault_ok&&occupied()==6,"init/convert/set/destroy exceptions each quarantine exactly one slot (host longjmp model)");
+ mode=0;U retained=ui_text_slots[0].value.text[0];
+ check("TEXT-06",ui_set(3,10,txt)&&occupied()==6&&ui_text_slots[0].value.text[0]==retained,"normal updates after isolated faults preserve quarantined value");
+ mode=2;ui_set(3,10,txt);ui_set(3,10,txt);before=init_count;mode=0;
+ check("TEXT-07",occupied()==UI_TEXT_SLOTS&&!ui_set(3,10,txt)&&init_count==before,"fault capacity exhausted safely, no unbounded allocation or overwrite");
+ return 0;
+}
+''')
+
+# Exact property identity and full byte guard: no game calls.
+run("text-abi",r'''
+static U image=0x10000000;
+#include "text_abi.h"
+'''.replace('#include "text_abi.h"','')+r'''
+static unsigned mutation;
+static U q(U a);
+static D d(U a);
+static int rd(U a,void*out,U n);
+static int code_page(U a){return a&&mutation!=5;}
+#include "text_abi.h"
+static const TextAbi*current;
+static U prop=0x20000000;
+static U q(U a){
+ if(a==prop)return image+current->vt+(mutation==1);
+ if(a==prop+8)return image+current->fieldclass+(mutation==2);
+ if(a==image+current->vt+0x148)return image+current->destroy+(mutation==3);
+ if(a==image+current->vt+0x160)return image+current->init;
+ return 0;
+}
+static D d(U a){if(a==prop+0x30)return mutation==6?2:1;if(a==prop+0x34)return 16;if(a==prop+0x44)return 16;return 0;}
+static int rd(U a,void*out,U n){
+ const unsigned char*data=0;
+ if(a==image+current->init&&n==270)data=current->init_bytes;
+ if(a==image+current->destroy&&n==67)data=text_destroy_bytes;
+ if(a==image+current->convert&&n==192)data=current->convert_bytes;
+ if(!data)return 0;memcpy(out,data,n);if(mutation==4)((unsigned char*)out)[n-1]^=1;return 1;
+}
+int main(void){
+ int yes=1,no=1;
+ for(int i=0;i<2;i++){
+  current=&text_abis[i];mutation=0;
+  if(!text_property_ok(current,prop,16)||!text_abi_ok(current))yes=0;
+  for(unsigned m=1;m<=6;m++){mutation=m;if(text_property_ok(current,prop,16)&&text_abi_ok(current))no=0;}
+ }
+ check("TEXT-08",yes,"both archived exact FText ABI profiles accepted");
+ check("TEXT-09",no,"wrong property type/vtable, slot, final body byte, non-code and array dimension rejected");
  return 0;
 }
 ''')

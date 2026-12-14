@@ -56,3 +56,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - AUDIT-04 f4b3075ebd56 CI 49400997849: 38 PASS / 2 FAIL / 0 harness errors, existing suite PASS, Windows native cross-compile PASS, no runtime artifact. Archived live AMP fixture now recovered for ESR-025; new validation pending CI.
 
 - AUDIT-05 2814d61e82bd CI 49401606178: 45 PASS / 1 FAIL / 0 errors; old suite PASS; x64 compile PASS. Historical fixture matches all 18 entries, all pair swaps rejected, unreadable species and stale numeric IDs rejected, relocated IDs accepted. FText resource growth remains failed. See quality/results/49401606178.json. No real game run, no release.
+
+- FText static audit: exact original GOG/Steam EXEs, registration/constructor/vtable/init/destroy/convert recovered; proposed bounded owned temporary. Historical stable unique-slot invariant intentionally replaced with 8192 successful updates plus quarantine preservation; retain former evidence. Native/Blueprint integration and real memory measurement remain BLOCKED.

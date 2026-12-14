@@ -53,25 +53,42 @@ static U ui_create(U pc,U cls){U p[4]={pc,cls,pc,0};if(!ui_call(UF_CREATE,ui_cdo
 /* W_Text_C wraps a native text widget. Find SetText by inheritance on the actual
    instance; Blueprint UFunctions are accepted only with the verified 16-byte ABI. */
 static U ui_find_method(U cls,const char*fn){for(int j=0;cls&&j<32;j++,cls=q(cls+0x40)){U f=q(cls+0x48);for(int i=0;f&&i<512;i++){char n[256];if(!object_valid(f)||!objname(f,n))break;if(eq(n,fn)&&r16(f+0xb6)==16&&r16(f+0xb8)==65535&&code_page(q(f+0xd8)))return f;U next=q(f+0x28);if(next==f)break;f=next;}}return 0;}
-/* Keep the 0.6.1 conversion ABI: zeroed output, no unverified FText
-   constructor/destructor or guessed ownership transfer. Stable storage grows
-   on demand instead of stopping at 128 batches. */
+/* FText lifetime: exact property ABI and engine-owned init/destroy.
+   Only successful synchronous calls may recycle a temporary. */
 #include "text_storage.inc"
 static int engine_locale=-1;
 static U text_vfn(U p,D off){U f=q(q(p)+off);return executable(f)&&code_page(f)?f:0;}
 static void ui_engine_language(void){if(!ui_fn_ok(UF_LANGUAGE))return;U f=uf[UF_LANGUAGE].obj,p=findprop(f,"ReturnValue");if(!p||d(p+0x34)!=16||d(p+0x44)!=0||d(p+0x30)!=1||!(q(p+0x38)&0x400))return;U init=text_vfn(p,0x160),destroy=text_vfn(p,0x148);if(!init||!destroy)return;FString ret={0};char lang[64]={0};int valid=0;((void(*)(U,U))init)(p,(U)&ret);__try {if(ui_call(UF_LANGUAGE,ui_cdo(UF_LANGUAGE),&ret)&&ret.num>1&&ret.num<=64&&ret.cap>=ret.num&&ret.cap<4096){W b[64];if(rd((U)ret.data,b,ret.num*2)&&b[ret.num-1]==0){valid=1;for(int i=0;i<ret.num;i++){if(b[i]>127){valid=0;break;}lang[i]=(char)b[i];}}}} __finally {((void(*)(U,U))destroy)(p,(U)&ret);}if(valid){D next=(D)locale_match(lang);if((int)next!=engine_locale||!locale_generation){engine_locale=(int)next;locale_index=next;locale_generation++;str("LANGUAGE ");str(locales[next].code);str("\r\n");}}}
 static void ui_num(W*b,int*at,U n){W tmp[24];int i=0;do{tmp[i++]=(W)('0'+n%10);n/=10;}while(n);while(i)b[(*at)++]=tmp[--i];}
+#include "text_lifecycle.inc"
 static int ui_set(int index,U o,const W*s){
- U f=ui_find_method(q(o+0x10),"SetText");if(!f){metric("UI_TEXT_METHOD_FAIL_FIELD=",index);return 0;}
- int n=0;while(s[n])n++;
- UIText*p=ui_text_reserve();if(!p){str("UI_TEXT_STORAGE_OOM\r\n");return 0;}
- p->s=(FString){(W*)s,n+1,n+1};int stage=1;
+ U f=ui_find_method(q(o+0x10),"SetText");
+ if(!f){metric("UI_TEXT_METHOD_FAIL_FIELD=",index);return 0;}
+ TextLifecycle l={0};
+ if(!text_lifecycle_prepare(o,f,&l)){static int logged;if(!logged){logged=1;str("UI_TEXT_LIFECYCLE_ABI_REJECT\r\n");}return 0;}
+ int n=0;while(n<256&&s[n])n++;if(n==256)return 0;
+ UIText*p=ui_text_reserve();if(!p){static int logged;if(!logged){logged=1;str("UI_TEXT_QUARANTINE_FULL\r\n");}return 0;}
+ volatile int stage=1;int ok=0;
  __try {
-  if(!ui_call(UF_TEXT,ui_cdo(UF_TEXT),p)){metric("UI_TEXT_CONVERT_FAIL_FIELD=",index);return 0;}
-  p->s=(FString){0};if(!p->text[0]){metric("UI_TEXT_EMPTY_FIELD=",index);return 0;}
-  stage=2;((void(*)(U,U,void*))(image+profile->process))(o,f,p->text);
- } __except(1){p->s=(FString){0};metric("UI_TEXT_EXCEPTION_FIELD=",index);metric("UI_TEXT_EXCEPTION_STAGE=",stage);return 0;}
- return 1;
+  ((void(*)(U,U))l.init)(l.prop,(U)p->text);
+  stage=2;p->s=(FString){(W*)s,n+1,n+1};
+  int converted=ui_call(UF_TEXT,l.cdo,p);
+  p->s=(FString){0};
+  if(converted&&p->text[0]){
+   stage=3;U before[2]={p->text[0],p->text[1]};
+   ((void(*)(U,U,void*))(image+profile->process))(o,l.setter,p->text);
+   if(p->text[0]!=before[0]||p->text[1]!=before[1]){str("UI_TEXT_INPUT_CHANGED; slot quarantined\r\n");return 0;}
+   ok=1;
+  }
+  stage=4;
+  if(!text_lifecycle_release_ok(&l,p)){str("UI_TEXT_RELEASE_REJECT; slot quarantined\r\n");return 0;}
+  ((void(*)(U,U))l.destroy)(l.prop,(U)p->text);
+ } __except(1){
+  p->s=(FString){0};metric("UI_TEXT_EXCEPTION_FIELD=",index);metric("UI_TEXT_EXCEPTION_STAGE=",stage);
+  str("UI_TEXT_SLOT_QUARANTINED\r\n");return 0;
+ }
+ ui_text_recycle(p);
+ return ok;
 }
 static int ui_bind_texts(U a,U b,int*changed){U c[4]={ui_ptr(a,"Text"),ui_ptr(a,"AdditionalText"),ui_ptr(b,"Text"),ui_ptr(b,"AdditionalText")};Binding next[4];*changed=0;for(int i=0;i<4;i++){next[i]=capture_binding(c[i]);if(!next[i].obj||!ui_find_method(next[i].cls,"SetText")){metric("UI_TEXT_REBIND_PENDING_FIELD=",i);return 0;}if(!valid_binding(utext[i])||utext[i].obj!=next[i].obj||utext[i].serial!=next[i].serial)*changed=1;}for(int i=0;i<4;i++)utext[i]=next[i];return 1;}
 static int ui_update(U xp,int fresh){

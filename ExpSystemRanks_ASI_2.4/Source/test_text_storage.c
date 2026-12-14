@@ -1,13 +1,22 @@
 #include <assert.h>
 #include <stdio.h>
-#include <stdlib.h>
 #include <stdint.h>
 typedef uint16_t W;typedef uint64_t U;typedef struct {W* data; int num,cap;} FString;
 #include "text_storage.inc"
 int main(void){
- UIText* slots[4097];
- for(unsigned i=0;i<4097;i++){slots[i]=ui_text_reserve();assert(slots[i]);assert(!slots[i]->s.data&&!slots[i]->s.num&&!slots[i]->s.cap&&!slots[i]->text[0]&&!slots[i]->text[1]);slots[i]->text[0]=(U)i+1;slots[i]->text[1]=0x12345678;}
- for(unsigned i=0;i<4097;i++){assert(slots[i]->text[0]==(U)i+1);assert(slots[i]->text[1]==0x12345678);}
- while(ui_text_block!=&ui_initial_texts){UITextBlock*b=ui_text_block;ui_text_block=b->previous;free(b);}
- puts("PASS 4097 unique zeroed stable text slots, no 128 update cap");return 0;
+ /* Same 4097+ successful updates, now recycle only after caller asserts
+    engine destroy completed. Retained fault slots must never be reused. */
+ UIText*quarantine=ui_text_reserve();assert(quarantine);quarantine->text[0]=0x12345678;
+ UIText*first=0;
+ for(unsigned i=0;i<8192;i++){
+  UIText*p=ui_text_reserve();assert(p&&p!=quarantine);
+  if(!first)first=p;assert(p==first);
+  assert(!p->s.data&&!p->s.num&&!p->s.cap&&!p->text[0]&&!p->text[1]);
+  p->text[0]=(U)i+1;ui_text_recycle(p);
+  assert(quarantine->text[0]==0x12345678);
+ }
+ for(unsigned i=1;i<UI_TEXT_SLOTS;i++){UIText*p=ui_text_reserve();assert(p);p->text[0]=i;}
+ assert(!ui_text_reserve());
+ puts("PASS 8192 reusable zeroed FText slots, no 128 update cap; quarantined values preserved and exhaustion bounded");
+ return 0;
 }
