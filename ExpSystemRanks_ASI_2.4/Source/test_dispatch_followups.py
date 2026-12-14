@@ -19,7 +19,9 @@ static unsigned action,mcm_calls,language_calls,ui_calls,mcm_cancels;
 #ifndef BASELINE
 static unsigned ui_cancels,deferred;
 #endif
+#ifndef BASELINE
 static U GetTickCount64(void){return clock_ms;}
+#endif
 static U perf_clock(void){return clock_ms*1000;}
 static U perf_elapsed(U a,U b){return b-a;}
 static int dispatch_context_ready(void){return context_ok;}

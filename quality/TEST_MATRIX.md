@@ -78,3 +78,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 
 - ESR-044 `512d4e5ad2b1` CI 49409669180/job 152081191826: exact old/new initialization replay PASS (historical defect reproduced), independent audit 63/0/0, legacy suite and native Windows x64 PASS. No game acceptance; Vortex skipped.
 - ESR-045 candidate: test_dispatch_followups.py added; deadline and context checks do not forcibly abort running call; CI pending. ESR-010 remains OPEN.
+
+- ESR-045 `8371a321bfa3` CI 49410021672/job 152082447839: FAIL existing suite because baseline mock GetTickCount64 unused under -Werror; actual follow-up replay did not execute. Independent audit 63/0/0 and x64 cross-build PASS, Vortex skipped. Correct the unused test mock only; retain negative history.
