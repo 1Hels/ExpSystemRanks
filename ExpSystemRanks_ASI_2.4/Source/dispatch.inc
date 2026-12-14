@@ -180,7 +180,9 @@ static void dispatch_backoff(U now){
 static int dispatch_install_prepared(U original,U now){
  if(!change_slot(original,(U)&rank_tick)){mcm_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return 0;}
  dispatch_deadline=GetTickCount64()+3000;dispatch_running_warned=0;
- dispatch_failures=0;dispatch_retry_at=0;hook_installed=DISPATCH_IN_FLIGHT;dispatch_queued++;
+ /* Slot installation is admission, not execution. Preserve the failure
+    streak until a callback completes and its slot is restored. */
+ hook_installed=DISPATCH_IN_FLIGHT;dispatch_queued++;
  U previous=__atomic_load_n(&request_ticket,__ATOMIC_RELAXED);
  __atomic_store_n(&request_ticket,ticket_next(previous),__ATOMIC_RELEASE);
  if(dispatch_verbose)str("RANK_PROBE_QUEUED tick vtable; conditional rank sync\r\n");
@@ -264,7 +266,8 @@ static void dispatch_poll(void){
  U current_vt=valid_binding(rank_engine)?q(rank_engine.obj):0;
  int restore_allowed=executable(tick_slot)||(current_vt&&tick_slot>=current_vt&&tick_slot-current_vt<2048);
  if(restore_allowed&&change_slot((U)&rank_tick,__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))){hook_installed=DISPATCH_IDLE;
-  if(state==1)dispatch_backoff(now);
+  if(state==TICKET_QUEUED)dispatch_backoff(now);
+  else if(state==TICKET_DONE){dispatch_failures=0;dispatch_retry_at=0;}
   if(delay&&sync_cooldown>delay){sync_cooldown=delay;str("RANK_SYNC_RETRY_SCHEDULED\r\n");}
   if(recovering&&attempted&&success)str("RANK_SYNC_RECOVERED\r\n");
   if(dispatch_verbose)str("TICK_SLOT_RESTORED\r\n");}else{tick_cache_clear();str("TICK_SLOT_RESTORE_REJECT; game-thread dispatch quarantined, XP worker remains active\r\n");hook_installed=DISPATCH_QUARANTINED;}__atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_IDLE),__ATOMIC_RELEASE);

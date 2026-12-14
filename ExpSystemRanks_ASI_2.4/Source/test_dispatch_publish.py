@@ -32,8 +32,9 @@ int main(void){
  clock_ms=100;swap_ok=0;
  assert(!dispatch_install_prepared(17,clock_ms));
  assert(ticket_state(request_ticket)==TICKET_IDLE&&hook_installed==DISPATCH_IDLE&&cancels==1&&backoffs==1&&!early_claims);
- clock_ms=5000;swap_ok=1;
+ clock_ms=5000;swap_ok=1;dispatch_failures=2;
  assert(dispatch_install_prepared(17,clock_ms));
+ assert(dispatch_failures==2);
  assert(ticket_state(request_ticket)==TICKET_QUEUED&&hook_installed==DISPATCH_IN_FLIGHT&&dispatch_deadline==8000&&dispatch_queued==1&&!early_claims);
  U old=request_ticket;assert(ticket_claim(&request_ticket,old));
  assert(dispatch_poll_action(ticket_state(request_ticket),99999,dispatch_deadline)==JOB_RUNNING);
