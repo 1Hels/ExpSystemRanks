@@ -1,0 +1,207 @@
+{
+  "runtime_sha": "0ae54017c2b0f5265f32f8571d9ccd3a8f77f71e",
+  "audit_sha": "8977fb2b3b17212f88ec0f222f626877359d5550",
+  "run_id": 49398359704,
+  "job_id": 152041017683,
+  "legacy_step": "success",
+  "legacy_explicit_pass_messages": [
+    "PASS combined reference frame: 18022 XP",
+    "PASS rank mapping and command gating",
+    "PASS MCM policy, 47 IDs, invalid thresholds/rates, rank decrease at constant XP",
+    "PASS death policy: off/on, stable multi-slot, gain, rollback, pawn change, missing read, clamp, 64-bit penalty",
+    "PASS 18 locale variants, 144 rank names, engine aliases, native evidence, ambiguous/empty rejection",
+    "PASS 4097 unique zeroed stable text slots, no 128 update cap",
+    "PASS exact PE profiles, DCR profile agreement, Steam direct/two observed jump targets and rejection cases",
+    "PASS dynamic Tick slot selection, relocation, ambiguity and bounded search",
+    "PASS MCM expedited recalculation, bounded retries, generation reset and normal cadence",
+    "PASS save routing: discovered platform, explicit choice, ambiguity and conflict",
+    "PASS layout activation: known regression, unknown read-only, strict native ABI heads",
+    "PASS reflected field bounds",
+    "PASS analytics xref byte candidates",
+    "PASS exact leaf accessor diagnostic",
+    "PASS analytics semantic candidates",
+    "PASS analytics offsets bounds and distinctness",
+    "PASS analytics probe scheduling",
+    "PASS blueprint strict subset policy",
+    "PASS opaque member candidate policy",
+    "PASS opaque semantic candidate",
+    "PASS static descriptor shape",
+    "PASS opaque chain correlation",
+    "PASS atomic table activation policy",
+    "PASS partial layout gate",
+    "PASS profiler clock conversion and aggregation",
+    "PASS dispatch cadence, rebind, change detection and failure recovery",
+    "PASS independent PDA values, pending, commit, save reload, XP, MCM generation and localization",
+    "PASS load-aware bounded fast XP scheduling, four paced samples, reload and normal cadence",
+    "PASS paired layout baseline validation, unchanged geometry, idempotent targets, bounded retry",
+    "PASS independent manager/MCM recovery, context wake and bounded backoff",
+    "PASS dispatch quarantine, immutable original, wall-clock timeout, running job protection and independent recovery",
+    "PASS actual Tick cache, changed pointer, recycled owner, boundary, expiry, forced scan and copied vtable",
+    "PASS actual dispatch publication: failed swap and early callback cannot claim unpublished job",
+    "PASS actual cleaner selection, deep clone, alias rejection, retained rows, round-trip, rollback (mock Unreal property ABI); named catalog 1470/FNV 8454a7f2",
+    "PASS actual OOZ campaign decoder: selected slot, 0/positive deaths, unknown, invalid header, CRC, duplicate IDs, negative value"
+  ],
+  "acceptance_step": "failure",
+  "summary": {
+    "PASS": 24,
+    "FAIL": 7,
+    "ERROR": 0
+  },
+  "tests": [
+    {
+      "status": "PASS",
+      "id": "MAP-01",
+      "detail": "stable valid sparse map"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-02",
+      "detail": "changed header rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-03",
+      "detail": "unreadable payload rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "MAP-04",
+      "detail": "invalid bucket rejected"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-021",
+      "detail": "torn payload with unchanged header: before=(10,20), after=(11,21), mixed=(10,21)"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-022",
+      "detail": "duplicate keys in artifact-like TSet must not inflate count"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-01",
+      "detail": "matching object/class/index/serial"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-02",
+      "detail": "serial changed"
+    },
+    {
+      "status": "PASS",
+      "id": "BIND-03",
+      "detail": "excluded object flags"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-023",
+      "detail": "old GUObject item still readable but current registry chunk changed"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-01",
+      "detail": "initial three samples cannot commit"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-02",
+      "detail": "actual reward and combined XP formula"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-03",
+      "detail": "bad artifact source holds XP without zeroing committed value"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-04",
+      "detail": "recovery requires four paced calls (clock supplied by caller)"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-05",
+      "detail": "fourth complete frame restores XP"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-06",
+      "detail": "missing region source rejected"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-07",
+      "detail": "no commit without valid player"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-08",
+      "detail": "new artifact counted exactly once"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-09",
+      "detail": "death reader pending cannot silently waive penalty"
+    },
+    {
+      "status": "PASS",
+      "id": "XP-10",
+      "detail": "exact death penalty and restored XP"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-024",
+      "detail": "failed ready-state publication must retry even when next frame unchanged"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-01",
+      "detail": "reference SID map accepted"
+    },
+    {
+      "status": "PASS",
+      "id": "SID-02",
+      "detail": "wrong Flesh anchor rejected"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-025",
+      "detail": "Rat/Chimera exchanged, all three current anchors still correct"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-01",
+      "detail": "startup fast sampling"
+    },
+    {
+      "status": "PASS",
+      "id": "SCHED-02",
+      "detail": "ordinary idle pending exits fast mode"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-026",
+      "detail": "continuously changing pending candidate must have hard fast-mode ceiling"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-01",
+      "detail": "quarantined dispatch cannot freeze worker or reinstall"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-02",
+      "detail": "queued job cancels at deadline"
+    },
+    {
+      "status": "PASS",
+      "id": "DISP-03",
+      "detail": "already-running game-thread call not forcibly cancelled"
+    },
+    {
+      "status": "FAIL",
+      "id": "ESR-027",
+      "detail": "4096->8192 changes: 32->64 retained host blocks (263168 bytes), engine references excluded"
+    }
+  ]
+}

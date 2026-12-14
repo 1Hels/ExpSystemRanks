@@ -5,6 +5,7 @@ on:
     paths:
       - 'ExpSystemRanks_ASI_2.4/**'
       - '.github/workflows/build-esr-asi.yml'
+      - 'quality/audit_runtime.py'
 permissions:
   contents: read
 jobs:
@@ -23,6 +24,8 @@ jobs:
           lld-link --version
       - name: Run existing tests
         run: bash ExpSystemRanks_ASI_2.4/Source/run_tests.sh
+      - name: Mandatory independent acceptance gate
+        run: python3 quality/audit_runtime.py
       - name: Build native Windows x64 binaries
         run: |
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}

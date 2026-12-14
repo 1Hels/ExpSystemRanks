@@ -45,3 +45,8 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - UE4SS 2.2 TEST_RESULTS: production icon mock eight tiers, XP, no redundant imports, rank decrease/increase, failed import recovery, setter retry, bounded retries, recreated PDA and missing/ambiguous Icon safety; not actual marshaling/rendering.
 - UE4SS DeathReader TEST_RESULTS/INTEGRATION_TESTS: 12 upstream compressed streams (dickens 10,192,446 / xml 5,345,280 bytes), cross-codec same output, no independent plaintext reference, malformed fuzz safety not established, actual Windows integration not tested; synthetic 7 cases PASS.
 - Source differential: old ASI 2.4 at f9e913747cbe vs Alpha2 0ae54017: mcm_policy.inc, rank_policy.inc, locale_table.inc, named_catalog.inc, death_policy.inc, xp_gate.inc, text_storage.inc, EmbeddedOozC.cpp identical; mutant_reward, npc_reward, weight and species arrays, default thresholds identical. Actual combined arithmetic unchanged. This is not a full UE4SS differential runtime test. It demonstrates many weaknesses predate shared core; do not falsely attribute all to 2.5.
+
+## Audit run records
+- AUDIT-01 96c50854e7eb, CI 49397837595: 24 PASS / 7 FAIL / 0 harness errors; legacy suite pass; rejection.
+- AUDIT-02 8977fb2b3b17, CI 49398359704: same runtime, strengthened export and memory tests, 24 PASS / 7 FAIL / 0 errors; rejection. Full per-case results committed. 
+- Both original game EXEs match exact 2.1 profiles and original static Tick/FName/ProcessEvent heads; live detours not established. Local release 2.6 ASI archive CRC, SHA256 and PE checked independently. Alpha2 archive only CI-verified in accessible evidence; no Windows acceptance.
