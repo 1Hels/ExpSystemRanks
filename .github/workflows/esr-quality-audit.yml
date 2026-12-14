@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'quality/audit_runtime.py'
+      - 'ExpSystemRanks_ASI_2.4/Source/**'
       - '.github/workflows/esr-quality-audit.yml'
 permissions:
   contents: read

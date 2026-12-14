@@ -124,7 +124,8 @@ int main(void){
 # Actual progression and XP gate, real reward policy and catalog, injected
 # engine reads and file-export failure. Test does not pretend to emulate UE.
 progression=section("static void progression(U o,","#include \"analytics_layout_policy.h\"")
-run("progression",r'''
+export_fn=section("static void export_state(","static const char* xp_wait_reason;")
+progression_mock=r'''
 #include "mcm_policy.inc"
 typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 static U image=1,bound=1,boundcls=2,bounditem=3;
@@ -136,20 +137,29 @@ static U lastxp,lastkills,pending_xp,pending_kills,lastframe[9],pendingframe[9],
 static struct {struct {unsigned char id[16];} sample;} death_binding;
 static unsigned char last_death_id[16];
 static D settings_generation,committed_generation,pending_count;
-static int xp_have,hold,exported,last_death_enabled;
+static int xp_have,hold,exported,last_death_enabled,last_actual_rank=-1,write_failed;
+static D locale_index,locale_generation,last_export_lang;
+typedef void* H;
+static W statepath[16]={1},temppath[16]={2};static H logf=(H)1;
+static const W dummy[]={0};static struct {const char*code;const W*tier[8];} locales[2]={{"en",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy}},{"ru",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy}}};
 static const char*xp_wait_reason;
 static unsigned source_failure;
 static unsigned exports,export_ready,fail_export,artifact_count=2;
 static int valid_context=1,mask=7,broken_map=0,new_context=0,death_ready=1;
-static U deaths=0,emitted;
+static U deaths=0,emitted,temp_xp;static int temp_ready;
 static int samebytes(const unsigned char*a,const unsigned char*b,D n){return !memcmp(a,b,n);}
-static void str(const char*s){(void)s;}static void metric(const char*s,U x){(void)s;(void)x;}static void field(const char*s,U x){(void)s;(void)x;}
+static void str(const char*s){if(logf==(H)2){if(!strcmp(s,"status=ready\r\n"))temp_ready=1;else if(!strcmp(s,"status=pending\r\n"))temp_ready=0;}}
+static void metric(const char*s,U x){if(logf==(H)2&&!strcmp(s,"experience="))temp_xp=x;}
+static void field(const char*s,U x){(void)s;(void)x;}static void dec(U x){(void)x;}static void utf8(const W*s){(void)s;}
+static H CreateFileW(const W*a,D b,D c,void*d,D e,D f,H g){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;exports++;temp_ready=0;temp_xp=0;return (H)2;}
+static int CloseHandle(H h){return h==(H)2;}
+static int MoveFileExW(const W*a,const W*b,D flags){(void)a;(void)b;(void)flags;if(fail_export)return 0;if(temp_ready){emitted=temp_xp;export_ready++;}return 1;}
 static U GetTickCount64(void){return 1;}
 static int valid_binding(Binding b){return b.obj!=0;}
 static int load_player_ready(void){return valid_context;}
 static int validate_sid_anchors(void){return 1;}
 static int source_failure_note(unsigned x){int c=source_failure!=x;source_failure=x;return c;}
-static void export_state(const U*f,int ready){exports++;if(fail_export)return;exported=ready?2:1;if(ready){emitted=f[0];export_ready++;}}
+/* ACTUAL_EXPORT_INSERT */
 static void hold_xp(const char*s){xp_wait_reason=s;hold=1;pending_count=0;if(exported!=1)export_state(0,0);}
 static int new_player_context(void){return new_context;}
 static void commit_player_context(void){}
@@ -157,7 +167,9 @@ static int sid(U base,D id,char*s){(void)base;if(id==999){strcpy(s,"Uncatalogued
 static int snapmap(U o,D off,D stride,D*n){(void)o;(void)stride;if(broken_map&&off==table_live.artifacts)return 0;*n=off==table_live.artifacts?artifact_count:off==table_live.anomalies?3:1;return 1;}
 static int extras(U*e){U x[]={1,2,3,4,1,1};memcpy(e,x,sizeof(x));return mask;}
 static int death_adjust(U base,D rate,U*out){if(rate&&!death_ready)return 0;death_total=deaths*rate;*out=base>death_total?base-death_total:0;return 1;}
-'''+ "\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',progression])+r'''
+'''
+progression_mock=progression_mock.replace("/* ACTUAL_EXPORT_INSERT */",'#include "rank_policy.inc"\n'+export_fn)
+run("progression",progression_mock+"\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',progression])+r'''
 static void sample(void){
  U g[14]={0},counts[18]={0};g[1]=2;g[10]=2;g[8]=1;g[9]=1;g[12]=1;g[11]=2;g[3]=5000;
  for(D i=0;i<18;i++)ids[i]=100+i;counts[3]=1;keys[0]=ids[3];keys[1]=999;vals[0]=vals[1]=1;
@@ -219,10 +231,11 @@ run("text-storage",r'''
 typedef struct {W* data;int num,cap;} FString;
 #include "text_storage.inc"
 int main(void){
- for(unsigned i=0;i<8192;i++){UIText*t=ui_text_reserve();if(!t)return 2;t->text[0]=i+1;}
+ unsigned half=0;
+ for(unsigned i=0;i<8192;i++){UIText*t=ui_text_reserve();if(!t)return 2;t->text[0]=i+1;if(i==4095)for(UITextBlock*b=ui_text_block;b;b=b->previous)half++;}
  unsigned blocks=0;for(UITextBlock*b=ui_text_block;b;b=b->previous)blocks++;
- char message[128];snprintf(message,sizeof(message),"8192 changes retain %u host blocks (%zu bytes), engine references excluded",blocks,blocks*sizeof(UITextBlock));
- check("ESR-027",blocks<=8,message);
+ char message[180];snprintf(message,sizeof(message),"4096->8192 changes: %u->%u retained host blocks (%zu bytes), engine references excluded",half,blocks,blocks*sizeof(UITextBlock));
+ check("ESR-027",blocks<=half,message);
  while(ui_text_block!=&ui_initial_texts){UITextBlock*b=ui_text_block;ui_text_block=b->previous;free(b);}
  return 0;
 }
