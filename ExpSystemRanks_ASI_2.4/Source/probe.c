@@ -33,7 +33,43 @@ if(f.data && f.cap>0 && f.cap<65536) ((void(*)(void*,void*))fre)((void*)alloc,f.
 static unsigned char entries[65536], bitmap[512]; static D slots;
 static D u32(const unsigned char*p){return (D)p[0]|((D)p[1]<<8)|((D)p[2]<<16)|((D)p[3]<<24);}
 static int active(D i){return (bitmap[i/8]>>(i%8))&1;}
-static int snapmap(U o,D off,D stride,D*count){unsigned char h[80],h2[80];if(off+80>0x830||!rd(o+off,h,80))return 0;D n=u32(h+8),cap=u32(h+12),bits=u32(h+40),free=u32(h+52);U ptr=from(h),bp=from(h+32);if(n>cap||cap>4096||bits!=n||free>n||n>sizeof(entries)/stride)return 0;*count=n-free;slots=n;if(!n){if(!rd(o+off,h2,80))return 0;for(int i=0;i<80;i++)if(h[i]!=h2[i])return 0;return 1;}if(!ptr||!rd(ptr,entries,(U)n*stride))return 0;D bytes=(bits+31)/32*4;if(bp){if(!rd(bp,bitmap,bytes))return 0;}else{if(bytes>16)return 0;for(D i=0;i<bytes;i++)bitmap[i]=h[16+i];}if(!rd(o+off,h2,80))return 0;for(int i=0;i<80;i++)if(h[i]!=h2[i])return 0;D c=0,buckets=u32(h+72);if(!buckets||buckets>8192||(buckets&(buckets-1)))return 0;for(D i=0;i<n;i++)if(active(i)){c++;unsigned char*e=entries+i*stride;D next=u32(e+stride-8),bucket=u32(e+stride-4);if(bucket>=buckets||(next!=0xffffffffu&&(next>=n||next==i||!active(next)))||bucket!=(u32(e)&(buckets-1)))return 0;}return c==*count;}
+static int snapmap(U o,D off,D stride,D*count){
+ /* Worker-owned scratch only. Double-read active payload/bitmap and header:
+    an unchanged TMap header alone does not establish a stable snapshot.
+    This is still not an atomic multi-manager snapshot. */
+ static unsigned char verify[65536],verify_bitmap[512];
+ static D seen_keys[8192];
+ unsigned char h[80],h2[80];
+ *count=0;slots=0;
+ if((stride!=12&&stride!=16)||off>0x830-80||!rd(o+off,h,80))return 0;
+ D n=u32(h+8),cap=u32(h+12),bits=u32(h+40),free=u32(h+52);U ptr=from(h),bp=from(h+32);
+ if(n>cap||cap>4096||bits!=n||free>n||n>sizeof(entries)/stride)return 0;
+ if(!n){if(!rd(o+off,h2,80))return 0;for(int i=0;i<80;i++)if(h[i]!=h2[i])return 0;return 1;}
+ D bytes=(bits+31)/32*4;
+ if(!ptr||!rd(ptr,entries,(U)n*stride))return 0;
+ if(bp){if(!rd(bp,bitmap,bytes))return 0;}else{if(bytes>16)return 0;for(D i=0;i<bytes;i++)bitmap[i]=h[16+i];}
+ if(!rd(o+off,h2,80))return 0;
+ for(int i=0;i<80;i++)if(h[i]!=h2[i])return 0;
+ if(!rd(ptr,verify,(U)n*stride))return 0;
+ if(bp){if(!rd(bp,verify_bitmap,bytes))return 0;}else for(D i=0;i<bytes;i++)verify_bitmap[i]=h2[16+i];
+ if(!rd(o+off,h2,80))return 0;
+ for(int i=0;i<80;i++)if(h[i]!=h2[i])return 0;
+ for(D i=0;i<bytes;i++)if(bitmap[i]!=verify_bitmap[i])return 0;
+ D c=0,buckets=u32(h+72);if(!buckets||buckets>8192||(buckets&(buckets-1)))return 0;
+ D hashcap=2;while(hashcap<n*2)hashcap*=2;
+ for(D i=0;i<hashcap;i++)seen_keys[i]=0;
+ for(D i=0;i<n;i++)if(active(i)){
+  c++;unsigned char*e=entries+i*stride;
+  for(D j=0;j<stride;j++)if(e[j]!=verify[i*stride+j])return 0;
+  D key=u32(e),next=u32(e+stride-8),bucket=u32(e+stride-4);
+  if(bucket>=buckets||(next!=0xffffffffu&&(next>=n||next==i||!active(next)))||bucket!=(key&(buckets-1)))return 0;
+  D pos=(key*2654435761u)&(hashcap-1);
+  while(seen_keys[pos]){if(u32(entries+(seen_keys[pos]-1)*stride)==key)return 0;pos=(pos+1)&(hashcap-1);}
+  seen_keys[pos]=i+1;
+ }
+ if(c!=n-free)return 0;
+ *count=c;slots=n;return 1;
+}
 static const D weights[]={5,10,15,20,25,27,30,35,40,50,55,60,65,70,75,80,85,90};
 static const char* species[]={"Tushkan","Rat","Blinddog","Flesh","Boar","MoldyBlinddog","Snork","Bloodsucker","Poltergeist","PseudoDog","Bayun","Deer","Burer","Controller","Pseudogiant","Object68","Chimera","JadedChimera"};
 static int sid(U base,D id,char*out){unsigned char e[32],txt[256];if(id>=262144)return 0;U p=q(base+profile->sid+(U)(id/1024)*8);if(!p||!rd(p+(U)(id%1024)*32,e,32))return 0;D n=u32(e+8);if(n<2||n>128||!rd(from(e),txt,n*2)||txt[n*2-2]||txt[n*2-1])return 0;for(D i=0;i<n-1;i++){unsigned char c=txt[i*2];if(txt[i*2+1]||!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'))return 0;out[i]=c;}out[n-1]=0;return 1;}
@@ -58,15 +94,32 @@ typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 static Binding managers[3];
 static const char* manager_names[]={"SaveLoadManager","TimeManager","WorldMapManager"};
 static const D manager_sizes[]={0x260,0x138,0x2a8};
-static int valid_binding(Binding b){return b.obj&&q(b.item)==b.obj&&d(b.item+0x10)==b.serial&&d(b.obj+0xc)==b.index&&q(b.obj+0x10)==b.cls&&d(b.cls+0x58)==b.size&&!(d(b.obj+8)&0x30);}
+static int valid_binding(Binding b){
+ /* A cached item can remain readable after registry storage is replaced.
+    Re-resolve the current chunk and reject failed reads (including zero
+    serial/index fields). Do not require nonzero serial without ABI evidence. */
+ if(!profile||!b.obj||!b.cls||!b.item||!b.size)return 0;
+ U arr=image+profile->gobj+0x10,chunks=0,ch=0,obj=0,cls=0,chunks2=0,ch2=0;
+ D num=0,nc=0,serial=0,index=0,size=0,flags=0;
+ if(!rd(arr,&chunks,8)||!chunks||!rd(arr+0x14,&num,4)||b.index>=num||!rd(arr+0x1c,&nc,4)||nc>1024||b.index/65536>=nc)return 0;
+ U loc=chunks+8ULL*(b.index/65536);
+ if(!rd(loc,&ch,8)||!ch||ch+24ULL*(b.index%65536)!=b.item)return 0;
+ if(!rd(b.item,&obj,8)||obj!=b.obj||!rd(b.item+0x10,&serial,4)||serial!=b.serial||
+    !rd(b.obj+0xc,&index,4)||index!=b.index||!rd(b.obj+0x10,&cls,8)||cls!=b.cls||
+    !rd(b.cls+0x58,&size,4)||size!=b.size||!rd(b.obj+8,&flags,4)||(flags&0x30))return 0;
+ return rd(arr,&chunks2,8)&&chunks2==chunks&&rd(loc,&ch2,8)&&ch2==ch&&
+        rd(b.item,&obj,8)&&obj==b.obj&&rd(b.item+0x10,&serial,4)&&serial==b.serial;
+}
 static U bound,boundcls,bounditem;static D boundserial,boundindex;static int auto_mode;static U lastxp,lastkills;static int xp_have,hold;static U pending_xp,pending_kills;static D pending_count,reject_count;static int exported; static U lastframe[9], pendingframe[9];
 static U last_death_base,last_death_total;static unsigned char last_death_id[16];static int last_death_enabled,last_actual_rank=-1;static D last_export_lang;
 static void utf8(const W*s){char out[256];unsigned n=0;for(unsigned i=0;s[i]&&n+4<sizeof(out);i++){unsigned c=s[i];if(c>=0xd800&&c<=0xdbff&&s[i+1]>=0xdc00&&s[i+1]<=0xdfff)c=0x10000+((c-0xd800)<<10)+(s[++i]-0xdc00);if(c<128)out[n++]=(char)c;else if(c<2048){out[n++]=(char)(0xc0|(c>>6));out[n++]=(char)(0x80|(c&63));}else if(c<65536){out[n++]=(char)(0xe0|(c>>12));out[n++]=(char)(0x80|((c>>6)&63));out[n++]=(char)(0x80|(c&63));}else{out[n++]=(char)(0xf0|(c>>18));out[n++]=(char)(0x80|((c>>12)&63));out[n++]=(char)(0x80|((c>>6)&63));out[n++]=(char)(0x80|(c&63));}}out[n]=0;str(out);}
 static void export_state(const U*f,int ready){
- if(!statepath[0])return;H prevlog=logf;H fh=CreateFileW(temppath,0x40000000,0,0,2,0x80,0);if(fh==(H)-1)return;logf=fh;write_failed=0;
+ /* Invalidate the publication status before any write attempt. On failure
+    the next unchanged complete frame must retry; last computed XP is separate. */
+ exported=0;if(!statepath[0])return;H prevlog=logf;H fh=CreateFileW(temppath,0x40000000,0,0,2,0x80,0);if(fh==(H)-1){str("STATE_EXPORT_REJECT open\r\n");return;}logf=fh;write_failed=0;
  str("format_version=1\r\n");str(ready?"status=ready\r\n":"status=pending\r\n");str("edition=ASI\r\nversion=1.0.1\r\nlanguage=");str(locales[locale_index].code);str("\r\n");metric("death_penalty_per_death=",rates[39]);str(rates[39]?"death_penalty_enabled=true\r\n":"death_penalty_enabled=false\r\n");
  if(ready){D tier=1;while(tier<8&&f[0]>=thresholds[tier])tier++;metric("experience=",f[0]);metric("experience_before_death_penalty=",last_death_base);metric("death_penalty_total=",last_death_total);str("death_campaign_id=");if(last_death_enabled){char h[33];for(int i=0;i<16;i++){h[i*2]="0123456789ABCDEF"[last_death_id[i]>>4];h[i*2+1]="0123456789ABCDEF"[last_death_id[i]&15];}h[32]=0;str(h);}else str("NONE");str("\r\n");if(tier<8)metric("next_rank_experience=",thresholds[tier]);else str("next_rank_experience=MAX\r\n");metric("experience_to_next_rank=",tier<8?thresholds[tier]-f[0]:0);str("experience_display=");dec(f[0]);str(" / ");if(tier<8)dec(thresholds[tier]);else str("MAX");str("\r\n");metric("gamma_tier=",tier);str("gamma_title_ru=");utf8(locales[1].tier[tier-1]);str("\r\ngamma_title_en=");utf8(locales[0].tier[tier-1]);str("\r\ngamma_title_localized=");utf8(locales[locale_index].tier[tier-1]);str("\r\n");if(last_actual_rank<0)str("game_rank=-1\r\n");else metric("game_rank=",last_actual_rank);metric("game_rank_target=",rank_for_xp(f[0]));metric("kills_total=",f[1]);metric("core_xp=",f[2]);metric("main_quests=",f[3]);metric("side_quests=",f[4]);metric("hours=",f[5]);metric("locations=",f[6]);metric("hubs=",f[7]);metric("regions=",f[8]);}
- int ok=!write_failed;CloseHandle(fh);logf=prevlog;if(!ok||!MoveFileExW(temppath,statepath,9))str("STATE_EXPORT_REJECT\r\n");else{exported=ready?2:1;last_export_lang=locale_generation;}
+ int ok=!write_failed;if(!CloseHandle(fh))ok=0;logf=prevlog;if(!ok||!MoveFileExW(temppath,statepath,9))str("STATE_EXPORT_REJECT\r\n");else{exported=ready?2:1;last_export_lang=locale_generation;}
 }
 static const char* xp_wait_reason;
 static unsigned xp_source_failure;

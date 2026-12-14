@@ -26,6 +26,13 @@ jobs:
       - name: Adversarial acceptance of actual production code
         if: always()
         run: python3 quality/audit_runtime.py
+      - name: Compile native binaries for audit only (no runtime distribution)
+        if: always()
+        run: |
+          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
+          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll
+          bash ExpSystemRanks_ASI_2.4/Source/build.sh
+          file ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

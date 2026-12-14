@@ -13,9 +13,19 @@ def section(a,b):
     i=p.index(a)
     return p[i:p.index(b,i)]
 def line(a):
-    rows=[s for s in p.splitlines() if s.startswith(a) and "{" in s]
+    rows=[m.start() for m in re.finditer(r"^"+re.escape(a)+r"[^\n]*\{",p,re.M)]
     if len(rows)!=1: raise RuntimeError(f"anchor {a}: {len(rows)}")
-    return rows[0]
+    # These C helpers use balanced braces and have no brace characters in
+    # their string literals or comments. Extract the entire function body.
+    start=rows[0]
+    opening=p.index("{",start)
+    depth=1
+    for i in range(opening+1,len(p)):
+        if p[i]=="{": depth+=1
+        elif p[i]=="}":
+            depth-=1
+            if depth==0: return p[start:i+1]
+    raise RuntimeError(f"unclosed function {a}")
 base=r'''
 #include <stdio.h>
 #include <stdint.h>
@@ -47,7 +57,7 @@ def run(name, code):
 # Actual snapmap, with deterministic mock memory. Two valid consecutive engine
 # states can produce a third, torn frame without a changed TMap header.
 run("sparse-map",r'''
-static unsigned char header[80],oldrows[32],newrows[32];
+static unsigned char header[80],oldrows[32],newrows[32],external_bits[4];
 static int mode,hr,dr;
 static unsigned char entries[65536],bitmap[512];static D slots;
 static void w32(unsigned char*p,D x){memcpy(p,&x,4);}
@@ -56,6 +66,7 @@ static int rd(U a,void*out,U n){
  if(a==0x10100&&n==80){
   memcpy(out,header,80);if(mode==1&&hr>0)((unsigned char*)out)[79]^=1;hr++;return 1;
  }
+ if(a==0x30000&&n==4){memcpy(out,external_bits,4);if(mode==4&&dr>=2)((unsigned char*)out)[0]^=1;return 1;}
  if(a==0x20000&&(n==32||n==24)){
   if(mode==3)return 0;
   if(mode==2&&!dr&&n==32){memcpy(out,oldrows,16);memcpy((unsigned char*)out+16,newrows+16,16);}
@@ -83,6 +94,12 @@ int main(void){
  check("ESR-021",!ok,"torn payload with unchanged header: before=(10,20), after=(11,21), mixed=(10,21)");
  fixture(12);w32(oldrows+12,1);w32(oldrows+20,1);
  check("ESR-022",!snapmap(0x10000,0x100,12,&count),"duplicate keys in artifact-like TSet must not inflate count");
+ fixture(12);check("MAP-05",snapmap(0x10000,0x100,12,&count)&&count==2,"two distinct TSet entries");
+ fixture(16);w64(header+32,0x30000);external_bits[0]=3;mode=4;
+ check("MAP-06",!snapmap(0x10000,0x100,16,&count),"external bitmap changed without header change");
+ fixture(16);w32(header+8,0);w32(header+40,0);
+ check("MAP-07",snapmap(0x10000,0x100,16,&count)&&count==0&&slots==0,"valid empty map");
+ fixture(16);check("MAP-08",!snapmap(0x10000,0x100,0,&count),"invalid stride rejected without division by zero");
  return 0;
 }
 ''')
@@ -94,7 +111,7 @@ typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 static U image=0x100000;
 static struct {D gobj;} profile_value={0x1000},*profile=&profile_value;
 enum {OBJ=0x200000,CLS=0x300000,OLD=0x400000,NEW=0x500000,CHUNKS=0x600000};
-static U current_item=OLD;static D serial=7,flags=0;
+static U current_item=OLD;static D serial=7,flags=0,readfail=0;
 static U q(U a){
  if(a==OLD||a==NEW)return OBJ;
  if(a==OBJ+16)return CLS;
@@ -107,7 +124,13 @@ static D d(U a){
  if(a==OBJ+0xc)return 0;
  if(a==CLS+0x58)return 0x830;
  if(a==OBJ+8)return flags;
- if(a==image+profile->gobj+0x24)return 1;
+ if(a==image+profile->gobj+0x24||a==image+profile->gobj+0x2c)return 1;
+ return 0;
+}
+static int rd(U a,void*out,U n){
+ if(readfail&&a==OBJ+8)return 0;
+ if(n==8&&(a==OLD||a==NEW||a==OBJ+16||a==image+profile->gobj+0x10||a==CHUNKS)){U v=q(a);memcpy(out,&v,8);return 1;}
+ if(n==4&&(a==OLD+0x10||a==NEW+0x10||a==OBJ+0xc||a==CLS+0x58||a==OBJ+8||a==image+profile->gobj+0x24||a==image+profile->gobj+0x2c)){D v=d(a);memcpy(out,&v,4);return 1;}
  return 0;
 }
 '''+line("static int valid_binding(")+r'''
@@ -117,6 +140,9 @@ int main(void){
  serial=8;check("BIND-02",!valid_binding(b),"serial changed");serial=7;
  flags=0x30;check("BIND-03",!valid_binding(b),"excluded object flags");flags=0;
  current_item=NEW;check("ESR-023",!valid_binding(b),"old GUObject item still readable but current registry chunk changed");
+ b.item=NEW;check("BIND-04",valid_binding(b),"fresh registry item accepted after relocation");
+ readfail=1;check("BIND-05",!valid_binding(b),"failed flag read cannot pass as zero");readfail=0;
+ serial=0;b.serial=0;check("BIND-06",valid_binding(b),"zero serial remains accepted if actual checked reads match");
  return 0;
 }
 ''')
@@ -189,6 +215,7 @@ int main(void){
  death_ready=1;deaths=2;for(int i=0;i<4;i++)sample();check("XP-10",!hold&&lastxp==475&&death_total==200,"exact death penalty and restored XP");
  unsigned before=exports;artifact_count=4;fail_export=1;sample();fail_export=0;sample();
  check("ESR-024",exports>=before+2&&emitted==535,"failed ready-state publication must retry even when next frame unchanged");
+ before=exports;sample();check("XP-11",exports==before&&emitted==535,"successful unchanged frame does not rewrite state");
  return 0;
 }
 ''')
@@ -218,6 +245,8 @@ int main(void){
  LoadSchedule l={0};check("SCHED-01",load_interval(&l,1000,1,1,0,20)==500,"startup fast sampling");
  check("SCHED-02",load_interval(&l,13001,1,1,0,20)==2000,"ordinary idle pending exits fast mode");
  check("ESR-026",load_interval(&l,3601000,1,1,1,20)==2000,"continuously changing pending candidate must have hard fast-mode ceiling");
+ LoadSchedule g={0};load_interval(&g,1000,1,1,0,20);
+ check("SCHED-03",load_interval(&g,15999,1,1,1,20)==500&&load_interval(&g,16000,1,1,1,20)==2000,"late candidate gets bounded confirmation grace");
  check("DISP-01",dispatch_worker_idle(DISPATCH_QUARANTINED)&&!dispatch_can_install(DISPATCH_QUARANTINED),"quarantined dispatch cannot freeze worker or reinstall");
  check("DISP-02",dispatch_poll_action(1,3000,3000)==JOB_CANCEL,"queued job cancels at deadline");
  check("DISP-03",dispatch_poll_action(2,99999,3000)==JOB_RUNNING,"already-running game-thread call not forcibly cancelled");
