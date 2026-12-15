@@ -500,3 +500,118 @@ with tempfile.TemporaryDirectory() as tmp:
   c.write_text(code)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*flags,str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
+
+
+# Replace the injected commit with the actual arithmetic/confirmation and
+# player-commit helper. Use the same worker, dispatcher and MCM code.
+# Only source reads, clock, slot, writer and engine callback result are mocked.
+import re
+def c_function(name):
+ matches=list(re.finditer(r"^static [^\n;]*\b"+re.escape(name)+r"\([^\n]*?\)\s*\{",s,re.M))
+ assert len(matches)==1,name
+ i=matches[0].start();j=matches[0].end();depth=1
+ while depth:
+  if s[j]=="{":depth+=1
+  if s[j]=="}":depth-=1
+  j+=1
+ return s[i:j]+"\n"
+actual_progress=s[s.index("static void progression(U o,"):s.index('#include "analytics_layout_policy.h"')]
+actual_context=reflection[reflection.index("static U committed_pawn;"):]
+ui_source=(root/"ui.inc").read_text()
+ui_capture=ui_source[ui_source.index("static void ui_capture_job_data(void){"):ui_source.index("static int ui_job_values_dirty(")]
+ui_ready=next(l for l in ui_source.splitlines() if l.startswith("static int ui_data_ready("))
+progress_mock=integrated
+def xp_replace(a,b):
+ global progress_mock
+ assert progress_mock.count(a)==1,a
+ progress_mock=progress_mock.replace(a,b)
+xp_replace("typedef struct {int ready;} DeathBinding;","typedef struct {int ready;struct {unsigned char id[16];} sample;} DeathBinding;")
+xp_replace("static unsigned commit_on_sample;", "static unsigned commit_on_sample;\nstatic U lastxp,lastkills,pending_xp,pending_kills,pendingframe[9];")
+# The writer is a fault-injection boundary, not the actual Win32 writer.
+# The writer is declared before the old stats mock.
+xp_replace("static int file_status,file_rank;","static int file_status,file_rank;\nstatic unsigned ready_failure;static U file_xp;")
+xp_replace(" if(write_failures_left){write_failures_left--;failed_writes++;return;}"," if(write_failures_left){write_failures_left--;failed_writes++;return;}\n if(ready&&ready_failure){ready_failure--;failed_writes++;return;}")
+xp_replace(" exported=file_status=ready?2:1;file_generation=settings_generation;"," exported=file_status=ready?2:1;file_generation=settings_generation;if(ready)file_xp=f[0];")
+a=progress_mock.index("static void stats(U o,D serial){")
+b=progress_mock.index("static U ui_owner_controller",a)
+progress_mock=progress_mock[:a]+"static void stats(U o,D serial);\n"+progress_mock[b:]
+xp_replace("static D desired_rank(void){return 3;}","static D thresholds[]={0,2000,3000,5000,8000,12000,17000,24000};\n#include \"rank_policy.inc\"\nstatic D desired_rank(void){return rank_for_xp(lastxp);}")
+progress_mock+=r'''
+static U image,death_base,death_total,last_death_base,last_death_total;
+static int last_death_enabled;
+static unsigned char last_death_id[16];
+static unsigned ids[18],keys[18],vals[18],artifact_count=100;
+static Binding load_pawn={22,1,2,1,1,64};
+static const char*xp_wait_reason;
+static struct {D artifacts,anomalies,blueprints;} table_live={1,2,3};
+static void field(const char*s,U x){(void)s;(void)x;}
+static int validate_sid_anchors(void){return 1;}
+static int sid(U base,D id,char*a){(void)base;(void)id;(void)a;return 0;}
+static int snapmap(U o,D off,D size,D*out){assert(o==bound&&size==12);*out=off==table_live.artifacts?artifact_count:0;return 1;}
+static int extras(U*f){for(int i=0;i<6;i++)f[i]=0;return 7;}
+static int death_adjust(U xp,D rate,U*out){assert(!rate);*out=xp;death_total=0;return 1;}
+static int samebytes(const unsigned char*a,const unsigned char*b,D n){return !memcmp(a,b,n);}
+static int frame_recheck(U o,U*g,D n,D a,D z,D b,U*f){(void)g;(void)f;return o==bound&&!n&&a==artifact_count&&!z&&!b;}
+static int source_failure_note(unsigned mask){unsigned old=xp_source_failure;xp_source_failure=mask;return old!=mask;}
+static U ui_jobxp;static D ui_job_generation,ui_job_thresholds[8];static int ui_job_ready;
+#include "ui_policy.h"
+'''
+xp_policy="".join(c_function(n) for n in ("eq","prefix","suffix","mutant_reward"))+'#include "named_catalog.inc"\n'+c_function("npc_reward")+'#include "xp_gate.inc"\n'
+xp_stats=r'''
+static void stats(U o,D serial){
+ assert(o==bound&&serial==boundserial&&auto_mode);stats_calls++;
+ U g[14]={0},counts[18]={0};
+ progression(o,g,counts,0);
+}
+'''
+xp_admit=integration_admit[:integration_admit.index("int main(void){")]
+# Capture the actual UI snapshot at the worker's admission boundary.
+xp_admit=xp_admit.replace(" dispatch_calls++;"," dispatch_calls++;ui_capture_job_data();")
+xp_checks=r'''
+static void setup_xp(unsigned new_rate,unsigned count){
+ init_dispatch(0,TICKET_DONE,count);
+ rates[30]=60;mcm_candidate_values[0]=rates[0];mcm_candidate_values[30]=new_rate;
+ for(unsigned i=1;i<8;i++)thresholds[i]=rates[39+i];
+ memset(lastframe,0,sizeof(lastframe));memset(pendingframe,0,sizeof(pendingframe));
+ lastframe[0]=lastframe[2]=lastxp=last_death_base=6000;lastkills=0;last_death_total=death_total=0;
+ last_death_enabled=0;memset(last_death_id,0,16);pending_count=0;committed_pawn=load_pawn.obj;committed_pawn_serial=load_pawn.serial;
+ last_actual_rank=queued_target=result_rank=1;file_xp=lastxp;ready_failure=0;ui_job_ready=0;
+}
+int main(void){
+ /* Increased reward needs no artificial four-frame rebase. */
+ setup_xp(100,1);run_integrated();
+ assert(stats_calls==1&&lastxp==10000&&committed_generation==1&&!hold);
+ assert(file_status==2&&file_xp==10000&&file_generation==1&&pending_writes==1&&ready_writes==1);
+ assert(installs==1&&queued_rank_allowed&&queued_target==2&&queued_generation==1);
+ assert(ui_job_ready&&ui_jobxp==10000&&ui_job_generation==1&&ui_job_thresholds[5]==12000);
+ /* Decreased reward must have four matching actual samples. */
+ setup_xp(10,15);run_integrated();
+ assert(stats_calls==3&&pending_count==3&&hold&&lastxp==6000&&!committed_generation);
+ assert(file_status==1&&!ready_writes&&!installs&&!ui_job_ready);
+ setup_xp(10,16);run_integrated();
+ assert(stats_calls==4&&!hold&&!pending_count&&lastxp==1000&&committed_generation==1);
+ assert(file_xp==1000&&file_generation==1&&ready_writes==1&&installs==1&&queued_target==0&&queued_generation==1);
+ assert(ui_job_ready&&ui_jobxp==1000&&ui_job_generation==1);
+ /* A failed pending write is retried by worker even before a rebase. */
+ setup_xp(10,1);write_failures_left=1;run_integrated();
+ assert(failed_writes==1&&pending_writes==1&&file_status==1&&hold&&pending_count==1&&!installs);
+ /* A failed ready write must not erase the confirmed in-memory XP.
+    Disable dispatch by an injected restore conflict to exercise the
+    next actual identical source frame instead of a rank completion. */
+ setup_xp(100,1);restore_conflict=1;ready_failure=1;run_integrated();
+ assert(hook_installed==DISPATCH_QUARANTINED&&lastxp==10000&&committed_generation==1&&!exported&&file_status==1&&failed_writes==1);
+ setup_xp(100,21);restore_conflict=1;ready_failure=1;run_integrated();
+ assert(stats_calls==2&&lastxp==10000&&committed_generation==1&&exported==2&&file_xp==10000&&ready_writes==1&&failed_writes==1&&!installs);
+ /* Threshold-only update has unchanged XP but a new committed generation. */
+ setup_xp(60,1);mcm_candidate_values[42]=4500;mcm_candidate_values[43]=5500;run_integrated();
+ assert(lastxp==6000&&committed_generation==1&&thresholds[3]==4500&&thresholds[4]==5500);
+ assert(installs==1&&queued_target==2&&queued_generation==1&&ui_job_ready&&ui_job_thresholds[4]==5500);
+ puts("PASS actual worker/dispatch/MCM/progression integration: immediate increase, four-frame decrease, pending and ready writer retry, rank and UI generation handoff");
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ c=Path(tmp)/"worker_progress.c";exe=Path(tmp)/"worker_progress"
+ c.write_text(progress_mock+helper+context_helper+loop_overrun+actual_context+xp_policy+actual_progress+xp_stats+ui_ready+"\n"+ui_capture+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+install_body+poll_body+worker_body+xp_admit+xp_checks)
+ subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
+ subprocess.run([str(exe)],check=True)
