@@ -70,3 +70,44 @@ with tempfile.TemporaryDirectory() as tmp:
   c.write_text(mock.replace("/* CONTEXT_INSERT */",ctx)+actual_policy+"\n"+progress+checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR"] if label=="prior" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
+
+continuity_checks=checks[:checks.index("int main(void){")]+r'''
+static void three(void){for(int i=0;i<3;i++)sample();assert(pending_count==3);}
+static void verify_reset(void){
+ sample();
+#ifdef PRIOR_CONTINUITY
+ assert(!hold&&!pending_count&&exported==2);
+#else
+ assert(hold&&pending_count==1&&exported==1);
+ for(int i=0;i<3;i++)sample();
+ assert(!hold&&!pending_count&&exported==2);
+#endif
+}
+int main(void){
+ /* Identical XP but a new settings generation. */
+ hold_xp("test pending");three();settings_generation++;verify_reset();
+ assert(lastxp==615);
+ /* A changed campaign ID with identical deaths and XP. */
+ rates[39]=100;settings_generation++;deaths=1;death_binding.sample.id[0]=1;
+ hold_xp("test campaign");three();death_binding.sample.id[0]=2;verify_reset();
+ assert(lastxp==515&&last_death_id[0]==2);
+ /* Two different penalties are both clamped to zero XP. */
+ rates[39]=1000;settings_generation++;hold_xp("test clamp");three();
+ deaths=2;verify_reset();assert(lastxp==0&&last_death_total==2000);
+ /* Death penalty disabled: changing unused identity does not restart. */
+ rates[39]=0;settings_generation++;hold_xp("test disabled");three();
+ death_binding.sample.id[0]=3;sample();assert(!hold&&lastxp==615);
+#ifdef PRIOR_CONTINUITY
+ puts("BASELINE NEGATIVE REPRO: four-frame confirmation spans settings/campaign/penalty changes with equal XP");
+#else
+ puts("PASS actual XP confirmation provenance: settings/campaign/clamped penalty restart four frames, disabled death identity ignored");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,progress in (("prior_continuity",(root/"test_progress_continuity_baseline.inc").read_text()),("continuity",current)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock.replace("/* CONTEXT_INSERT */",context)+policy+"\n"+progress+continuity_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_CONTINUITY"] if label=="prior_continuity" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
