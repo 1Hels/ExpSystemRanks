@@ -9,8 +9,8 @@ import collections
 import json
 import re
 
-PROFILES = {"PROFILE GOG 2.1 layout": "GOG",
-            "PROFILE STEAM 2.1 layout": "Steam"}
+PROFILES = {"PROFILE GOG 2.1 layout": "GOG", "PROFILE GOG 2.1": "GOG",
+            "PROFILE STEAM 2.1 layout": "Steam", "PROFILE STEAM 2.1": "Steam"}
 EVENTS = {
     "XP_STABLE_COMMIT", "XP_COMBINED", "XP_REBASE_CONFIRMED",
     "ANALYTICS_LAYOUT_AMBIGUOUS", "ANALYTICS_KNOWN_REFERENCE_PINNED",
@@ -37,7 +37,7 @@ def summarize(lines):
     current = fresh("unknown")
     hold = None
     def flush():
-        if current["events"] or current["rank_rejections"] or current["xp_candidate_count"] or current["profile"] != "unknown":
+        if current["events"] or current["rank_rejections"] or current["xp_candidate_count"] or current["profile"] != "unknown" or current["last_hold_to_commit_ms"] or current["unpaired_commit_timestamps"]:
             sessions.append(current)
     for raw in lines:
         # Only exact allow-listed observations and bounded integer fields.
@@ -82,7 +82,7 @@ def summarize(lines):
                     current["unpaired_commit_timestamps"] += 1
                 hold = None
     flush()
-    return {"sessions": sessions, "interpretation": "Observed log markers only; absence is not failure, candidate XP is not proof of game state, no automatic acceptance verdict."}
+    return {"sessions": sessions, "interpretation": "Observed log markers in profile-delimited blocks, not necessarily independent game launches. Absence is not failure; candidate XP is not proof of game state; no automatic acceptance verdict."}
 
 
 def self_test():
@@ -90,7 +90,7 @@ def self_test():
     old = ["PROFILE STEAM 2.1 layout", "XP_STABLE_COMMIT", "total_xp_candidate=1449",
            "RANK_PROBE_REJECT tick slot missing or ambiguous", "UI_PDA_ACTIVE_PAGE_BOUND",
            "RANK_PROBE_REJECT tick slot missing or ambiguous", "MCM_MANAGER_PENDING"]
-    later = ["PROFILE STEAM 2.1 layout", "XP_HOLD new binding", "XP_HOLD_AT_MS=1000",
+    later = ["PROFILE STEAM 2.1", "XP_HOLD new binding", "XP_HOLD_AT_MS=1000",
              "XP_STABLE_COMMIT", "total_xp_candidate=0", "XP_COMMIT_AT_MS=2500",
              "total_xp_candidate=3", "total_xp_candidate=3", "MCM_SETTINGS_READY",
              "UI_NATIVE_OK", "UI_NATIVE_OK", "TICK_CHAIN_EXTERNAL (existing jump)",
@@ -110,7 +110,7 @@ def self_test():
     assert c["unpaired_commit_timestamps"] == 1 and c["last_hold_to_commit_ms"] == []
     assert c["first_xp_candidate"] is None and summarize([])["sessions"] == []
     assert "private" not in json.dumps(result)
-    assert summarize(["XP_HOLD_AT_MS=50", "XP_COMMIT_AT_MS=49"])["sessions"] == []  # no observed event/profile
+    assert summarize(["XP_HOLD_AT_MS=50", "XP_COMMIT_AT_MS=49"])["sessions"][0]["unpaired_commit_timestamps"] == 1
     d = summarize(["PROFILE GOG 2.1 layout", "XP_HOLD_AT_MS=50", "XP_COMMIT_AT_MS=49"])["sessions"][0]
     assert d["unpaired_commit_timestamps"] == 1
     print("PASS log summary: missing markers, profile separation, candidate changes, latency, privacy allowlist")
