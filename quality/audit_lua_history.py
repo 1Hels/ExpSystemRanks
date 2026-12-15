@@ -20,7 +20,8 @@ local LIVE_FRAME={}
 local penalty=0
 local function deathPenalty() return penalty end
 local handlers={}
-local function log(s) end
+local messages={}
+local function log(s) messages[#messages+1]=s end
 local function RegisterConsoleCommandHandler(name,handler) handlers[name]=handler end
 '''
 tests=r'''
@@ -88,6 +89,21 @@ send("ESRSetXP","artifact","60")
 check("COMMAND-RESTORE",XP_REWARDS.artifact==60)
 -- Old per-command policy cannot admit a valid simultaneous batch when
 -- intermediate thresholds cross. This is historical negative evidence.
+-- ESR-006: replay the precise command/value and diagnostic reported on
+-- 13/15 Dec. The old shipped defaults are 2000/3000; the origin of the
+-- reported 3000 for tier 2 is not established by this synthetic console.
+local original={}
+for i=1,8 do original[i]=XP_THRESHOLDS[i] end
+send("ESRSetRankThreshold","2","3000")
+assert(messages[#messages]=="[MCM] rejected rank 2 threshold 3000: must be >0 and <3000")
+for i=1,8 do assert(XP_THRESHOLDS[i]==original[i]) end
+-- The actual archived defaults must still be accepted in their own slots.
+for i=2,8 do
+    send("ESRSetRankThreshold",tostring(i),tostring(original[i]))
+    assert(not messages[#messages]:find("rejected",1,true))
+    assert(XP_THRESHOLDS[i]==original[i])
+end
+print("PASS ESR-006 exact reported diagnostic; archived default ladder accepted in its own slots")
 send("ESRSetRankThreshold","2","3500")
 check("COMMAND-HIST-INTERMEDIATE-REJECT",XP_THRESHOLDS[2]==2000)
 send("ESRSetRankThreshold","3","4500")
