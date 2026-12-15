@@ -26,7 +26,28 @@ static int object_valid(U o){
 static int derives(U cls,const char*target){for(int i=0;cls&&i<32;i++){char cn[256];if(!objname(cls,cn))return 0;if(eq(cn,target))return 1;U next=q(cls+0x40);if(next==cls)return 0;cls=next;}return 0;}
 static void describe_obj(U o){char s[256];str(" obj=");hex(o);str(" name=");if(objname(o,s))str(s);else str("?");str(" class=");if(objname(q(o+0x10),s))str(s);else str("?");str("\r\n");}
 static void prop_list(U owner,int all,U instance){U prop=q(owner+0x50);for(int i=0;prop&&i<512;i++){char pn[256];U id;if(!rd(prop+0x20,&id,8)||!name(id,pn))break;D off=d(prop+0x44),sz=d(prop+0x34),dim=d(prop+0x30);U flags=q(prop+0x38);if(all||contains(pn,"Rank")||eq(pn,"Pawn")||eq(pn,"Text")||eq(pn,"AdditionalText")||eq(pn,"Slot")||eq(pn,"Slots")||eq(pn,"WidgetTree")||eq(pn,"Content")||eq(pn,"Parent")){str(" PROPERTY ");str(pn);str(" offset=");hex(off);str(" size=");dec(sz);str(" dim=");dec(dim);str(" flags=");hex(flags);if(instance&&off<d(q(instance+0x10)+0x58)&&sz&&sz<=8&&dim==1){U val=0;if(rd(instance+off,&val,sz)){str(" raw=");hex(val);}}str("\r\n");}U next=q(prop+0x18);if(next==prop)break;prop=next;}}
-static U findprop(U cls,const char*target){for(int j=0;cls&&j<32;j++){U prop=q(cls+0x50);for(int i=0;prop&&i<512;i++){char pn[256];U id;if(!rd(prop+0x20,&id,8)||!name(id,pn))break;if(eq(pn,target))return prop;U next=q(prop+0x18);if(next==prop)break;prop=next;}U next=q(cls+0x40);if(next==cls)break;cls=next;}return 0;}
+/* A failed read is not proof that the derived class lacks a property.
+   Preserve normal most-derived lookup; only descend on a fully observed
+   end of the current list. Do not select an inherited field after a
+   truncated, cyclic or unreadable derived list. */
+static U findprop(U cls,const char*target){
+ for(int j=0;cls&&j<32;j++){
+  U prop=0;
+  if(!rd(cls+0x50,&prop,8))return 0;
+  for(int i=0;prop&&i<512;i++){
+   char pn[256];U id=0,next=0;
+   if(!rd(prop+0x20,&id,8)||!name(id,pn))return 0;
+   if(eq(pn,target))return prop;
+   if(!rd(prop+0x18,&next,8)||next==prop)return 0;
+   prop=next;
+  }
+  if(prop)return 0;
+  U next=0;
+  if(!rd(cls+0x40,&next,8)||next==cls)return 0;
+  cls=next;
+ }
+ return 0;
+}
 static __attribute__((unused)) void class_props(U cls,U instance){for(int j=0;cls&&j<32;j++){prop_list(cls,0,instance);U next=q(cls+0x40);if(next==cls)break;cls=next;}}
 #include "dispatch.inc"
 #include "ui.inc"

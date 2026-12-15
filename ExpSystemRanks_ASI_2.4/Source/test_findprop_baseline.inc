@@ -1,0 +1,1 @@
+static U findprop(U cls,const char*target){for(int j=0;cls&&j<32;j++){U prop=q(cls+0x50);for(int i=0;prop&&i<512;i++){char pn[256];U id;if(!rd(prop+0x20,&id,8)||!name(id,pn))break;if(eq(pn,target))return prop;U next=q(prop+0x18);if(next==prop)break;prop=next;}U next=q(cls+0x40);if(next==cls)break;cls=next;}return 0;}
