@@ -11,6 +11,10 @@ cc -O2 -DPRIOR test_recovery_flap.c -o "$b/test_recovery_flap_prior"
 "$b/test_recovery_flap_prior"
 cc -O2 test_recovery_flap.c -o "$b/test_recovery_flap"
 "$b/test_recovery_flap"
+cc -O2 -DPRIOR test_load_flap.c -o "$b/test_load_flap_prior"
+"$b/test_load_flap_prior"
+cc -O2 test_load_flap.c -o "$b/test_load_flap"
+"$b/test_load_flap"
 python3 test_tick_runtime.py
 python3 test_dispatch_publish.py
 python3 test_rank_mcm_order.py
