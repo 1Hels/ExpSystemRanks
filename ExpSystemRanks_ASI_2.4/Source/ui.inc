@@ -162,12 +162,22 @@ static void ui_engine_language(void){
     (!ret.data&&(ret.num||ret.cap))||(ret.data&&!ret.cap)){
   str("LANGUAGE_TEMP_QUARANTINED\r\n");return;
  }
- if(called&&ret.data&&ret.num>1&&ret.num<=64){
-  W buf[64];if(rd((U)ret.data,buf,(U)ret.num*2)&&buf[ret.num-1]==0){
-   valid=1;for(int i=0;i<ret.num;i++){if(buf[i]>127||(i<ret.num-1&&!buf[i])){valid=0;break;}lang[i]=(char)buf[i];}
+ if(ret.data){
+  /* A readable header is not a readable allocation. Check the claimed
+     range even if the returned language will not be used. This is a
+     necessary condition for release, not proof of allocator ownership. */
+  W buf[64];unsigned n=ret.num?(unsigned)ret.num:1;
+  for(unsigned i=0;i<n;i+=64){
+   unsigned chunk=n-i;if(chunk>64)chunk=64;
+   if(!rd((U)ret.data+2ULL*i,buf,2ULL*chunk)){
+    str("LANGUAGE_TEMP_QUARANTINED\r\n");return;
+   }
+   if(called&&ret.num>1&&ret.num<=64&&buf[ret.num-1]==0){
+    valid=1;for(int j=0;j<ret.num;j++){if(buf[j]>127||(j<ret.num-1&&!buf[j])){valid=0;break;}lang[j]=(char)buf[j];}
+   }
   }
  }
- if(!language_life_same(f,l)){str("LANGUAGE_TEMP_QUARANTINED\r\n");return;}
+ if(!language_life_same(f,l)||language_ret.data!=ret.data||language_ret.num!=ret.num||language_ret.cap!=ret.cap){str("LANGUAGE_TEMP_QUARANTINED\r\n");return;}
  ((void(*)(U,U))l.destroy)(l.prop,(U)&language_ret);
  language_ret=(FString){0};language_quarantined=0;
  if(valid){D next=(D)locale_match(lang);if((int)next!=engine_locale||!ui_locale_generation){engine_locale=(int)next;ui_locale_index=next;ui_locale_generation++;str("LANGUAGE ");str(locales[next].code);str("\r\n");}}

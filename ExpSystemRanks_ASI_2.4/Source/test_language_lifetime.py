@@ -72,7 +72,13 @@ int main(void){
   mode=0;ui_engine_language();assert(calls==1&&!destroys&&language_quarantined);
 #endif
  }
- reset(6);ui_engine_language();assert(calls==1&&destroys==1&&!ui_locale_generation);
+ reset(6);ui_engine_language();
+#ifdef PRIOR
+ assert(calls==1&&destroys==1&&!ui_locale_generation);
+#else
+ assert(calls==1&&!destroys&&!ui_locale_generation&&language_quarantined);
+ mode=0;ui_engine_language();assert(calls==1&&!destroys);
+#endif
  reset(8);ui_engine_language();assert(calls==1&&destroys==1&&!ui_locale_generation);
  reset(7);ui_engine_language();
 #ifdef PRIOR
@@ -91,4 +97,26 @@ with tempfile.TemporaryDirectory() as tmp:
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
   c.write_text(mock+source+checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR"] if label=="prior" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
+
+read_checks=checks[:checks.index("int main(void){")]+r'''
+int main(void){
+ reset(6);ui_engine_language();
+#ifdef PREVIOUS_READ
+ assert(calls==1&&destroys==1&&!language_quarantined&&!ui_locale_generation);
+ puts("BASELINE NEGATIVE REPRO: unreadable language allocation still passed to destructor");
+#else
+ assert(calls==1&&!destroys&&language_quarantined&&!ui_locale_generation);
+ mode=0;ui_engine_language();assert(calls==1&&!destroys);
+ puts("PASS actual language allocation read gate: unreadable output retained, no destructor or retry");
+#endif
+ reset(0);ui_engine_language();assert(calls==1&&destroys==1&&ui_locale_generation==1);
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("previous_read",(root/"test_language_read_baseline.inc").read_text()),("read_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+source+read_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPREVIOUS_READ"] if label=="previous_read" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
