@@ -48,7 +48,7 @@ static Binding capture_binding(U o){
  return (Binding){0};
 }
 static int valid_binding(Binding b){return b.obj&&!(mode==3&&b.obj==cls(0));}
-static int ui_controller_valid(Binding a,Binding b,D off){return valid_binding(a)&&valid_binding(b)&&a.obj==obj(3)&&b.obj==0x600000&&off==16;}
+static int ui_controller_valid(Binding a,Binding b,D off){return valid_binding(a)&&valid_binding(b)&&a.obj==obj(3)&&b.obj==0x600000&&off==96;}
 static const char* classes[]={"Function","Function","Function","PlayerController","GameEngine","BP_MCM_Manager_C","UIManagerEx","GameEngine"};
 static const char* names[]={"GetRank","ExecuteConsoleCommand","Create","Controller","Engine","MCM","Manager","Engine2"};
 static int name(U id,char*s){if(id<1||id>8||(mode==2&&id==1))return 0;strcpy(s,classes[id-1]);return 1;}
@@ -64,7 +64,7 @@ static D u32(const unsigned char*p){D x;memcpy(&x,p,4);return x;}
 static U from(const unsigned char*p){U x;memcpy(&x,p,8);return x;}
 static U q(U a){
  if(a==0x11010)return 0x12000;if(a==0x12000)return chunk;
- if(a==obj(3)+16)return 0x600000;
+ if(a==obj(3)+96)return 0x600000;
  if(a==obj(0)+0x20)return 0x700000;if(a==obj(1)+0x20)return 0x710000;if(a==obj(2)+0x20)return 0x720000;
  if(a==0x710110)return 0x730000;
  for(unsigned k=0;k<8;k++){
@@ -75,7 +75,7 @@ static U q(U a){
 }
 static D d(U a){
  if(a==0x11024)return count;if(a==0x11020)return 16384;if(a==0x11028||a==0x1102c)return 1;
- if(a==0x800034)return 8;if(a==0x800030)return 1;if(a==0x800044)return 16;
+ if(a==0x800034)return 8;if(a==0x800030)return 1;if(a==0x800044)return 96;
  for(unsigned k=0;k<8;k++)if(a==obj(k)+0xc)return ix(k);
  return 0;
 }

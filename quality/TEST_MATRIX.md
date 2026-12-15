@@ -118,3 +118,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-036 `71b9b14f5cd3` CI 49481813412 PASS: 154 truncations, 4096 raw mutations, 3 compressed vectors, 96 malformed streams; 72/0/0, AST and x64. No fuzz-safety or game claim. ESR-029 reflected stack parameter candidate pending CI.
 
 - ESR-029 parameter guard `93d2e59378d8` CI 49482605392 PASS, 72/0/0, corpus/AST/x64. ESR-030 automatic metadata slices candidate pending; no claim of F7/performance closure.
+
+- ESR-030 metadata first CI 49483013381 FAIL baseline fixture (synthetic Pawn overlapped ClassPrivate). Fix mock offset, not old function or assertions. Independent audit/corpus/ownership/x64 passed; full gate still red pending rerun.
