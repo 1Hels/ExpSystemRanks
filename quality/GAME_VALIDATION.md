@@ -49,3 +49,11 @@ After candidate admission and download of the actual Vortex artifact, use the au
 python quality/verify_vortex_archive.py --archive candidate.zip --edition asi --inventory distribution-inventory.json --commit FULL_COMMIT_SHA
 ```
 Use `ue4ss` for the other edition. This validates the exact expected archive members, loader separation, manifest hashes and independently inventoried binary, asset, support and notice hashes. It does not create, install or execute an archive. The independent audit inventory establishes PE x64 and version checks for the exact matching binaries. The separate source archive, real candidate installation, provenance permissions, expert review and admission remain separately mandatory. The fixture self-test uses inert text files, not a playable package. Do not use the test tool's success as release permission.
+
+## Separate source ZIP verification (T12 preparation)
+After approved candidate/source artifact download, use a checkout containing the exact audited commit:
+
+```text
+python quality/verify_source_archive.py --commit FULL_COMMIT_SHA --archive source.zip
+```
+Without `--archive` this checks the expected Git file inventory only. The tool maps the existing source staging recipe and verifies exact member set, size and Git blob identity without extracting files. Inert fixture test uses `--self-test`. Do not infer source completeness, license clearance, or real final source archive acceptance from inventory PASS. Update the recipe/inventory if the admitted candidate changes source staging inputs.
