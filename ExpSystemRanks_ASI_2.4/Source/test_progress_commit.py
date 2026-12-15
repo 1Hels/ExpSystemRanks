@@ -32,6 +32,8 @@ mock=mock.replace("/* ACTUAL_EXPORT_INSERT */",'#include "rank_policy.inc"\n'+se
 mock=mock.replace("static int load_player_ready(void){return valid_context;}","static unsigned context_reads,fail_final_context;static Binding load_pawn={500,1,2,7,0,64};static int load_player_ready(void){context_reads++;return valid_context&&!(fail_final_context&&context_reads>=3);}")
 mock=mock.replace("static int new_player_context(void){return new_context;}\nstatic int commit_player_context(void){return 1;}","/* CONTEXT_INSERT */")
 assert "/* CONTEXT_INSERT */" in mock
+mock=mock.replace('static void str(const char*s){(void)s;if(logf!=(H)1)log_isolation=1;}','static unsigned stable_logs;static void str(const char*s){if(!strcmp(s,"XP_STABLE_COMMIT\\r\\n"))stable_logs++;if(logf!=(H)1)log_isolation=1;}')
+assert "static unsigned stable_logs;" in mock
 policy="\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"'])
 checks=r'''
 static void sample(void){
@@ -43,17 +45,17 @@ int main(void){
  for(int i=0;i<3;i++)sample();assert(!xp_have&&pending_count==3);
  fail_final_context=1;sample();
 #ifdef PRIOR
- assert(xp_have&&!hold&&lastxp==615&&exported==2&&!committed_pawn);
+ assert(xp_have&&!hold&&lastxp==615&&exported==2&&!committed_pawn&&stable_logs==1);
  puts("BASELINE NEGATIVE REPRO: XP published before final context check fails");
 #else
- assert(!xp_have&&hold&&!lastxp&&exported==1&&!committed_pawn&&!pending_count);
+ assert(!xp_have&&hold&&!lastxp&&exported==1&&!committed_pawn&&!pending_count&&!stable_logs);
  fail_final_context=0;
  for(int i=0;i<3;i++)sample();assert(!xp_have&&pending_count==3);
- sample();assert(xp_have&&!hold&&lastxp==615&&exported==2&&committed_pawn==500&&committed_pawn_serial==7);
+ sample();assert(xp_have&&!hold&&lastxp==615&&exported==2&&committed_pawn==500&&committed_pawn_serial==7&&stable_logs==1);
  artifact_count=3;fail_final_context=1;sample();
  assert(hold&&lastxp==615&&exported==1&&committed_pawn==500);
  fail_final_context=0;for(int i=0;i<4;i++)sample();
- assert(!hold&&lastxp==675&&exported==2);
+ assert(!hold&&lastxp==675&&exported==2&&stable_logs==2);
  puts("PASS actual XP commit final context gate: reject before publication, retain old XP, four-frame recovery");
 #endif
  return 0;
@@ -64,6 +66,7 @@ context=refl[refl.index("static U committed_pawn;"):]
 with tempfile.TemporaryDirectory() as tmp:
  for label,progress,ctx in (("prior",(root/"test_progress_commit_baseline.inc").read_text(),(root/"test_player_commit_baseline.inc").read_text()),("candidate",current,context)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
-  c.write_text(mock.replace("/* CONTEXT_INSERT */",ctx)+policy+"\n"+progress+checks)
+  actual_policy=policy.replace('#include "xp_gate.inc"', (root/"test_progress_gate_baseline.inc").read_text()) if label=="prior" else policy
+  c.write_text(mock.replace("/* CONTEXT_INSERT */",ctx)+actual_policy+"\n"+progress+checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR"] if label=="prior" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
