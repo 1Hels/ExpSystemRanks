@@ -41,3 +41,11 @@ Use the read-only collector `quality/Measure-ESRProcess.ps1` from the source che
 .\quality\Measure-ESRProcess.ps1 -GameProcessId 12345 -DurationSeconds 7200 -IntervalSeconds 5 -OutputCsv ".\esr-test.csv" -LogPath ".\ExpSystemRanks.log"
 ```
 The script records cumulative process CPU seconds, interval CPU as one-core percent and percent of sampler-visible logical processors, private bytes, working set and optional log length. Initial interval CPU is blank; absent log length is blank, not zero. Each row is flushed locally, an existing CSV is not overwritten, and the sample ends if the selected process disappears or its identity changes. Store output and completion status together. An incomplete capture is not a two-hour PASS. Use identical hardware and capture settings; the normalized CPU denominator is not necessarily machine capacity. Compute memory slope and CPU comparison from the recorded interval data, retain separate frametime capture and actual game observations. No game memory inspection, save modification or network activity is required.
+
+## Downloaded runtime archive verification (T12 preparation)
+After candidate admission and download of the actual Vortex artifact, use the audit inventory from the exact tested commit (not a different build):
+
+```text
+python quality/verify_vortex_archive.py --archive candidate.zip --edition asi --inventory distribution-inventory.json --commit FULL_COMMIT_SHA
+```
+Use `ue4ss` for the other edition. This validates the exact expected archive members, loader separation, manifest hashes and independently inventoried binary, asset, support and notice hashes. It does not create, install or execute an archive. The independent audit inventory establishes PE x64 and version checks for the exact matching binaries. The separate source archive, real candidate installation, provenance permissions, expert review and admission remain separately mandatory. The fixture self-test uses inert text files, not a playable package. Do not use the test tool's success as release permission.
