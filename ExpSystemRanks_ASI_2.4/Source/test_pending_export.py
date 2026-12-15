@@ -213,10 +213,14 @@ with tempfile.TemporaryDirectory() as tmp:
 # Individual engine calls, dispatcher completion and XP source reads are
 # injected boundaries; the real load/recovery/recalc policy is included.
 worker_body=s[s.index("static D worker_body(void*p){"):s.index("/* Every exit, including permanent",s.index("static D worker_body(void*p){"))]
+loop_overrun=s[s.index("static void worker_overrun_sample("):s.index("static D worker_body(void*p){")].replace("static void worker_overrun_sample(","static void actual_worker_overrun_sample(",1)
 loop_mock=tail_mock.replace("typedef struct {unsigned attempts;} RecalcSchedule;",'#include "recalc_schedule.h"').replace("static unsigned recalc_interval(RecalcSchedule*r,D a,D b){(void)r;(void)a;(void)b;return 0;}","").replace("static void recalc_attempt(RecalcSchedule*r,D a,D b){(void)r;(void)a;(void)b;}","")+r'''
 #include <setjmp.h>
 #include "dispatch_recovery.h"
+#include "dispatch_ticket.h"
 #include "recovery_schedule.h"
+static U request_ticket,dispatch_deadline;
+static int dispatch_degraded;
 static int hook_installed,init_ok,ready_calls,loop_count,limit,scenario;
 static unsigned logs_drained,polls,overrun_calls,scans,meta_slices;
 static jmp_buf finish;
@@ -233,7 +237,8 @@ static void core_mark_ready(void){ready_calls++;}
 static int GetAsyncKeyState(int key){assert(key==0x76);return 0;}
 static void game_log_drain(void){logs_drained++;}
 static void dispatch_poll(void){polls++;}
-static void worker_overrun_sample(LoadSchedule*l,U*n,U time){(void)l;(void)n;(void)time;overrun_calls++;}
+static void actual_worker_overrun_sample(LoadSchedule*l,U*n,U time);
+static void worker_overrun_sample(LoadSchedule*l,U*n,U time){overrun_calls++;actual_worker_overrun_sample(l,n,time);}
 static void settings_status_tick(U time){(void)time;}
 static void load_context_poll(void){}
 static U q(U a){assert(a==rank_pc.obj+rank_pawn_offset);return rank_pawn.obj;}
@@ -245,7 +250,8 @@ static int scan(U b){assert(b==1);scans++;return 0;}
 static void Sleep(unsigned ms){
  assert(ms==100);
  loop_count++;now+=ms;
- if(scenario==3&&loop_count==3)hook_installed=DISPATCH_QUARANTINED;
+ if((scenario==3||scenario==6)&&loop_count==3){hook_installed=DISPATCH_QUARANTINED;request_ticket=TICKET_IDLE;dispatch_degraded=0;}
+ if(scenario==7&&loop_count==1){settings_generation=1;exported=0;}
  if(scenario==4&&loop_count==1)player=0;
  if(scenario==4&&loop_count==4)player=1;
  if(loop_count>=limit)longjmp(finish,1);
@@ -253,6 +259,7 @@ static void Sleep(unsigned ms){
 static void loop_reset(int mode,int phase,int count){
  tail_reset(0);scenario=mode;hook_installed=phase;limit=count;
  init_ok=1;ready_calls=loop_count=0;logs_drained=polls=overrun_calls=scans=meta_slices=0;
+ request_ticket=(mode==5||mode==6)?TICKET_RUNNING:TICKET_QUEUED;dispatch_deadline=now;dispatch_degraded=0;
  metadata_scan.active=manager_scan.active=0;sync_cooldown=ui_attempted=layout_cooldown=0;
 }
 '''
@@ -275,12 +282,18 @@ int main(void){
  loop_reset(4,DISPATCH_IDLE,8);run();
  assert(hold&&holds==1&&exported==1&&last_actual_rank==-1&&!death_binding.ready);
  assert(dispatch_calls==5&&stats_calls==2&&death_calls==2); /* recovery at 500ms floor, not at reacquisition */
- puts("PASS actual worker_body orchestration: startup failure, idle, in-flight, quarantine, completion handoff and context recovery");
+ loop_reset(5,DISPATCH_IN_FLIGHT,25);run();
+ assert(polls==25&&overrun_calls==25&&stats_calls==2&&death_calls==2&&!metadata_calls&&!mcm_calls&&!dispatch_calls&&dispatch_degraded&&last_actual_rank==-1&&request_ticket==TICKET_RUNNING);
+ loop_reset(6,DISPATCH_IN_FLIGHT,25);run();
+ assert(polls==3&&overrun_calls==3&&stats_calls==2&&death_calls==2&&!dispatch_calls&&!mcm_calls&&!dispatch_degraded);
+ loop_reset(7,DISPATCH_IDLE,40);run();
+ assert(stats_calls==13&&death_calls==13&&settings_generation==1&&!committed_generation&&attempts==1&&exported==1);
+ puts("PASS actual worker_body and overrun orchestration: startup, idle, queued/running, quarantine transition, context recovery and MCM retry ceiling");
  return 0;
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
  c=Path(tmp)/"worker_loop.c";exe=Path(tmp)/"worker_loop"
- c.write_text(loop_mock+helper+context_helper+worker_body+loop_checks)
+ c.write_text(loop_mock+helper+context_helper+loop_overrun+worker_body+loop_checks)
  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
  subprocess.run([str(exe)],check=True)
