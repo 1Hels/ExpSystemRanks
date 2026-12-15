@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'quality/audit_runtime.py'
+      - 'quality/audit_ownership.py'
       - 'ExpSystemRanks_ASI_2.4/Source/**'
       - '.github/workflows/esr-quality-audit.yml'
 permissions:
@@ -29,6 +30,9 @@ jobs:
       - name: Adversarial acceptance of actual production code
         if: always()
         run: python3 quality/audit_runtime.py
+      - name: Inventory actual callback and worker global ownership
+        if: always()
+        run: python3 quality/audit_ownership.py
       - name: Compile native binaries for audit only (no runtime distribution)
         if: always()
         run: |
@@ -40,6 +44,8 @@ jobs:
         if: always()
         with:
           name: ESR-Audit-Evidence
-          path: quality/audit-result.json
+          path: |
+            quality/audit-result.json
+            quality/ownership-report.json
           if-no-files-found: error
           retention-days: 90

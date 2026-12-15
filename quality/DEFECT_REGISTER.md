@@ -114,3 +114,6 @@ Candidate records exact legacy IDs and values, refuses duplicates, and permits c
 
 ## ESR-046 P1 — state writer aliases diagnostic handle (ESR-010 prerequisite)
 Parent `cf4e2bcfb6f5` export_state temporarily sets global logf to state tmp and uses global write_failed. Old serialized execution normally prevents callback overlap; this is a verified design barrier to independent worker sampling, not an observed live race. Candidate uses an explicit StateWriter handle/failure state, no global log redirect; preserve format, atomic rename, dirty retry and all XP arithmetic. Old actual export fixture replay and candidate actual export failure/interleaving controls in audit_runtime. Initial editing script stopped before writing due to mismatched whitespace anchor; no repo change, corrected anchor. CI pending. No concurrency enabled yet; ESR-010 remains OPEN.
+
+## ESR-010 ownership audit tooling
+Before allowing concurrent sampling, inventory the actual Windows-target Clang AST call closures of rank_tick and raw statistics/death/hold/context functions. Record global/static references, writes and conservative address escapes, indirect call counts. This is diagnostic only: a direct-call AST is not proof of no aliasing or safe Unreal behavior. Review each shared variable before changing scheduling. No new runtime scheduling in this commit.
