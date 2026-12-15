@@ -366,3 +366,6 @@ The archived Lua replay previously checked process exit and printed case count b
 
 ## Strict sanitizer exit policy for legacy regression runner
 Many historical ASan/UBSan fixture executables use default recoverable UBSan behavior; subprocess check=True alone does not ensure a diagnostic fails the suite. Previous verified job 152438007353 contains no actual sanitizer diagnostic. Set halt_on_error=1 for all legacy fixtures, preserve leak detection and add test-only signed-overflow control verifying old recoverable mode exits successfully with diagnostic and strict mode exits nonzero. Existing independent runtime and save parser suites already enforce strict UBSan; no production code or decoder sanitizer scope change. CI pending. No package.
+
+- Historical Lua case inventory `5b30715ff01088cf55e72f58a0a1a4eff3253a25`, CI 49514905799/job 152438898991 SUCCESS: exact 80 cases, omission/replacement/duplicate/empty negative controls, 382/0/0 and all other host gates PASS. Core unchanged 475d3a00436e6819763574d468b6d79030c989570c3e5a547e8d33b4449f61a5.
+- Strict sanitizer policy `a509ff2e703f7b11e289fea1549454b95be2e5ab`, CI 49515100331/job 152439571190 SUCCESS: old recoverable diagnostic and strict failure control PASS; full legacy suite and all host gates PASS. No game acceptance.
