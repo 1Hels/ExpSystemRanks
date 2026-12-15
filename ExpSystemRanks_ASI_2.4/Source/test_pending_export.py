@@ -613,6 +613,14 @@ static void dispatch_start(void){
  installs+=dispatch_queued-before;
 }
 '''+xp_admit[xp_admit.index("static void init_dispatch("):]
+# A09: exact prior eligibility function from ced6e3e, with only its name changed.
+rank_due_prior=r'''static int rank_poll_due_prior(U now,int force){
+ if(!xp_have||hold||committed_generation!=settings_generation){rank_schedule.initialized=0;return 0;}
+ return dispatch_rank_context_ready()&&pc_matches==1&&fn_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&
+  q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&
+  dispatch_rank_due(&rank_schedule,now,rank_pawn.obj,rank_pawn.item,rank_pawn.serial,desired_rank(),committed_generation,force);
+}
+'''
 xp_checks=r'''
 static void setup_xp(unsigned new_rate,unsigned count){
  init_dispatch(0,TICKET_DONE,count);dispatch_failed_engine=rank_engine.obj;dispatch_failed_vt=64;dispatch_no_work=0;
@@ -668,8 +676,33 @@ int main(void){
  setup_xp(60,1);mcm_candidate_values[42]=4500;mcm_candidate_values[43]=5500;run_integrated();
  assert(lastxp==6000&&committed_generation==1&&thresholds[3]==4500&&thresholds[4]==5500);
  assert(installs==1&&queued_target==2&&queued_generation==1&&ui_job_ready&&ui_job_thresholds[4]==5500);
+ /* A09 owner policy: an unverified settings source must not admit a
+    new rank synchronization. XP and the ESR display remain available.
+    The former condition is exercised as an explicit negative control. */
+ setup_xp(60,1);
+ settings_status=(SettingsStatus){0};
+ rank_schedule.initialized=1;
+ assert(rank_poll_due_prior(now,1));
+ puts("BASELINE NEGATIVE REPRO: prior rank admission allows unverified defaults");
+ assert(!rank_poll_due(now,1)&&!rank_schedule.initialized);
+ assert(xp_have&&!hold&&lastxp==6000&&ui_data_ready());
+ ui_capture_job_data();
+ assert(ui_job_ready&&ui_jobxp==6000);
+ assert(settings_note(&settings_status,1,now));
+ assert(rank_poll_due(now,0));
+ assert(rank_poll_due(now+11999,1));
+ assert(!rank_poll_due(now+12000,1));
+ assert(settings_note(&settings_status,0,now+12000));
+ assert(!rank_poll_due(now+12000,1)&&ui_data_ready());
+ assert(settings_note(&settings_status,1,now+12001));
+ assert(rank_poll_due(now+12001,0));
+ settings_generation++;
+ assert(!rank_poll_due(now+12001,1)&&!ui_data_ready());
+ committed_generation=settings_generation;
+ assert(rank_poll_due(now+12001,0)&&ui_data_ready());
+ puts("PASS A09 actual rank admission: unverified and expired defer, fresh and committed resume, ESR UI ready with fallback");
  /* Original failure family: no dispatcher or MCM manager at startup.
-    Preserve the existing fallback policy; the source/context reads are
+    Preserve the XP fallback; the source/context reads are
     fixtures, not a proof of live local-player authority. */
  setup_xp(60,40);scenario=9;
  hook_installed=DISPATCH_IDLE;request_ticket=TICKET_IDLE;
@@ -693,6 +726,6 @@ int main(void){
 with tempfile.TemporaryDirectory() as tmp:
  for label,progress,flags in (("prior_xp",(root/"test_progress_continuity_baseline.inc").read_text(),["-DPRIOR_XP_CONTINUITY"]),("worker_progress",actual_progress,[])):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
-  c.write_text(progress_mock+helper+context_helper+loop_overrun+actual_context+xp_policy+progress+xp_stats+ui_ready+"\n"+ui_capture+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+install_body+poll_body+worker_body+xp_admit+xp_checks)
+  c.write_text(progress_mock+helper+context_helper+loop_overrun+actual_context+xp_policy+progress+xp_stats+ui_ready+"\n"+ui_capture+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+rank_due_prior+install_body+poll_body+worker_body+xp_admit+xp_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*flags,str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

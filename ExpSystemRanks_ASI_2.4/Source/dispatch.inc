@@ -70,7 +70,7 @@ static int dispatch_rank_context_ready(void);
 static void ui_report(void);
 static void ui_exception(void);
 static int rank_poll_due(U now,int force){
- if(!xp_have||hold||committed_generation!=settings_generation){rank_schedule.initialized=0;return 0;}
+ if(!xp_have||hold||committed_generation!=settings_generation||!settings_rank_sync_ready(&settings_status,now)){rank_schedule.initialized=0;return 0;}
  return dispatch_rank_context_ready()&&pc_matches==1&&fn_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&
   q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&
   dispatch_rank_due(&rank_schedule,now,rank_pawn.obj,rank_pawn.item,rank_pawn.serial,desired_rank(),committed_generation,force);
