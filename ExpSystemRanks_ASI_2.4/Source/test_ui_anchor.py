@@ -23,7 +23,7 @@ static U image=0x10000,chunk=0x200000,chunks=0x12000,clock_ms=1000;
 static struct {U gobj;} cfg={0x1000};
 #define profile (&cfg)
 static unsigned char items[24*512],objects[4][64];
-static D count=8192,reads,mode,clock_calls,commits,found,resets;static U sample_identity;
+static D count=8192,reads,mode,clock_calls,commits,found,resets;static U sample_identity;static unsigned bad_final,bad_slice,final_chunk_seen;
 static U obj(unsigned i){return (U)(uintptr_t)objects[i];}
 static D index_of(unsigned i){return i==3?8192:8191-i;}
 static void w32(void*p,D v){memcpy(p,&v,4);}static void w64(void*p,U v){memcpy(p,&v,8);}
@@ -33,13 +33,13 @@ static U q(U a){if(a==0x11010)return chunks;if(a==chunks)return chunk;return 0;}
 static D d(U a){if(a==0x11024)return count;if(a==0x11020)return 16384;if(a==0x1102c)return 1;return 0;}
 static int rd(U a,void*out,U n){
  memset(out,0,n);
- if(a==0x11010&&n==32){w64(out,chunks);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);return 1;}
+ if(a==0x11010&&n==32){w64(out,chunks);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);unsigned bad=final_chunk_seen?bad_final:(ui_anchor_cursor==4096&&reads==4096?bad_slice:0);if(bad==1)w32((char*)out+16,count-1);if(bad==2)w32((char*)out+28,0);if(bad==3)w32((char*)out+24,1025);if(bad==4)w32((char*)out+28,2);if(bad==5)w32((char*)out+16,16000001);return 1;}
  if(a>=chunk&&a<chunk+24ULL*count&&n%24==0){
   reads+=n/24;if(mode==1)return 0;D first=(D)((a-chunk)/24);
   for(unsigned i=0;i<4;i++){D idx=index_of(i);if(idx>=first&&idx<first+n/24)w64((char*)out+24ULL*(idx-first),obj(i));}return 1;
  }
  for(unsigned i=0;i<4;i++)if(a>=obj(i)&&a+n<=obj(i)+64){if(mode==2&&a==obj(i)+0x20)return 0;memcpy(out,(void*)(uintptr_t)a,n);return 1;}
- if(n==8){w64(out,q(a));return 1;}if(n==4){w32(out,d(a));return 1;}return 0;
+ if(n==8){if(a==chunks&&ui_anchor_chunks&&!ui_anchor_cursor)final_chunk_seen=1;w64(out,q(a));return 1;}if(n==4){w32(out,d(a));return 1;}return 0;
 }
 static U perf_clock(void){return mode==4?++clock_calls*20000:1;}
 static U perf_elapsed(U a,U b){return b-a;}
@@ -62,7 +62,7 @@ static void ui_anchor(U o){
 static int ui_commit_page(void){if(found!=7||ui_anchor_conflict)return 0;commits++;return 1;}
 static void reset(void){
  ui_pending_reset();ui_pending_page=(Binding){1};ui_pending_tree=(Binding){2};
- count=ui_anchor_cursor=8192;chunk=0x200000;chunks=0x12000;clock_ms=1000;reads=mode=clock_calls=commits=found=resets=0;names_ok=1;metadata_page_requested=0;
+ count=ui_anchor_cursor=8192;chunk=0x200000;chunks=0x12000;clock_ms=1000;reads=mode=clock_calls=commits=found=resets=0;names_ok=1;metadata_page_requested=0;bad_final=bad_slice=final_chunk_seen=0;
  for(unsigned i=0;i<4;i++){w64(objects[i]+0x20,2);w32(objects[i]+0xc,index_of(i));}
 }
 '''
@@ -87,8 +87,40 @@ int main(void){
  puts("PASS actual staged anchor fallback: complete-only publication, growth/replacement/read/expiry rejection and bounded step");
 }
 '''
+
+# The immediate parent already rejects registry growth but accepts
+# malformed extent metadata at final publication.
+header_checks=r'''
+int main(void){
+ for(unsigned m=1;m<=5;m++){
+  reset();bad_final=m;
+  assert(!ui_auto_discover()&&ui_anchor_cursor==4096&&!commits);
+#ifdef PRIOR_HEADER
+  assert(ui_auto_discover()&&commits==1&&final_chunk_seen);
+#else
+  assert(!ui_auto_discover()&&!commits&&!ui_pending_page.obj&&metadata_page_requested);
+  reset();assert(!ui_auto_discover());assert(ui_auto_discover()&&commits==1);
+#endif
+  reset();bad_slice=m;
+#ifdef PRIOR_HEADER
+  assert(!ui_auto_discover()&&ui_anchor_cursor==4096&&ui_pending_page.obj&&!metadata_page_requested);
+#else
+  assert(!ui_auto_discover()&&!commits&&!ui_pending_page.obj&&metadata_page_requested);
+#endif
+ }
+#ifdef PRIOR_HEADER
+ puts("BASELINE NEGATIVE REPRO: fallback retains malformed slice and publishes malformed final registry extent");
+#else
+ puts("PASS actual UI anchor extent validation: reject malformed post-slice/final header and recover");
+#endif
+ return 0;
+}
+'''
+prior_header="#define PRIOR_HEADER 1\n"+mock+(root/"test_ui_anchor_header_baseline.inc").read_text()+header_checks
+checked_header=mock+body+header_checks
+
 with tempfile.TemporaryDirectory() as tmp:
- for label,code in (("baseline",old),("candidate",new)):
+ for label,code in (("baseline",old),("candidate",new),("prior_header",prior_header),("checked_header",checked_header)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label;c.write_text(code)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

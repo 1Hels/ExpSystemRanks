@@ -369,3 +369,6 @@ Many historical ASan/UBSan fixture executables use default recoverable UBSan beh
 
 - Historical Lua case inventory `5b30715ff01088cf55e72f58a0a1a4eff3253a25`, CI 49514905799/job 152438898991 SUCCESS: exact 80 cases, omission/replacement/duplicate/empty negative controls, 382/0/0 and all other host gates PASS. Core unchanged 475d3a00436e6819763574d468b6d79030c989570c3e5a547e8d33b4449f61a5.
 - Strict sanitizer policy `a509ff2e703f7b11e289fea1549454b95be2e5ab`, CI 49515100331/job 152439571190 SUCCESS: old recoverable diagnostic and strict failure control PASS; full legacy suite and all host gates PASS. No game acceptance.
+
+## ESR-030/031 UI anchor extent validation follow-up
+Immediate parent 5a1c26291011f1fe7fd2b52c6c0613ee0719f9a7 retains malformed intermediate anchor slices and accepts malformed final registry extent (capacity/count/chunk limits) with unchanged chunk pointer and count. Apply identical existing extent rules to initial, post-slice and final observations before publishing any page anchors. Exact immediate-parent function replay and candidate with 5 malformed extent modes at both boundaries, positive recovery, existing growth/duplicate/replaced-chunk/expiry tests retained. No new offsets, engine call or balance changes. CI pending. No package.

@@ -148,11 +148,15 @@ static void ui_check_active_view(void){
 static int ui_anchor_reject(const char *why){
  str("UI_AUTO_ANCHOR_REJECT ");str(why);str("\r\n");ui_pending_reset();metadata_page_requested=1;return 0;
 }
+static int ui_anchor_header_valid(const unsigned char *h){
+ D max=u32(h+16),num=u32(h+20),mc=u32(h+24),nc=u32(h+28);
+ return from(h)&&num&&num<=max&&max<=16000000&&nc&&nc<=mc&&mc<=1024&&(U)nc*65536>=num;
+}
 static int ui_anchor_step(U now){
  U arr=image+profile->gobj+0x10;unsigned char hdr[32];
  if(!rd(arr,hdr,32))return ui_anchor_reject("array read");
- U chunks=from(hdr);D max=u32(hdr+16),num=u32(hdr+20),mc=u32(hdr+24),nc=u32(hdr+28);
- if(!chunks||!num||num>max||max>16000000||!nc||nc>mc||mc>1024||(U)nc*65536<num)return ui_anchor_reject("array layout");
+ U chunks=from(hdr);D num=u32(hdr+20);
+ if(!ui_anchor_header_valid(hdr))return ui_anchor_reject("array layout");
  if(!ui_anchor_chunks){
   ui_anchor_chunks=chunks;ui_anchor_limit=ui_anchor_cursor=num;ui_anchor_started=now;
   for(D i=0;i<1024;i++)ui_anchor_seen[i]=0;
@@ -174,9 +178,10 @@ static int ui_anchor_step(U now){
   ui_anchor_cursor-=n;budget-=n;
   if(started&&perf_elapsed(started,perf_clock())>=15000)return 0;
  }
+ if(!rd(arr,hdr,32)||!ui_anchor_header_valid(hdr)||from(hdr)!=chunks||u32(hdr+20)!=ui_anchor_limit)return ui_anchor_reject("registry changed during slice");
  if(ui_anchor_cursor)return 0;
  for(D ci=0;ci<=(ui_anchor_limit-1)/65536;ci++){U ch=0;if(!ui_anchor_seen[ci]||!rd(chunks+8ULL*ci,&ch,8)||ch!=ui_anchor_seen[ci])return ui_anchor_reject("chunk replaced before commit");}
- if(!rd(arr,hdr,32)||from(hdr)!=chunks||u32(hdr+20)!=ui_anchor_limit)return ui_anchor_reject("registry changed before commit");
+ if(!rd(arr,hdr,32)||!ui_anchor_header_valid(hdr)||from(hdr)!=chunks||u32(hdr+20)!=ui_anchor_limit)return ui_anchor_reject("registry changed before commit");
  if(ui_commit_page())return 1;
  return ui_anchor_reject("incomplete or rejected candidates");
 }
