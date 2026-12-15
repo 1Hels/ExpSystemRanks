@@ -163,3 +163,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - `1d319fcb59b5` CI 49489945755 PASS: full 47-setting actual scan/execute/report and 10000 UI updates with mock setter, independent 352/0/0. ESR-039 cross-component MCM/analytics/PDA replay 30 proposed checks pending CI. No package.
 
 - ESR-037/040 first binary inventory CI 49490085873 failed at contiguous UTF-16 filename assertion; 352/0/0 and x64 passed. Explicit diagnostic log marker + existing actual-path test retained. Asset/rebuild gate not run. Retest pending.
+
+- CI 49490474412 (ee25e41): 382/0/0; binary/asset checks PASS, deterministic rebuild FAIL (four distinct hash pairs). Follow-up /Brepro, same environment two clean builds; require full equality.
