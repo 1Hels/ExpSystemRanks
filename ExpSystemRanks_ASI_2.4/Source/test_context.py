@@ -16,7 +16,9 @@ static DeathBinding death_binding;
 static Binding rank_pc,rank_pawn,load_pc_hint,ui_early_pc,ui_early_pawn;
 static D pc_matches,rank_pawn_offset,load_pc_offset,ui_early_pawn_offset;
 static int load_early_conflict,xp_have,hold;
-static unsigned holds;
+static unsigned holds,settings_invalidations;
+static int last_actual_rank;
+void settings_status_publish(int v){assert(!v);settings_invalidations++;}
 static U links[4];
 static Binding current[8];
 static U q(U a){for(unsigned i=1;i<=3;i++)if(a==i*100+16)return links[i];return 0;}
@@ -37,7 +39,7 @@ static void reset(void){
  load_pc_hint=rank_pc;load_pc_offset=16;
  ui_early_pc=rank_pc;ui_early_pawn=rank_pawn;ui_early_pawn_offset=16;
  load_pawn=load_controller=(Binding){0};load_pawn_offset=0;
- load_early_conflict=xp_have=hold=holds=0;death_binding.ready=1;
+ load_early_conflict=xp_have=hold=holds=settings_invalidations=0;last_actual_rank=3;death_binding.ready=1;
 }
 int main(void){
  reset();load_context_poll();
@@ -70,6 +72,34 @@ int main(void){
  return 0;
 }
 '''
+
+rank_checks=r'''
+int main(void){
+ reset();load_context_poll();
+ assert(load_player_ready()&&last_actual_rank==3&&!settings_invalidations);
+ xp_have=1;links[1]=600;load_context_poll();
+ assert(load_player_ready()&&holds==1&&!death_binding.ready);
+#ifdef PRIOR_RANK
+ assert(last_actual_rank==3&&!settings_invalidations);
+#else
+ assert(last_actual_rank==-1&&settings_invalidations==1);
+#endif
+ reset();load_context_poll();xp_have=1;links[1]=0;load_context_poll();
+ assert(!load_player_ready()&&holds==1);
+#ifdef PRIOR_RANK
+ assert(last_actual_rank==3&&!settings_invalidations);
+ puts("BASELINE NEGATIVE REPRO: prior observed rank and settings verification survive direct player change/loss");
+#else
+ assert(last_actual_rank==-1&&settings_invalidations==1);
+ links[1]=500;load_context_poll();assert(load_player_ready()&&last_actual_rank==-1);
+ load_context_poll();assert(settings_invalidations==1);
+ puts("PASS actual context transition: invalidate prior observed rank/settings provenance, preserve healthy and recovered context");
+#endif
+ return 0;
+}
+'''
+rank_setup=check[:check.index("int main(void){")]
+
 with tempfile.TemporaryDirectory() as tmp:
     for label, src in (("baseline",(root/"test_context_baseline.inc").read_text()),("candidate",body)):
         c=Path(tmp)/(label+".c")
@@ -77,4 +107,9 @@ with tempfile.TemporaryDirectory() as tmp:
         c.write_text(mock+src+check)
         flags=["-DBASELINE"] if label=="baseline" else []
         subprocess.run(["clang","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",*flags,str(c),"-o",str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)
+    for label, src in (("prior_rank",(root/"test_context_rank_baseline.inc").read_text()),("rank_candidate",body)):
+        c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+        c.write_text(mock+src+rank_setup+rank_checks)
+        subprocess.run(["clang","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",*(["-DPRIOR_RANK"] if label=="prior_rank" else []),str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)

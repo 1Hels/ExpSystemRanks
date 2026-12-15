@@ -258,7 +258,12 @@ static void load_context_poll(void){
  Binding pc,pawn;D off;
  if(!load_select_context(&pc,&pawn,&off)){pc=(Binding){0};pawn=(Binding){0};off=0;}
  int old=load_pawn.obj!=0,changed=old&&(!dispatch_same_owner(pawn,load_pawn)||!dispatch_same_owner(pc,load_controller)||off!=load_pawn_offset);
- if(changed){hold_xp("player context changed or unavailable");death_binding=(DeathBinding){0};metric("XP_LOAD_CONTEXT_LOST_AT_MS=",GetTickCount64());}
+ if(changed){
+  /* A previous player's observed rank and verified settings provenance
+     cannot accompany a newly committed context. Keep the configured rates. */
+  last_actual_rank=-1;settings_status_publish(0);
+  hold_xp("player context changed or unavailable");death_binding=(DeathBinding){0};metric("XP_LOAD_CONTEXT_LOST_AT_MS=",GetTickCount64());
+ }
  if(pawn.obj&&(!old||changed)){metric("XP_LOAD_CONTEXT_READY_AT_MS=",GetTickCount64());if(xp_have&&!hold)hold_xp("player context acquired");}
  load_controller=pc;load_pawn=pawn;load_pawn_offset=off;
  if(pawn.obj&&(!ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset))){ui_early_pc=pc;ui_early_pawn=pawn;ui_early_pawn_offset=off;}
