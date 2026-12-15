@@ -28,11 +28,20 @@ static int executable(U a){return a>=image+0x1000 && a<image+profile->size;}
 static int code_page(U a);
 #include "native_entry.inc"
 /* UE4SS reports FName::ToString(const FName*, FString&) and FMalloc::Free slot 0x48. */
-static int name(U id,char*out){FString f={0,0,0}; W buf[256]; U alloc=q(image+profile->gmalloc), vt=q(alloc), fre=q(vt+0x48); if(!names_ok||!alloc||!vt||!executable(fre)||!code_page(fre)||!native_entry_ready(0))return 0; int ok=0;
+static int name(U id,char*out){
+ if(!names_ok||!profile||!out)return 0;
+ FString f={0,0,0};W buf[256];U alloc=0,vt=0,fre=0,again=0;
+ /* Reject uncertain allocation identity before invoking the engine. A
+    pre-call rejection is retryable; ambiguous ownership after a call is not. */
+ if(!rd(image+profile->gmalloc,&alloc,8)||!alloc||!rd(alloc,&vt,8)||!vt||
+    !rd(vt+0x48,&fre,8)||!executable(fre)||!code_page(fre)||!native_entry_ready(0)||
+    !rd(image+profile->gmalloc,&again,8)||again!=alloc||
+    !rd(alloc,&again,8)||again!=vt||!rd(vt+0x48,&again,8)||again!=fre||!code_page(fre))return 0;
+ int ok=0;
 __try { ((void(*)(const U*,FString*))(image+profile->fname))(&id,&f);
 if(f.data && f.num>0 && f.num<=256 && f.cap>=f.num && f.cap<65536 && rd((U)f.data,buf,(U)f.num*2) && buf[f.num-1]==0){int i;for(i=0;i<f.num-1;i++)out[i]=(buf[i]>=32&&buf[i]<127)?(char)buf[i]:'?';out[i]=0;ok=1;}
 if(f.data){if(f.cap<=0||f.cap>=65536||f.num<0||f.num>f.cap||q(image+profile->gmalloc)!=alloc||q(alloc)!=vt||q(vt+0x48)!=fre||!code_page(fre)){str("FName ownership uncertain; further name calls disabled\r\n");names_ok=0;return 0;}((void(*)(void*,void*))fre)((void*)alloc,f.data);}
-} __except(1) {str("FName exception; disabling further engine calls\r\n");names_ok=0;return 0;}return ok;}
+} __except(1) {str("FName exception; further name calls disabled\r\n");names_ok=0;return 0;}return ok;}
 /* Validated sparse maps, adapted from ESRLive 2.1 native.c. */
 static unsigned char entries[65536], bitmap[512]; static D slots;
 static D u32(const unsigned char*p){return (D)p[0]|((D)p[1]<<8)|((D)p[2]<<16)|((D)p[3]<<24);}
