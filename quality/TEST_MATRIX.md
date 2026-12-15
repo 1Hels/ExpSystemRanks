@@ -131,3 +131,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-039 new actual sparse-map→stats→progression→export fixture `54fb0bcde69b` CI 49484456511 FAIL: Python syntax error in newly added extraction list (extra closing parenthesis); no result on new independent tests, existing suite/corpus/ownership/x64 passed. Correct syntax only, rerun mandatory. No production change.
 
 - ESR-039 `c5051a33728beac0b3d1664a16e9a6ecfd9c08de` CI 49484758221 SUCCESS: 151 independent PASS /0 FAIL /0 ERROR incl. 76 new actual analytics path checks, legacy/corpus/ownership/x64 pass. Vortex 49484758232 skipped. First harness failure retained. Runtime unchanged from 0a16a567cc7f. Full pre-game acceptance remains incomplete; checkpoint quality/results/2026-12-15-continuous-audit.md.
+
+- ESR-031 mount replay candidate: actual prior/current ui_execute fault injection and recovery added; CI pending. No package.
