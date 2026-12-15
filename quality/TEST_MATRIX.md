@@ -489,3 +489,6 @@ Existing run_tests.sh has 99 reviewed normal top-level invocations (98 distinct,
 
 ## 2026-12-15 log evidence reconciliation
 See [Steam/GOG incident evidence and local log validation](results/2026-12-15-platform-incident-evidence.md). Exact last verified test SHA 04cf90ff64d451d0c1f9475d1b2f1731ee0d3a50, CI 49577325908 SUCCESS, 553/0/0; all four binary hashes unchanged. Original Steam 551 report not reproduced; older Steam and GOG dispatcher refusals separately documented. No runtime change, no new CLOSED IDs.
+
+## 2026-12-15 full historical MCM preservation matrix
+5a25c3089815a3aa30e4c7b0af648abb6f171ca0, CI 49578730120/job 152663912470 SUCCESS; 24 legacy names, 72 scenarios (21 equivalent removals, 42 missing/mismatch refusals, 9 aggregate refusals), all previous 47 settings and 553/0/0 independent tests retained. Additional screen 49578730063 SUCCESS; binaries unchanged. No runtime policy change, no in-game migration proof. See [migration and remaining owner decisions](results/2026-12-15-mcm-migration-decision.md). ESR-032/033 remain open for actual migration/policy and game validation.
