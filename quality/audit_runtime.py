@@ -244,7 +244,7 @@ int main(void){
 
 # Actual pre-recheck progression under a frame mismatch; no candidate helper substituted.
 old_progression=(root/"quality/fixtures/progression_before_frame_recheck.c").read_text()
-run("progression-frame-baseline",progression_mock+"\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',old_progression])+r'''
+run("progression-frame-baseline",progression_mock+"\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "test_progress_gate_baseline.inc"',old_progression])+r'''
 static void sample(void){
  U g[14]={0},counts[18]={0};g[1]=2;g[10]=2;g[8]=1;g[9]=1;g[12]=1;g[11]=2;g[3]=5000;
  for(D i=0;i<18;i++)ids[i]=100+i;counts[3]=1;keys[0]=ids[3];keys[1]=999;vals[0]=vals[1]=1;
@@ -265,7 +265,7 @@ import hashlib
 historical_blobs={
     "mcm_policy.inc":"5db96579b52a7857fb02db8571862448087c9f43",
     "rank_policy.inc":"5d4461cc78dcc098929cf7698a8b1b85e5b0cf96",
-    "xp_gate.inc":"d5f7927a68e89a7ae3f6d3448fb2a03653e6ac6e",
+    "test_progress_gate_baseline.inc":"d5f7927a68e89a7ae3f6d3448fb2a03653e6ac6e",
     "death_policy.inc":"ecfcd00b552bc87f742236857bc77cc8b4175fab",
     "named_catalog.inc":"065d0279db2b1957b6f5aa501c96e3f29e41d159",
     "locale_table.inc":"6311b67461451e1b3ca35b8f3b36d9d76cea5263",
@@ -274,6 +274,13 @@ for path,sha in historical_blobs.items():
     data=(src/path).read_bytes()
     if hashlib.sha1(("blob "+str(len(data))+"\0").encode()+data).hexdigest()!=sha:
         raise RuntimeError("Historical differential policy changed: "+path)
+# The archived gate retains its exact historical Git blob. The reviewed
+# current change removes only the premature commit diagnostic; all other
+# bytes must remain identical. Do not waive this policy check by repinning.
+old_gate=(src/"test_progress_gate_baseline.inc").read_bytes()
+old_marker=b'str("XP_STABLE_COMMIT\\r\\n");'
+if old_gate.count(old_marker)!=1 or (src/"xp_gate.inc").read_bytes()!=old_gate.replace(old_marker,b"",1):
+    raise RuntimeError("Current XP gate changed beyond reviewed diagnostic relocation")
 differential_mock=progression_mock.replace(
     'static int sid(U base,D id,char*s){(void)base;if(id==999){strcpy(s,"Uncatalogued_Test_NPC");return 1;}return 0;}',
     r'''
@@ -336,7 +343,8 @@ for version,parts in [
 ]:
     # Named catalog depends on eq; insert it immediately before npc_reward.
     parts=parts.replace("static D npc_reward(",'#include "named_catalog.inc"\nstatic D npc_reward(',1)
-    parts=parts.replace("static void progression(",'#include "xp_gate.inc"\nstatic void progression(',1)
+    gate="xp_gate.inc" if version=="2.6.1-audit" else "test_progress_gate_baseline.inc"
+    parts=parts.replace("static void progression(",f'#include "{gate}"\nstatic void progression(',1)
     run("differential-"+version,differential_mock+parts+"\n"+differential_main)
 
 
