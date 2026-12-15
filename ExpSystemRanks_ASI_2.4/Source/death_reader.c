@@ -38,13 +38,14 @@ static int parse(const U8*b,U32 n){
 /* Common container decoder. The worker and portable integration test share it. */
 int DCR_DecodeOoz(const U8*, U32, U8*, U32);
 static int decode_campaign(const U8 *packed, U32 sz, U8 *decoded) {
+ clear_selected();if(!packed||!decoded)return fail("invalid_arguments");
  if(sz<12||sz>64u*1024u*1024u)return fail("save_size");
  U32 raw=u32(packed);if(raw<11||raw>52u*1024u*1024u)return fail("raw_size");
  if(crc(packed,sz-4)!=u32(packed+sz-4))return fail("crc_mismatch_retry");
  if(packed[4]!=0x8c||packed[5]!=6)return fail("unsupported_kraken_header");
  /* Original four-byte length and four-byte CRC are not part of the OOZ stream. */
  if(!DCR_DecodeOoz(packed+4,sz-8,decoded,raw))return fail("ooz_decode_failed");
- return parse(decoded,raw);
+ int ok=parse(decoded,raw);if(!ok)clear_selected();return ok;
 }
 
 #ifdef _WIN32
@@ -102,6 +103,7 @@ static int select_save(void){
 
 /* Called only on ASI worker; read-only game-save access, no Lua, no status-file protocol. */
 DCR_API int esr_death_read(const W* modulepath,DeathSample* result){
+ if(!result)return fail("invalid_arguments");*result=(DeathSample){0};if(!modulepath)return fail("invalid_arguments");
  if(!cp(base,modulepath)||!parent(base)||!select_save())return 0;
  H f=CreateFileW(path,0x80000000u,7,0,3,0x80,0);if(f==(H)(I64)-1)return fail("save_open");
  U32 hi=0,sz=GetFileSize(f,&hi),got=0;if(hi||sz<12||sz>64u*1024u*1024u){CloseHandle(f);return fail("save_size");}

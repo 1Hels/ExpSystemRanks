@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")"
+b=$(mktemp -d)
+trap 'rm -rf "$b"' EXIT
+# Upstream *data* only. Pin the source revision and check Git blob SHA1s.
+ref=05038060aa68f9187ae9923b2388ca8db40e58d1
+for row in \
+ 'xml.kraken 84216f1080de28d530c528330ae85f9662ff0fa3' \
+ 'xml.mermaid b21ad2857ad6491a3d16b72c57bd5ebb4e472c07' \
+ 'xml.selkie 60363fa5896d7f00361fb77525f2c7e1276cd04d'; do
+ read -r n sha <<< "$row"
+ curl --fail --location --silent --show-error --retry 3 "https://raw.githubusercontent.com/powzix/ooz/$ref/testdata/$n" -o "$b/$n"
+ test "$(git hash-object "$b/$n")" = "$sha"
+done
+# OOZ intentionally uses unaligned x86 SIMD/scalar accesses. Keep address
+# sanitizer enabled for all code and UB sanitizer on the campaign parser;
+# report the upstream decoder's remaining UB coverage limitation explicitly.
+for f in EmbeddedOozC.cpp ooz/kraken.cpp ooz/bitknit.cpp ooz/lzna.cpp; do
+ clang++ -O1 -g -DNDEBUG -msse4.1 -fsanitize=address -fno-omit-frame-pointer -c "$f" -o "$b/$(basename "$f").o"
+done
+objects=("$b/EmbeddedOozC.cpp.o" "$b/kraken.cpp.o" "$b/bitknit.cpp.o" "$b/lzna.cpp.o")
+for f in test_death_decode_baseline test_death_fuzz; do
+ clang -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -c "$f.c" -o "$b/$f.o"
+ clang++ -fsanitize=address,undefined "$b/$f.o" "${objects[@]}" -o "$b/$f"
+ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/$f"
+done
+clang++ -O1 -g -msse4.1 -fsanitize=address test_ooz_vectors.cpp "${objects[@]}" -o "$b/vectors"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 "$b/vectors" "$b/xml.kraken" "$b/xml.mermaid" "$b/xml.selkie"
+clang++ -O1 -g -msse4.1 -fsanitize=address test_ooz_mutation.cpp "${objects[@]}" -o "$b/mutation"
+# Capture a deterministic first failing case in CI rather than hide a
+# malformed-stream crash by catching it inside the game process.
+for n in xml.kraken xml.mermaid xml.selkie; do
+ for mode in 0 1; do
+  for i in $(seq 0 15); do
+   echo "OOZ vector $n mode=$mode index=$i"
+   ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 timeout 15s "$b/mutation" "$b/$n" "$mode" "$i"
+  done
+ done
+done
+echo 'PASS compressed vectors and 96 bounded malformed-stream cases (not fuzz-safety certification)'
