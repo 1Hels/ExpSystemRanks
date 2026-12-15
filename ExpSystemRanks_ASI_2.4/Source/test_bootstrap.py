@@ -111,3 +111,38 @@ with tempfile.TemporaryDirectory() as tmp:
         flags=["-DBASELINE"] if label=="baseline" else ["-DTEST_ASI"] if label=="asi" else []
         subprocess.run(["clang","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","-I",str(root.resolve()),*flags,str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
+
+
+# A capped diagnostic message must not read its byte at the exclusive bound.
+# Normal callers use C strings; this control uses an exact-sized fixture.
+bound_mock=r'''
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+typedef unsigned D;
+typedef unsigned short W;
+typedef void* H;
+#define IMP
+'''
+bound_checks=r'''
+static unsigned logged;
+D GetModuleFileNameW(H h,W*p,D n){(void)h;(void)p;(void)n;return 0;}
+H CreateFileW(const W*p,D a,D b,void*c,D d,D e,H f){(void)p;(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;return (H)-1;}
+int WriteFile(H f,const void*p,D n,D*w,void*o){(void)f;(void)p;(void)n;(void)w;(void)o;assert(0);return 0;}
+int CloseHandle(H f){(void)f;assert(0);return 0;}
+void OutputDebugStringW(const W*p){assert(p[0]=='x'&&p[158]=='x'&&!p[159]);logged++;}
+static char message[159];
+int main(void){memset(message,'x',sizeof(message));bootstrap_failure(message);assert(logged==1);return 0;}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_bound",(root/"test_bootstrap_log_bound_baseline.inc").read_text()),("bound_candidate",(root/"bootstrap_log.h").read_text())):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(bound_mock+source+"\n"+bound_checks)
+  subprocess.run(["clang","-O0","-g","-fshort-wchar","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
+  result=subprocess.run([str(exe)],capture_output=True,text=True)
+  if label=="prior_bound":
+   assert result.returncode and "AddressSanitizer: global-buffer-overflow" in result.stderr,result.stderr
+   print("BASELINE NEGATIVE REPRO: bootstrap message reads beyond exclusive bound")
+  else:
+   assert result.returncode==0,result.stderr
+   print("PASS actual bootstrap message exclusive bound, 159 characters and terminator")

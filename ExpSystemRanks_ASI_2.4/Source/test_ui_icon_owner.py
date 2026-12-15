@@ -58,3 +58,28 @@ with tempfile.TemporaryDirectory() as tmp:
         c.write_text(mock+source+"\n"+checks)
         subprocess.run(["clang","-O1","-g","-fshort-wchar","-fsanitize=address,undefined",*(["-DBASELINE"] if label=="baseline" else []),str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
+
+
+# The production path buffer has spare capacity; this exact-sized fixture
+# proves the loop respects its declared scan limit without reading index 990.
+a=mock.index("static W path[]=");b=mock.index(";",a)
+bound_mock=mock[:a]+"static W path[990];"+mock[b+1:]
+bound_check=r'''
+int main(void){
+ for(unsigned i=0;i<990;i++)path[i]='x';path[1]=0x5c;
+ assert(icon_import(0)==99&&calls==1);
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_bound",(root/"test_icon_path_bound_baseline.inc").read_text()),("bound_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(bound_mock+source+"\n"+bound_check)
+  subprocess.run(["clang","-O0","-g","-fshort-wchar","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
+  result=subprocess.run([str(exe)],capture_output=True,text=True)
+  if label=="prior_bound":
+   assert result.returncode and ("global-buffer-overflow" in result.stderr or "index 990 out of bounds" in result.stderr),result.stderr
+   print("BASELINE NEGATIVE REPRO: icon path scans index at exclusive cap (exact-sized synthetic buffer)")
+  else:
+   assert result.returncode==0,result.stderr
+   print("PASS actual icon path exclusive scan bound")

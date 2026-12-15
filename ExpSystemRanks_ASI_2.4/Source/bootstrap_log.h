@@ -10,7 +10,7 @@ IMP int CloseHandle(H);
 IMP void OutputDebugStringW(const W*);
 static void bootstrap_failure(const char *message){
  W debug[160];D len=0;
- while(message[len]&&len<159){debug[len]=(W)(unsigned char)message[len];len++;}
+ while(len<159&&message[len]){debug[len]=(W)(unsigned char)message[len];len++;}
  debug[len]=0;OutputDebugStringW(debug);
  W path[1024];D n=GetModuleFileNameW(0,path,1024);
  if(!n||n>=1000)return;
