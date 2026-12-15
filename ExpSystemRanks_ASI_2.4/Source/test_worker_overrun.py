@@ -163,6 +163,8 @@ int main(void){
  worker_overrun_sample(&load,&pending_export_next,8200);
  assert(holds==1); /* repeated unavailable polls do not repeat hold */
  context=1;worker_overrun_sample(&load,&pending_export_next,8500);
+ assert(samples==1&&deaths==1); /* recovery cannot bypass the next paced deadline */
+ worker_overrun_sample(&load,&pending_export_next,9000);
  assert(samples==2&&deaths==2&&!auto_mode);
  puts("PASS actual overrun inter-sample context loss invalidates publication and partial confirmation, paced recovery");
 #endif
