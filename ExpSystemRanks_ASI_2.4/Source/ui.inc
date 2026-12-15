@@ -1,10 +1,10 @@
 /* Native PDA preview. All mutations run only on the confirmed engine Tick.
    Function identities are captured anew by reflection, never hardcoded pointers. */
-enum {UF_CREATE,UF_SPAWN,UF_TEXT,UF_ADDH,UF_ADDV,UF_SIZE,UF_HALIGN,UF_VALIGN,UF_HPAD,UF_VPAD,UF_VHALIGN,UF_REMOVE,UF_PARENT,UF_SET,UF_BRUSH,UF_IMAGE,UF_BORDER_STYLE,UF_IMAGE_STYLE,UF_VSIZE,UF_VVALIGN,UF_DESIRED,UF_HEIGHT,UF_INVALIDATE,UF_TEXTURE,UF_IMPORT,UF_LANGUAGE,UF_TEXT_STRING,UF_PREPASS,UF_COUNT};
-static const char* ui_owners[UF_COUNT]={"WidgetBlueprintLibrary","GameplayStatics","KismetTextLibrary","HorizontalBox","VerticalBox","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","VerticalBoxSlot","VerticalBoxSlot","PanelWidget","Widget","TextBlock","Border","Image","Border","Image","VerticalBoxSlot","VerticalBoxSlot","Widget","SizeBox","Widget","Image","KismetRenderingLibrary","KismetInternationalizationLibrary","KismetTextLibrary","Widget"};
-static const char* ui_funcs[UF_COUNT]={"Create","SpawnObject","Conv_StringToText","AddChildToHorizontalBox","AddChildToVerticalBox","SetSize","SetHorizontalAlignment","SetVerticalAlignment","SetPadding","SetPadding","SetHorizontalAlignment","RemoveChild","GetParent","SetText","SetBrushColor","SetColorAndOpacity","SetBrush","SetBrush","SetSize","SetVerticalAlignment","GetDesiredSize","SetHeightOverride","InvalidateLayoutAndVolatility","SetBrushFromTexture","ImportFileAsTexture2D","GetCurrentLanguage","Conv_TextToString","ForceLayoutPrepass"};
-static const unsigned short ui_sizes[UF_COUNT]={32,24,32,16,16,8,1,1,16,16,1,9,8,16,16,16,208,208,8,1,16,4,0,9,32,16,32,0};
-static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535,65535,65535,65535,8,0,65535,65535,65535,65535,65535,65535,65535,0,65535,65535,65535,24,0,16,65535};
+enum {UF_CREATE,UF_SPAWN,UF_TEXT,UF_ADDH,UF_ADDV,UF_SIZE,UF_HALIGN,UF_VALIGN,UF_HPAD,UF_VPAD,UF_VHALIGN,UF_REMOVE,UF_PARENT,UF_SET,UF_BRUSH,UF_IMAGE,UF_BORDER_STYLE,UF_IMAGE_STYLE,UF_VSIZE,UF_VVALIGN,UF_DESIRED,UF_HEIGHT,UF_INVALIDATE,UF_TEXTURE,UF_IMPORT,UF_LANGUAGE,UF_TEXT_STRING,UF_PREPASS,UF_CLEAR_HEIGHT,UF_COUNT};
+static const char* ui_owners[UF_COUNT]={"WidgetBlueprintLibrary","GameplayStatics","KismetTextLibrary","HorizontalBox","VerticalBox","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","HorizontalBoxSlot","VerticalBoxSlot","VerticalBoxSlot","PanelWidget","Widget","TextBlock","Border","Image","Border","Image","VerticalBoxSlot","VerticalBoxSlot","Widget","SizeBox","Widget","Image","KismetRenderingLibrary","KismetInternationalizationLibrary","KismetTextLibrary","Widget","SizeBox"};
+static const char* ui_funcs[UF_COUNT]={"Create","SpawnObject","Conv_StringToText","AddChildToHorizontalBox","AddChildToVerticalBox","SetSize","SetHorizontalAlignment","SetVerticalAlignment","SetPadding","SetPadding","SetHorizontalAlignment","RemoveChild","GetParent","SetText","SetBrushColor","SetColorAndOpacity","SetBrush","SetBrush","SetSize","SetVerticalAlignment","GetDesiredSize","SetHeightOverride","InvalidateLayoutAndVolatility","SetBrushFromTexture","ImportFileAsTexture2D","GetCurrentLanguage","Conv_TextToString","ForceLayoutPrepass","ClearHeightOverride"};
+static const unsigned short ui_sizes[UF_COUNT]={32,24,32,16,16,8,1,1,16,16,1,9,8,16,16,16,208,208,8,1,16,4,0,9,32,16,32,0,0};
+static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535,65535,65535,65535,8,0,65535,65535,65535,65535,65535,65535,65535,0,65535,65535,65535,24,0,16,65535,65535};
 static int ui_active_view_conflict;
 static Binding uf[UF_COUNT],upage,utree,usample,upanel,uartifact,umounted,urank,uxp,utext[4],ui_active_view;
 static D ui_job_thresholds[8],ui_job_generation,ui_locale_index,ui_locale_generation;
@@ -18,7 +18,7 @@ static int ui_fn_ok(int i){
  int sizeok=i==UF_DESIRED?(size==8||size==16):i==UF_HEIGHT?(size==4||size==8):size==ui_sizes[i];
  if(!sizeok||ret!=ui_returns[i]||!param_spans(p,size,ret,spans,&count))return 0;
  if(i==UF_DESIRED||i==UF_HEIGHT){if(count!=1||spans[0].off||spans[0].size!=size)return 0;}
- else if((i==UF_INVALIDATE||i==UF_PREPASS)?count!=0:count==0)return 0;
+ else if((i==UF_INVALIDATE||i==UF_PREPASS||i==UF_CLEAR_HEIGHT)?count!=0:count==0)return 0;
  return valid_binding(uf[i]);
 }
 static U ui_cdo(int i){U cls=q(uf[i].obj+0x20),o=q(cls+0x110);return object_valid(o)&&q(o+0x10)==cls?o:0;}
@@ -220,9 +220,12 @@ static void ui_paint(U card){U nodes[128];int n=ui_walk(ui_ptr(ui_ptr(card,"Widg
 static Binding layout_pair[2],layout_page;
 static D layout_attempts,layout_cooldown;
 static float layout_target[2];static unsigned char layout_written[2];
+typedef struct {float height;unsigned enabled;} LayoutOverride;
+static LayoutOverride layout_original[2];static unsigned char layout_known[2],layout_claimed[2],layout_conflict[2];
 static int layout_done,layout_refresh;static unsigned layout_prepass_failed;
 #include "ui_layout_policy.h"
 static int ui_same_binding(Binding a,Binding b){return a.obj==b.obj&&a.cls==b.cls&&a.item==b.item&&a.serial==b.serial&&a.index==b.index&&a.size==b.size;}
+static int layout_restore_pending(void){return layout_claimed[0]||layout_claimed[1];}
 static int layout_pair_valid(void){return valid_binding(layout_pair[0])&&valid_binding(layout_pair[1]);}
 static int layout_due(void){return ui_bound()&&ui_mounted()&&(!valid_binding(layout_page)||!ui_same_binding(layout_page,upage)||(layout_done&&!layout_pair_valid())||(!layout_done&&!layout_cooldown));}
 static U ui_named_child(U tree,const char*nm,const char*cls){U a[256],match=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),a,256);for(int i=0;i<n;i++){char namebuf[256];if(objname(a[i],namebuf)&&eq(namebuf,nm)&&(!cls||derives(q(a[i]+0x10),cls))){if(match)return 0;match=a[i];}}return match;}
@@ -231,7 +234,7 @@ static U ui_named_child(U tree,const char*nm,const char*cls){U a[256],match=0;in
 static U icon_image(U card){U tree=ui_ptr(card,"WidgetTree"),nodes[128],found=0,other=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,128),matches=0,others=0;for(int i=0;i<n;i++){U o=nodes[i];char nm[256];if(!derives(q(o+0x10),"Image")||!objname(o,nm))continue;str("UI_ICON_IMAGE ");str(nm);str("\r\n");if(contains(nm,"Icon")||contains(nm,"icon")||contains(nm,"Symbol")){found=o;matches++;}else if(!contains(nm,"Background")&&!contains(nm,"Border")&&!contains(nm,"Frame")){other=o;others++;}}return matches==1?found:matches==0&&others==1?other:0;}
 /* Import our own PNGs; never modify a vanilla texture. Weak cache checked against GUObjectArray. */
 static Binding icon_cache[9];
-static U icon_import(int index){if(index<0||index>=9)return 0;if(valid_binding(icon_cache[index]))return icon_cache[index].obj;if(!ui_fn_ok(UF_IMPORT)){str("UI_ICON_IMPORT_UNAVAILABLE\r\n");return 0;}U f=uf[UF_IMPORT].obj,a=findprop(f,"WorldContextObject"),b=findprop(f,"Filename"),c=findprop(f,"ReturnValue");if(!a||!b||!c||d(a+0x44)!=0||d(a+0x34)!=8||d(b+0x44)!=8||d(b+0x34)!=16||d(c+0x44)!=24||d(c+0x34)!=8){str("UI_ICON_IMPORT_ABI_REJECT\r\n");return 0;}W filename[1024];int n=0,last=0;while(path[n]&&n<990){filename[n]=path[n];if(path[n]==L'\\')last=n+1;n++;}n=last;const W dir[]=L"ESRIcons\\";for(int j=0;dir[j];j++)filename[n++]=dir[j];filename[n++]=(W)('1'+index);const W ext[]=L".png";for(int j=0;j<5;j++)filename[n++]=ext[j];struct {U world;FString file;U result;} args={rank_pc.obj,{filename,n,n},0};if(!ui_call(UF_IMPORT,ui_cdo(UF_IMPORT),&args)||!object_valid(args.result)||!derives(q(args.result+0x10),"Texture2D")){str("UI_ICON_IMPORT_FAILED\r\n");return 0;}icon_cache[index]=capture_binding(args.result);metric("UI_ICON_IMPORTED_INDEX=",index+1);return args.result;}
+static U icon_import(int index){U pc=ui_owner_controller();if(!pc||index<0||index>=9)return 0;if(valid_binding(icon_cache[index]))return icon_cache[index].obj;if(!ui_fn_ok(UF_IMPORT)){str("UI_ICON_IMPORT_UNAVAILABLE\r\n");return 0;}U f=uf[UF_IMPORT].obj,a=findprop(f,"WorldContextObject"),b=findprop(f,"Filename"),c=findprop(f,"ReturnValue");if(!a||!b||!c||d(a+0x44)!=0||d(a+0x34)!=8||d(b+0x44)!=8||d(b+0x34)!=16||d(c+0x44)!=24||d(c+0x34)!=8){str("UI_ICON_IMPORT_ABI_REJECT\r\n");return 0;}W filename[1024];int n=0,last=0;while(path[n]&&n<990){filename[n]=path[n];if(path[n]==L'\\')last=n+1;n++;}n=last;const W dir[]=L"ESRIcons\\";for(int j=0;dir[j];j++)filename[n++]=dir[j];filename[n++]=(W)('1'+index);const W ext[]=L".png";for(int j=0;j<5;j++)filename[n++]=ext[j];struct {U world;FString file;U result;} args={pc,{filename,n,n},0};if(ui_owner_controller()!=pc||!ui_call(UF_IMPORT,ui_cdo(UF_IMPORT),&args)||!object_valid(args.result)||!derives(q(args.result+0x10),"Texture2D")){str("UI_ICON_IMPORT_FAILED\r\n");return 0;}icon_cache[index]=capture_binding(args.result);metric("UI_ICON_IMPORTED_INDEX=",index+1);return args.result;}
 static int icon_set(U card,int index){U dest=icon_image(card);if(!dest)return 0;U tex=icon_import(index);if(!tex){/* hide empty image, not its layout */float invisible[4]={1,1,1,0};ui_call(UF_IMAGE,dest,invisible);return 0;}if(!ui_fn_ok(UF_TEXTURE))return 0;U f=uf[UF_TEXTURE].obj,prop=findprop(f,"Texture"),match=findprop(f,"bMatchSize");if(!prop||!match||d(prop+0x44)!=0||d(prop+0x34)!=8||d(match+0x44)!=8||d(match+0x34)!=1)return 0;unsigned char args[16]={0};for(unsigned i=0;i<8;i++)args[i]=(unsigned char)(tex>>(i*8));if(!ui_call(UF_TEXTURE,dest,args))return 0;float tint[4]={1,1,1,1};ui_call(UF_IMAGE,dest,tint);metric("UI_ICON_CUSTOM_SET=",index+1);return 1;}
 static D icon_tier;static Binding icon_row;static int icon_xp_done;static D icon_attempts,icon_requested_tier;static int icon_due(void){return ui_mounted()&&(icon_attempts<3||icon_requested_tier!=ui_lasttier)&&(icon_tier!=ui_lasttier||!icon_xp_done);}static void icon_apply(void){if(!ui_mounted())return;if(icon_row.obj!=umounted.obj||icon_row.serial!=umounted.serial){icon_row=umounted;icon_tier=~0u;icon_xp_done=0;icon_attempts=0;}if(icon_tier==ui_lasttier&&icon_xp_done)return;if(icon_requested_tier!=ui_lasttier){icon_requested_tier=ui_lasttier;icon_attempts=0;}if(icon_attempts>=3)return;icon_attempts++;if(!ui_lasttier&&icon_tier!=0){U dest=icon_image(urank.obj);float invisible[4]={1,1,1,0};if(dest&&ui_call(UF_IMAGE,dest,invisible))icon_tier=0;}if(ui_lasttier>=1&&ui_lasttier<=8&&icon_tier!=ui_lasttier){if(icon_set(urank.obj,ui_lasttier-1))icon_tier=ui_lasttier;else str("UI_ICON_RANK_PENDING\r\n");}if(!icon_xp_done){icon_xp_done=icon_set(uxp.obj,8);if(!icon_xp_done)str("UI_ICON_XP_PENDING\r\n");}if(icon_tier==ui_lasttier&&icon_xp_done)icon_attempts=0;}
 /* 2.1-style native label detection. Each GetText and Conv_TextToString return
@@ -254,6 +257,69 @@ static int layout_prepass(U page){
  int ok=0;__try {ok=ui_call(UF_PREPASS,page,0);} __except(1){layout_prepass_failed=1;str("UI_LAYOUT_PREPASS_EXCEPTION_DISABLED\r\n");}
  if(ok)metric("UI_LAYOUT_PREPASS_AT_MS=",GetTickCount64());return ok;
 }
+/* Read both reflected fields twice. An unavailable flag is not an
+   unset override. No new layout mutation without a reversible baseline. */
+static int layout_read_override(Binding box,LayoutOverride*out){
+ if(!valid_binding(box)||!derives(box.cls,"SizeBox"))return 0;
+ U h=findprop(box.cls,"HeightOverride"),f=findprop(box.cls,"bOverride_HeightOverride");
+ D hs=0,hd=0,ho=0,fs=0,fd=0,fo=0;unsigned char meta[4],a=0,b=0;float x=0,y=0;
+ if(!h||!f||!rd(h+0x34,&hs,4)||!rd(h+0x30,&hd,4)||!rd(h+0x44,&ho,4)||
+    !rd(f+0x34,&fs,4)||!rd(f+0x30,&fd,4)||!rd(f+0x44,&fo,4)||!rd(f+0x70,meta,4)||
+    hs!=4||hd!=1||fs!=1||fd!=1||ho>box.size||box.size-ho<4||fo>=box.size||
+    (fo>=ho&&fo-ho<4)||meta[0]!=1||meta[1]!=0||!meta[3]||(meta[3]&(meta[3]-1))||meta[2]!=meta[3])return 0;
+ if(!rd(box.obj+fo,&a,1)||!rd(box.obj+ho,&x,4)||!rd(box.obj+ho,&y,4)||
+    !rd(box.obj+fo,&b,1)||((a^b)&meta[3])||!samebytes((unsigned char*)&x,(unsigned char*)&y,4)||!valid_binding(box))return 0;
+ if((a&meta[3])&&!(x>=-100000.f&&x<=100000.f))return 0;
+ *out=(LayoutOverride){x,(a&meta[3])!=0};return 1;
+}
+static int layout_write_override(Binding box,LayoutOverride value){
+ if(!valid_binding(box))return 0;
+ if(!value.enabled)return ui_call(UF_CLEAR_HEIGHT,box.obj,0);
+ union{float f;double d;}v;
+ if(r16(uf[UF_HEIGHT].obj+0xb6)==8)v.d=value.height;else v.f=value.height;
+ return ui_call(UF_HEIGHT,box.obj,&v);
+}
+/* Only a stable, different current registry occupant proves the exact
+   old identity retired. Unreadable identity remains a pending claim. */
+static int layout_identity_retired(Binding box){
+ U arr=image+profile->gobj+0x10,chunks=0,ch=0,again=0,ch2=0,obj=0,obj2=0;D num=0,nc=0,serial=0,serial2=0;
+ if(!profile||!box.obj||!rd(arr,&chunks,8)||!chunks||!rd(arr+0x14,&num,4)||box.index>=num||
+    !rd(arr+0x1c,&nc,4)||nc>1024||box.index/65536>=nc)return 0;
+ U loc=chunks+8ULL*(box.index/65536);
+ if(!rd(loc,&ch,8)||!ch)return 0;
+ U item=ch+24ULL*(box.index%65536);
+ return rd(item,&obj,8)&&rd(item+0x10,&serial,4)&&rd(arr,&again,8)&&again==chunks&&
+        rd(loc,&ch2,8)&&ch2==ch&&rd(item,&obj2,8)&&obj2==obj&&rd(item+0x10,&serial2,4)&&serial2==serial&&
+        (obj!=box.obj||serial!=box.serial);
+}
+static int layout_same_override(LayoutOverride a,LayoutOverride b){return a.enabled==b.enabled&&(!a.enabled||a.height==b.height);}
+static void layout_forget(int i){
+ layout_pair[i]=(Binding){0};layout_target[i]=0;layout_written[i]=layout_known[i]=layout_claimed[i]=layout_conflict[i]=0;layout_original[i]=(LayoutOverride){0};
+}
+static int layout_restore_slot(int i){
+ if(!layout_claimed[i]){layout_forget(i);return 1;}
+ Binding box=layout_pair[i];
+ if(!valid_binding(box)){
+  if(!layout_identity_retired(box))return 0;
+  str("UI_LAYOUT_RESTORE_RETIRED\r\n");layout_forget(i);return 1;
+ }
+ LayoutOverride now;
+ if(!layout_read_override(box,&now))return 0;
+ if(layout_same_override(now,layout_original[i])){layout_forget(i);return 1;}
+ if(!layout_same_override(now,(LayoutOverride){layout_target[i],1})){
+  str("UI_LAYOUT_RESTORE_EXTERNAL_CHANGE_PRESERVED\r\n");layout_forget(i);return 1;
+ }
+ /* A failed native return may have changed state. Verify the property. */
+ layout_write_override(box,layout_original[i]);
+ if(!layout_read_override(box,&now)||!layout_same_override(now,layout_original[i]))return 0;
+ if(ui_fn_ok(UF_INVALIDATE))ui_call(UF_INVALIDATE,box.obj,0);
+ str("UI_LAYOUT_OVERRIDE_RESTORED\r\n");layout_forget(i);return 1;
+}
+static int layout_restore_all(void){
+ int a=layout_restore_slot(0),b=layout_restore_slot(1);layout_done=0;layout_refresh=1;
+ if(a&&b){layout_page=(Binding){0};layout_attempts=layout_cooldown=0;}
+ return a&&b;
+}
 static void layout_apply(int fresh){
  if(!ui_bound()||!ui_mounted())return;
  if(!valid_binding(layout_page)||!ui_same_binding(layout_page,upage)){
@@ -268,8 +334,9 @@ static void layout_apply(int fresh){
   if(!a||!b||a==b){str("UI_LAYOUT_PENDING SizeBox_85 pair\r\n");return;}
   Binding pair[2]={capture_binding(a),capture_binding(b)};
   if(!valid_binding(pair[0])||!valid_binding(pair[1]))return;
-  /* Preserve the baseline of a surviving box, even across a page rebind. */
-  for(int i=0;i<2;i++){if(!ui_same_binding(layout_pair[i],pair[i])){layout_target[i]=0;layout_written[i]=0;}layout_pair[i]=pair[i];}
+  /* Restore displaced live identities before forgetting their baselines. */
+  for(int i=0;i<2;i++)if(!ui_same_binding(layout_pair[i],pair[i])&&!layout_restore_slot(i))return;
+  for(int i=0;i<2;i++)layout_pair[i]=pair[i];
   layout_refresh=0;
  }
  /* First try to populate desired sizes now, in the same game-thread job
@@ -277,14 +344,26 @@ static void layout_apply(int fresh){
     the bound live WidgetTree must still pass all ownership checks. */
  if(!layout_target[0]||!layout_target[1])layout_prepass(upage.obj);
  float x[2],y[2];for(int i=0;i<2;i++)if(!layout_xy(layout_pair[i].obj,&x[i],&y[i]))return;
+ /* Capture both original overrides before changing either box. */
+ for(int i=0;i<2;i++)if(!layout_known[i]){
+  if(!layout_read_override(layout_pair[i],&layout_original[i])||(!layout_original[i].enabled&&!ui_fn_ok(UF_CLEAR_HEIGHT)))return;
+  layout_known[i]=1;
+ }
  if(!esr_layout_targets(layout_target,x,y)){str("UI_LAYOUT_PENDING desired size\r\n");return;}
  int applied=0;
  for(int i=0;i<2;i++){
-  if(layout_written[i]&&esr_layout_near(y[i],layout_target[i]))continue;
-  if(!valid_binding(layout_pair[i]))return;
-  union{float f;double d;}v;if(r16(uf[UF_HEIGHT].obj+0xb6)==8)v.d=layout_target[i];else v.f=layout_target[i];
-  if(ui_call(UF_HEIGHT,layout_pair[i].obj,&v)){
-   layout_written[i]=1;applied=1;metric(i?"UI_LAYOUT_MUTANTS_TARGET=":"UI_LAYOUT_WEAPON_TARGET=",(D)layout_target[i]);
+  LayoutOverride current,want={layout_target[i],1};
+  if(layout_conflict[i]||!layout_read_override(layout_pair[i],&current))continue;
+  if(layout_claimed[i]&&layout_same_override(current,want)){layout_written[i]=1;continue;}
+  if(!layout_same_override(current,layout_original[i])){
+   layout_conflict[i]=1;layout_written[i]=0;str("UI_LAYOUT_EXTERNAL_CHANGE_PRESERVED\r\n");continue;
+  }
+  /* Journal intent before the setter, including a false-return side effect. */
+  layout_claimed[i]=1;
+  layout_write_override(layout_pair[i],want);
+  layout_written[i]=layout_read_override(layout_pair[i],&current)&&layout_same_override(current,want);
+  if(layout_written[i]){
+   applied=1;metric(i?"UI_LAYOUT_MUTANTS_TARGET=":"UI_LAYOUT_WEAPON_TARGET=",(D)layout_target[i]);
    if(ui_fn_ok(UF_INVALIDATE))ui_call(UF_INVALIDATE,layout_pair[i].obj,0);
   }
  }
@@ -296,14 +375,7 @@ static void layout_apply(int fresh){
  if(ok){layout_done=1;str("UI_LAYOUT_21_OK\r\n");metric("UI_LAYOUT_READY_AT_MS=",GetTickCount64());metric("UI_LAYOUT_READY_ON_MOUNT=",fresh);}
  else if(fresh)str("UI_LAYOUT_DEFERRED_AFTER_MOUNT\r\n");
 }
-static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_controller();if(!owner_pc)return;if(ui_cleanup_needed()){if(!ui_cleanup_tracked(&pending_mount,&pending_parent)||!ui_cleanup_tracked(&ui_stale_row,&ui_stale_parent)){ui_result=8;ui_attempted=30;str("UI_CLEANUP_PENDING\r\n");return;}str("UI_TRACKED_ROWS_CLEARED\r\n");}if(!ui_bound())return;if(ui_mounted()){int changed=0;if(!ui_bind_texts(urank.obj,uxp.obj,&changed)){ui_result=7;ui_rebind_requested=1;ui_attempted=30;return;}if(changed)str("UI_TEXT_REBOUND\r\n");ui_result=!changed&&!ui_job_values_dirty(ui_job_ready)?0:ui_update(ui_jobxp,changed)?0:7;if(!ui_result){layout_apply(0);icon_apply();}else{ui_rebind_requested=1;ui_attempted=30;}return;}if(ui_attempted)return;ui_attempted=30;
- /* A partial mount is not absence of a row. Do not overwrite its identity
-    or append a replacement before the previous row is proven detached. */
- if(umounted.obj){
-  Binding cleanup_parent=upanel;
-  if(!ui_cleanup_tracked(&umounted,&cleanup_parent)){ui_result=8;return;}
-  urank=(Binding){0};uxp=(Binding){0};
- }
+static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_controller();if(!owner_pc)return;if(ui_cleanup_needed()){if(!ui_cleanup_tracked(&pending_mount,&pending_parent)||!ui_cleanup_tracked(&ui_stale_row,&ui_stale_parent)){ui_result=8;ui_attempted=30;str("UI_CLEANUP_PENDING\r\n");return;}str("UI_TRACKED_ROWS_CLEARED\r\n");}if(!ui_mounted()&&umounted.obj){Binding cleanup_parent=upanel;if(!ui_cleanup_tracked(&umounted,&cleanup_parent)){ui_result=8;ui_attempted=30;return;}urank=(Binding){0};uxp=(Binding){0};}if(!ui_mounted()&&!layout_restore_all()){ui_result=8;ui_attempted=30;str("UI_LAYOUT_RESTORE_PENDING\r\n");return;}if(!ui_bound())return;if(ui_mounted()){int changed=0;if(!ui_bind_texts(urank.obj,uxp.obj,&changed)){ui_result=7;ui_rebind_requested=1;ui_attempted=30;return;}if(changed)str("UI_TEXT_REBOUND\r\n");ui_result=!changed&&!ui_job_values_dirty(ui_job_ready)?0:ui_update(ui_jobxp,changed)?0:7;if(!ui_result){layout_apply(0);icon_apply();}else{ui_rebind_requested=1;ui_attempted=30;}return;}if(ui_attempted)return;ui_attempted=30;
  for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i)){ui_result=10+i;return;}}U pc=owner_pc,cls=usample.cls;
  U a=ui_create(pc,cls),b=ui_create(pc,cls);if(!a||!b){ui_result=2;return;}int text_changed=0;if(!ui_bind_texts(a,b,&text_changed)){ui_result=3;return;}
  style_brushes=style_colors=style_fallbacks=0;ui_paint(a);ui_paint(b);if(!ui_update(ui_jobxp,1)){ui_result=7;return;}str("UI_TEXT_READY_BEFORE_ATTACH\r\n");

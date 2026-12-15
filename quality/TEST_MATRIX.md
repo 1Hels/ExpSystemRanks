@@ -171,3 +171,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-042 PDA owner consensus candidate: old/current actual UI owner selection with the same production context consensus. CI pending; no claim of LocalPlayer authority or game acceptance.
 
 - ESR-039 actual historical UE4SS 2.4 Lua arithmetic/rank replay candidate added, pinned source blob; mock frame and penalty provider only. CI pending; full historical UE4SS runtime differential still not proven.
+
+- ESR-042 PDA owner CI 49502313679 PASS; ESR-039 historical Lua CI 49502619818 PASS (67/67 separate, 382/0/0 independent). ESR-014 reversible geometry candidate added (original active override, external change, restore retry/retirement), icon context follow-up; CI pending. Missing exact reflected state refuses height mutation, potential visual tradeoff. No package.

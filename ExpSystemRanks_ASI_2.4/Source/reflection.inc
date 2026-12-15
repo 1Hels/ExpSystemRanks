@@ -11,7 +11,7 @@ static __attribute__((unused)) void class_props(U cls,U instance){for(int j=0;cl
 #include "dispatch.inc"
 #include "ui.inc"
 #include "mcm.inc"
-static int ui_needs_job(void){return ui_owner_controller()&&!ui_attempted&&(ui_cleanup_needed()||(ui_bound()&&(!ui_mounted()||ui_text_stale()||ui_values_dirty(ui_data_ready())||layout_due()||icon_due())));}
+static int ui_needs_job(void){return ui_owner_controller()&&!ui_attempted&&(ui_cleanup_needed()||(layout_restore_pending()&&!ui_mounted())||(ui_bound()&&(!ui_mounted()||ui_text_stale()||ui_values_dirty(ui_data_ready())||layout_due()||icon_due())));}
 /* A prepared UI task skipped before execution must not be reported as run. */
 static void ui_cancel_job(void){ui_job=0;}
 static void ui_mark_stale_completion(void){if(ui_job){ui_result=8;ui_rebind_requested=1;}}

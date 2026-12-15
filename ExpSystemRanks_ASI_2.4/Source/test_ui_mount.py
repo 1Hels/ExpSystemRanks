@@ -43,6 +43,7 @@ static int ui_bind_texts(U a,U b,int*changed){
 static int ui_job_values_dirty(int r){(void)r;return 1;}
 static int ui_update(U xp,int fresh){(void)xp;(void)fresh;if(update_fail&&count)return 0;return pass();}
 static void ui_paint(U o){(void)o;}
+static int layout_restore_all(void){return 1;}
 static void layout_apply(int fresh){(void)fresh;layouts++;}
 static void icon_apply(void){icons++;}
 static int ui_fn_ok(int i){(void)i;return 1;}
