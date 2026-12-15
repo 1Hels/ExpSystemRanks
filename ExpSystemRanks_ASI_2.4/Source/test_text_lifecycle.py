@@ -56,8 +56,10 @@ static int native_entry_ready(int process){return process==1;}
 static U ui_cdo(int i){return i?0:100;}
 static U findprop(U f,const char*s){return f==uf[0].obj?(!strcmp(s,"ReturnValue")?ret:in):0;}
 static Binding capture_binding(U o){return (Binding){o,1,1,1,1,64};}
-static int valid_binding(Binding b){return b.obj!=0;}
+static int valid_binding(Binding b){return b.obj!=0&&!(mode==10&&b.obj==widget)&&!(mode==11&&b.obj==setter)&&!(mode==14&&b.obj==uf[0].obj);}
 static int owner_matches(U a,U b){return a&&a==b;}
+static int dispatch_followup_ready(void){return mode!=12;}
+static U ui_find_method(U cls,const char*s){return cls&&!strcmp(s,"SetText")&&mode!=13?setter:0;}
 '''
 checks=r'''
 int main(void){
@@ -77,6 +79,12 @@ int main(void){
   mode=9;assert(!text_lifecycle_release_ok(&l,&p));
   mode=8;assert(!text_lifecycle_release_ok(&l,&p));
   mode=0;assert(text_lifecycle_release_ok(&l,&p));
+#ifndef PRIOR
+  assert(text_lifecycle_setter_ready(&l));
+  for(mode=10;mode<=14;mode++)assert(!text_lifecycle_setter_ready(&l));
+  mode=14;assert(!text_lifecycle_release_ok(&l,&p));
+  mode=0;assert(text_lifecycle_setter_ready(&l)&&text_lifecycle_release_ok(&l,&p));
+#endif
  }
 #ifdef PRIOR
  puts("BASELINE NEGATIVE REPRO: unreadable zero-offset/next-property fields admitted by FText lifecycle");

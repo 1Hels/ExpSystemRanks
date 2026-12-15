@@ -609,6 +609,7 @@ static U ui_find_method(U cls,const char*s){(void)cls;(void)s;return 5;}
 static void init(U prop,U dst){(void)prop;U*p=(U*)dst;init_count++;p[0]=++next_ref;p[1]=0;refs++;if(mode==1)longjmp(exception_frame,1);}
 static void destroy(U prop,U dst){(void)prop;U*p=(U*)dst;destroy_count++;assert(p[0]);assert(refs);if(mode==4)longjmp(exception_frame,1);refs--;p[0]=0;}
 static int text_lifecycle_prepare(U o,U f,TextLifecycle*l){(void)o;if(!guard)return 0;*l=(TextLifecycle){0,1,(U)&init,(U)&destroy,f,2};return 1;}
+static int text_lifecycle_setter_ready(TextLifecycle*l){(void)l;return 1;}
 static int text_lifecycle_release_ok(TextLifecycle*l,UIText*p){(void)l;(void)p;return release_ok;}
 static int ui_call(int i,U o,UIText*p){(void)i;(void)o;if(mode==5)return 0;convert_count++;assert(p->s.data&&p->s.num==2);assert(p->text[0]);p->text[0]=++next_ref;if(mode==2)longjmp(exception_frame,1);return 1;}
 static void setter(U o,U f,void*arg){(void)o;(void)f;U*p=arg;assert(p[0]);set_count++;if(mode==3)longjmp(exception_frame,1);if(mode==6){p[0]=++next_ref;return;}if(widget){assert(widget_refs==1);widget_refs--;}widget=p[0];widget_refs++;}

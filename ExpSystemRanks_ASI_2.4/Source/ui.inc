@@ -199,7 +199,7 @@ static int ui_set(int index,U o,const W*s){
   p->s=(FString){0};
   if(converted&&p->text[0]){
    stage=3;U before[2]={p->text[0],p->text[1]};
-   ok=native_process_call(o,l.setter,p->text);
+   if(text_lifecycle_setter_ready(&l))ok=native_process_call(o,l.setter,p->text);
    if(p->text[0]!=before[0]||p->text[1]!=before[1]){str("UI_TEXT_INPUT_CHANGED; slot quarantined\r\n");return 0;}
   }
   stage=4;
