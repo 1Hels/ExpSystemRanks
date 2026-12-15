@@ -165,3 +165,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-037/040 first binary inventory CI 49490085873 failed at contiguous UTF-16 filename assertion; 352/0/0 and x64 passed. Explicit diagnostic log marker + existing actual-path test retained. Asset/rebuild gate not run. Retest pending.
 
 - CI 49490474412 (ee25e41): 382/0/0; binary/asset checks PASS, deterministic rebuild FAIL (four distinct hash pairs). Follow-up /Brepro, same environment two clean builds; require full equality.
+
+- ESR-040 `d5b3622b9615c161f2e358063c5f6420e9d26a48`, CI 49490938982/job 152357166538 SUCCESS: 382/0/0, existing suite, sanitizer corpus, AST ownership, x64, binary/asset inventory and all four SHA256 pairs identical after /Brepro. Same toolchain only. LICENSE/SECURITY BLOCKED; Vortex 49490939030 skipped. Exact hashes and T01–T12 outstanding coverage in quality/results/2026-12-15-historical-distribution-audit.md. No game acceptance or package.
