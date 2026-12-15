@@ -1,0 +1,1 @@
+static U ui_ptr(U o,const char*pn){if(!object_valid(o))return 0;U cls=q(o+0x10),p=findprop(cls,pn);if(!p||d(p+0x34)!=8||d(p+0x30)!=1||d(p+0x44)+8>d(cls+0x58))return 0;U v=q(o+d(p+0x44));return object_valid(v)?v:0;}

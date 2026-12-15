@@ -23,7 +23,23 @@ static int ui_fn_ok(int i){
 }
 static U ui_cdo(int i){U cls=q(uf[i].obj+0x20),o=q(cls+0x110);return object_valid(o)&&q(o+0x10)==cls?o:0;}
 static int ui_call(int i,U o,void*p){if(!ui_fn_ok(i)||!object_valid(o)||!owner_matches(q(o+0x10),q(uf[i].obj+0x20)))return 0;return native_process_call(o,uf[i].obj,p);}
-static U ui_ptr(U o,const char*pn){if(!object_valid(o))return 0;U cls=q(o+0x10),p=findprop(cls,pn);if(!p||d(p+0x34)!=8||d(p+0x30)!=1||d(p+0x44)+8>d(cls+0x58))return 0;U v=q(o+d(p+0x44));return object_valid(v)?v:0;}
+static int ui_pointer_layout(U p,D size,D *off){
+ D width=0,dim=0,o=0;
+ if(!p||!rd(p+0x34,&width,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&o,4)||
+    width!=8||dim!=1||o>size||size-o<8)return 0;
+ *off=o;return 1;
+}
+static U ui_ptr(U o,const char*pn){
+ Binding owner=capture_binding(o);
+ if(!owner.obj)return 0;
+ U p=findprop(owner.cls,pn),v=0,v2=0;D off=0,off2=0;
+ if(!ui_pointer_layout(p,owner.size,&off)||!rd(o+off,&v,8)||!v)return 0;
+ Binding child=capture_binding(v);
+ if(!child.obj||!valid_binding(owner)||findprop(owner.cls,pn)!=p||
+    !ui_pointer_layout(p,owner.size,&off2)||off2!=off||!rd(o+off,&v2,8)||v2!=v||
+    !valid_binding(owner)||!valid_binding(child))return 0;
+ return v;
+}
 static U ui_parent(U o){return ui_ptr(ui_ptr(o,"Slot"),"Parent");}
 static int ui_ancestor(U o,U parent){for(int i=0;o&&i<16;i++,o=ui_parent(o))if(o==parent)return 1;return 0;}
 /* Before the PDA is open, reject CDOs/templates and require the proven live
