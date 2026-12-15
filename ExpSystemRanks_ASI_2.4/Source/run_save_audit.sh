@@ -14,11 +14,18 @@ for row in \
  curl --fail --location --silent --show-error --retry 3 "https://raw.githubusercontent.com/powzix/ooz/$ref/testdata/$n" -o "$b/$n"
  test "$(git hash-object "$b/$n")" = "$sha"
 done
-# OOZ intentionally uses unaligned x86 SIMD/scalar accesses. Keep address
-# sanitizer enabled for all code and UB sanitizer on the campaign parser;
-# report the upstream decoder's remaining UB coverage limitation explicitly.
+# Retain the original ASan run, then repeat the exact same corpus with
+# whole-decoder UBSan. The only exception is alignment on the x86 decoder
+# translation units (existing intentional unaligned loads/stores).
+# Parser and bridge retain full alignment instrumentation. No recover mode.
+for pass in address combined; do
+ echo "DECODER_SANITIZER_PASS $pass"
+ flags=(-fsanitize=address)
+ if [ "$pass" = combined ]; then flags=(-fsanitize=address,undefined -fno-sanitize=alignment -fno-sanitize-recover=all); fi
 for f in EmbeddedOozC.cpp ooz/kraken.cpp ooz/bitknit.cpp ooz/lzna.cpp; do
- clang++ -O1 -g -DNDEBUG -msse4.1 -fsanitize=address -fno-omit-frame-pointer -c "$f" -o "$b/$(basename "$f").o"
+ unit_flags=("${flags[@]}")
+ if [ "$pass" = combined ] && [ "$f" = EmbeddedOozC.cpp ]; then unit_flags=(-fsanitize=address,undefined -fno-sanitize-recover=all); fi
+ clang++ -O1 -g -DNDEBUG -msse4.1 "${unit_flags[@]}" -fno-omit-frame-pointer -c "$f" -o "$b/$(basename "$f").o"
 done
 objects=("$b/EmbeddedOozC.cpp.o" "$b/kraken.cpp.o" "$b/bitknit.cpp.o" "$b/lzna.cpp.o")
 for f in test_death_decode_baseline test_death_fuzz; do
@@ -26,17 +33,19 @@ for f in test_death_decode_baseline test_death_fuzz; do
  clang++ -fsanitize=address,undefined "$b/$f.o" "${objects[@]}" -o "$b/$f"
  ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/$f"
 done
-clang++ -O1 -g -msse4.1 -fsanitize=address test_ooz_vectors.cpp "${objects[@]}" -o "$b/vectors"
-ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 "$b/vectors" "$b/xml.kraken" "$b/xml.mermaid" "$b/xml.selkie"
-clang++ -O1 -g -msse4.1 -fsanitize=address test_ooz_mutation.cpp "${objects[@]}" -o "$b/mutation"
+clang++ -O1 -g -msse4.1 -fsanitize=address,undefined test_ooz_vectors.cpp "${objects[@]}" -o "$b/vectors"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" "$b/xml.kraken" "$b/xml.mermaid" "$b/xml.selkie"
+clang++ -O1 -g -msse4.1 -fsanitize=address,undefined test_ooz_mutation.cpp "${objects[@]}" -o "$b/mutation"
 # Capture a deterministic first failing case in CI rather than hide a
 # malformed-stream crash by catching it inside the game process.
 for n in xml.kraken xml.mermaid xml.selkie; do
  for mode in 0 1; do
   for i in $(seq 0 15); do
    echo "OOZ vector $n mode=$mode index=$i"
-   ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 timeout 15s "$b/mutation" "$b/$n" "$mode" "$i"
+   ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 timeout 15s "$b/mutation" "$b/$n" "$mode" "$i"
   done
  done
 done
-echo 'PASS compressed vectors and 96 bounded malformed-stream cases (not fuzz-safety certification)'
+echo "PASS compressed vectors and 96 bounded malformed-stream cases ($pass; not fuzz-safety certification)"
+done
+
