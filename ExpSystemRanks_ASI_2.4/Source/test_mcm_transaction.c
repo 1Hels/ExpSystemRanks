@@ -109,6 +109,61 @@ static void full_settings_matrix(void){
  arr_clear(0,(U)(uintptr_t)&all);mcm_reset_candidates();
  puts("PASS actual full 47-setting scan/execute/report: 47 missing, 47 duplicate, 47 invalid, six nonascending, min/max batches, unchanged and restored values");
 }
+/* ESR-032: verify all archived old IDs by name, not by copying the
+   production numeric index table. A matching value already in the current
+   array may be removed; a missing or different value must be preserved.
+   The three historical aggregate kill settings never authorize removal. */
+static void legacy_preservation_matrix(void){
+ static const struct {const char*old,*current;} pairs[]={
+  {"Death_Penalty","Death Penalty"},{"Rank_Experienced","Experienced"},
+  {"Rank_Expert","Expert"},{"Rank_Legend","Legend"},{"Rank_Master","Master"},
+  {"Rank_Professional","Professional"},{"Rank_Trainee","Trainee"},{"Rank_Veteran","Veteran"},
+  {"XP_Anomaly","Anomaly Discovery"},{"XP_Artifact","Artifact Found"},
+  {"XP_Blueprint","Blueprint Discovery"},{"XP_EquipmentRepair","Equipment Repair"},
+  {"XP_GrenadeThrown","Grenade Throw"},{"XP_Headshot","Headshot"},
+  {"XP_KillMutant",0},{"XP_KillStalker",0},{"XP_KnifeKill","Knife Kill"},
+  {"XP_MainQuest","Main Quest"},{"XP_MoneyEarnedPer2500","Coupons Earned (per 2500)"},
+  {"XP_Region","Region Discovery"},{"XP_SideQuest","Side Quest"},
+  {"XP_StealthKill","Stealth Kill"},{"XP_TimeInZonePerHour","Time in Zone (per Hour)"},
+  {"XP_UnknownKill",0}
+ };
+ assert(sizeof(pairs)/sizeof(*pairs)==24);
+ unsigned positive=0,negative=0,aggregate=0;D seen=0;
+ for(unsigned i=0;i<24;i++){
+  D legacy=99,index=99;
+  assert(mcm_id_kind("ExpSystemRanks",pairs[i].old,&legacy)==2&&legacy<24&&!(seen&(1u<<legacy)));
+  seen|=1u<<legacy;
+  if(pairs[i].current)assert(mcm_id_kind("ExpSystemRanks",pairs[i].current,&index)==1&&index<47);
+  for(unsigned mode=0;mode<3;mode++){
+   McmHeader all={(U)(uintptr_t)calloc(49,sizeof(Row)),49,49};assert(all.data);
+   Row*r=(Row*)(uintptr_t)all.data;
+   /* Distinct valid values detect an accidental remap to a different ID. */
+   for(D k=0;k<47;k++)r[k]=make_row("ExpSystemRanks",mcm_ids[k],1000+k);
+   D value=index<47?1000+index:1000;
+   r[47]=make_row("ExpSystemRanks",pairs[i].old,value);
+   r[48]=make_row("OtherMod",pairs[i].old,999);
+   if(index<47&&mode==1)r[index].value+=500;
+   if(index<47&&mode==2){free_string(&r[index].mod);r[index].mod=make_string("OtherMod");}
+   McmArray a={(U)(uintptr_t)&all,(U)(uintptr_t)&ap,(U)(uintptr_t)&ip,0,sizeof(Row),offsetof(Row,mod),offsetof(Row,id),offsetof(Row,value)};
+   McmTx t={0};t.a=a;
+   assert(mcm_scan(a,&t.before,0)&&t.before.old==1);
+   int expected=index<47&&mode==0;
+   assert(mcm_legacy_safe(&t.before)==expected);
+   assert(mcm_clone(a,&t.backup,&t.have_backup)&&mcm_clone(a,&t.clean,&t.have_clean));
+   assert(mcm_compact(&t)==expected);
+   assert(all.num==49&&mcm_ident(a.prop,a.addr,(U)&t.backup));
+   if(expected){
+    assert(t.clean.num==48&&mcm_verify_retained(&t));positive++;
+   }else{
+    assert(t.clean.num==49&&mcm_ident(a.prop,(U)&t.clean,(U)&t.backup));negative++;
+    if(index>=47)aggregate++;
+   }
+   arr_clear(0,(U)(uintptr_t)&t.clean);arr_clear(0,(U)(uintptr_t)&t.backup);arr_clear(0,(U)(uintptr_t)&all);
+  }
+ }
+ assert(seen==0xffffff&&positive==21&&negative==51&&aggregate==9);
+ puts("PASS all 24 legacy MCM IDs: 21 equivalent removals, 42 missing/mismatch refusals, 9 aggregate refusals; scratch and live rows preserved");
+}
 int main(void){setup();
  mcm_manager=(Binding){.obj=1};mcm_matches=1;
  assert(mcm_poll()&&mcm_requested);
@@ -147,4 +202,5 @@ assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;
  assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));assert(mcm_compact(t));assert(mcm_verify_retained(t));assert(t->clean.num==6&&live.num==8);assert(mcm_clone(mcm_at(a,(U)(uintptr_t)&t->backup),&t->probe,&t->have_probe));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));
  bind_live_fixture(&a);t->a=a;assert(mcm_tx_target_valid(0));t->attempted=1;assert(mcm_copy(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(live.num==6&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->clean));mcm_manager.serial++;assert(!mcm_rollback()&&live.num==6);mcm_manager.serial--;assert(mcm_rollback()&&live.num==8&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->backup));mcm_tx_release();arr_clear(0,(U)(uintptr_t)&live);
  full_settings_matrix();
+ legacy_preservation_matrix();
  puts("PASS actual cleaner refuses unproven migration, preserves custom/aggregate values; safe equivalents, deep clone, alias rejection, retained rows, round-trip, rollback; named catalog 1470/FNV 8454a7f2");return 0;}
