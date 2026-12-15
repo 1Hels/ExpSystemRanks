@@ -252,6 +252,125 @@ int main(void){
 }
 ''')
 
+
+# End-to-end production analytics path: real snapmap -> stats -> frame_recheck
+# -> progression -> confirm_xp -> state writer, with only external game-memory,
+# layout discovery, quest/map/time and death-reader boundaries mocked.
+# Run the identical fixed oracle in a fresh process for each loader identity.
+stats_mock=progression_mock.replace(
+    "static struct {D artifacts,anomalies,blueprints;} table_live={0x4e0,0x588,0x5d8};",
+    "static struct {D weight,species,general,kills,artifacts,anomalies,blueprints;} table_live={0x100,0x180,0x200,0x280,0x300,0x380,0x400};")
+s1=stats_mock.index("static int snapmap(")
+s2=stats_mock.index("static int extras(",s1)
+stats_mock=stats_mock[:s1]+r'''
+static unsigned char entries[65536],bitmap[512];static D slots;
+static unsigned char headers[7][80],rows[7][4096];
+static D values[14],external[6]={1,2,3,4,1,1},npcs=1,mutants=1,anomaly_count=3,blueprint_count=1;
+static int fault,art_reads,anchor_ok=1;
+static void w32(unsigned char*p,D x){memcpy(p,&x,4);}
+static void w64(unsigned char*p,U x){memcpy(p,&x,8);}
+static const D offsets[]={0x100,0x180,0x200,0x280,0x300,0x380,0x400};
+static const D strides[]={16,12,16,16,12,12,12};
+static void map_init(unsigned m,D n){
+ unsigned char*h=headers[m];memset(h,0,80);memset(rows[m],0,sizeof(rows[m]));
+ w64(h,0x10000ULL*(m+1));w32(h+8,n);w32(h+12,n);w32(h+40,n);w32(h+72,64);
+ for(D i=0;i<n;i++)h[16+i/8]|=1u<<(i%8);
+}
+static void row(unsigned m,D i,D key,D value){
+ D stride=strides[m];unsigned char*r=rows[m]+i*stride;
+ w32(r,key);if(stride==16)w32(r+4,value);
+ w32(r+stride-8,0xffffffff);w32(r+stride-4,key&63);
+}
+static void fixture(void){
+ static const D fixture_weights[]={5,10,15,20,25,27,30,35,40,50,55,60,65,70,75,80,85,90};
+ art_reads=0;map_init(0,18);map_init(1,18);map_init(2,14);map_init(3,2);
+ for(D i=0;i<18;i++){row(0,i,100+i,fixture_weights[i]);row(1,i,100+i,0);}
+ for(D i=0;i<14;i++)row(2,i,i,values[i]);
+ row(3,0,103,mutants);row(3,1,999,npcs);
+ map_init(4,artifact_count);for(D i=0;i<artifact_count;i++)row(4,i,1000+i,0);
+ map_init(5,anomaly_count);for(D i=0;i<anomaly_count;i++)row(5,i,2000+i,0);
+ map_init(6,blueprint_count);for(D i=0;i<blueprint_count;i++)row(6,i,3000+i,0);
+ if(fault==1)row(0,1,100,10); /* duplicate weight-map SID */
+ if(fault==2)row(1,17,888,0); /* missing species identity */
+ if(fault==3)row(2,0,14,0); /* general ID outside schema */
+ if(fault==4)row(3,1,999,0x80000000u); /* invalid signed counter */
+ if(fault==5)row(3,1,999,npcs+1); /* mismatch analytics total */
+ if(fault==6)row(4,1,1000,0); /* duplicate artifact identity */
+ if(fault==7)row(3,1,998,npcs); /* unresolved non-mutant SID */
+}
+static int rd(U address,void*out,U n){
+ for(unsigned m=0;m<7;m++){
+  if(address==bound+offsets[m]&&n==80){
+   if(m==4&&fault==8&&art_reads++==3){map_init(4,artifact_count+1);for(D i=0;i<artifact_count+1;i++)row(4,i,1000+i,0);}
+   memcpy(out,headers[m],80);return 1;
+  }
+  if(address==0x10000ULL*(m+1)&&n<=sizeof(rows[m])){memcpy(out,rows[m],n);return 1;}
+ }
+ return 0;
+}
+'''+"\n".join(line(s) for s in ["static U from(","static D u32(","static int active(","static int snapmap(")])+"\n"+stats_mock[s2:]
+stats_mock=stats_mock.replace("static int validate_sid_anchors(void){return 1;}","static int validate_sid_anchors(void);")
+stats_mock=stats_mock.replace("U x[]={1,2,3,4,1,1};memcpy(e,x,sizeof(x));","for(int i=0;i<6;i++)e[i]=external[i];")
+stats_mock=stats_mock.replace("static int frame_recheck(U o,const U*g,D n,D a,D b,D c,const U*e){(void)o;(void)g;(void)n;(void)a;(void)b;(void)c;(void)e;frame_checks++;return frame_match;}","")
+stats_mock+=r'''
+static int validate_sid_anchors(void){return anchor_ok;}
+static D oldkeys[4096],oldvals[4096],oldn,oldserial,bp_serial,reject_count;
+static U oldobj,oldtotal,bp_owner;
+static int have,auto_mode=1,analytics_layout_mode,analytics_layout_done,analytics_confirmations,analytics_retry,analytics_misses;
+static unsigned opaque_done,opaque_confirm,opaque_retry,table_mode=1;
+static void*layout_profile=(void*)1;
+static void bp_reset(U o,D serial){bp_owner=o;bp_serial=serial;}
+static void analytics_layout_probe(U o,D serial){(void)o;(void)serial;}
+static void table_select(U o,D serial){(void)o;(void)serial;table_mode=1;}
+static void table_reset(void){table_mode=0;}
+'''
+stats_code=stats_mock+section("static const D weights[]=","static int sid(")+"\n"+"\n".join([
+    line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),
+    '#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',
+    line("static int frame_recheck("),progression,line("static void stats(")])
+stats_main=r'''
+static void sample(void){fixture();stats(bound,boundserial);}
+static void recover(void){for(int i=0;i<4;i++)sample();}
+static void verify_delta(const char *id,U before,U delta){sample();check(id,!hold&&lastxp==before+delta&&emitted==lastxp,"actual raw statistics delta and committed export match fixed oracle");}
+int main(void){
+ assert(adapter_claim(TEST_EDITION));
+ values[1]=2;values[10]=2;values[8]=1;values[9]=1;values[12]=1;values[11]=2;values[3]=5000;
+ for(int i=0;i<3;i++)sample();
+ check("STATS-01",!xp_have&&pending_count==3,"three complete real sparse-map frames cannot commit");
+ sample();check("STATS-02",xp_have&&!hold&&lastxp==615&&lastframe[2]==229&&emitted==615,"actual full raw analytics path equals fixed oracle");
+ check("STATS-03",strstr(temp_text,TEST_EDITION==1?"edition=ASI\r\n":"edition=UE4SS\r\n")!=0,"same actual state writer identifies selected adapter");
+ const unsigned delta_id[]={10,8,9,12,11,3};
+ const unsigned delta_step[]={1,1,1,1,1,2500};
+ const unsigned delta_expected[]={4,6,6,6,3,1};
+ const char *names[]={"STATS-HEAD","STATS-STEALTH","STATS-KNIFE","STATS-REPAIR","STATS-GRENADE","STATS-COUPONS"};
+ for(int i=0;i<6;i++){U before=lastxp;values[delta_id[i]]+=delta_step[i];verify_delta(names[i],before,delta_expected[i]);}
+ U before=lastxp;mutants++;values[1]++;verify_delta("STATS-MUTANT",before,3);
+ before=lastxp;npcs++;values[1]++;verify_delta("STATS-NPC",before,8);
+ before=lastxp;artifact_count++;verify_delta("STATS-ARTIFACT",before,60);
+ before=lastxp;anomaly_count++;verify_delta("STATS-ANOMALY",before,8);
+ before=lastxp;blueprint_count++;verify_delta("STATS-BLUEPRINT",before,40);
+ const unsigned ext_expected[]={100,40,2,20,40,80};
+ const char *ext_ids[]={"STATS-MAIN","STATS-SIDE","STATS-HOURS","STATS-LOCATION","STATS-HUB","STATS-REGION"};
+ for(int i=0;i<6;i++){before=lastxp;external[i]++;verify_delta(ext_ids[i],before,ext_expected[i]);}
+ before=lastxp;rates[30]+=5;settings_generation++;
+ verify_delta("STATS-MCM",before,artifact_count*5);
+ before=lastxp;rates[39]=25;deaths=2;settings_generation++;
+ recover();check("STATS-DEATH",!hold&&lastxp==before-50&&emitted==lastxp,"changed penalty rebases after stable observations");
+ const char *bad_ids[]={"STATS-DUP-SID","STATS-SPECIES","STATS-GENERAL","STATS-NEGATIVE","STATS-TOTAL","STATS-DUP-ARTIFACT","STATS-UNKNOWN-SID","STATS-TORN-FRAME"};
+ before=lastxp;
+ for(int f=1;f<=8;f++){
+  fault=f;if(f==8)artifact_count++;
+  sample();check(bad_ids[f-1],hold&&lastxp==before&&exported==1,"invalid or changed source does not overwrite committed XP");
+  fault=0;if(f==8)artifact_count--;
+  recover();check("STATS-RECOVER",!hold&&lastxp==before&&emitted==before,"same valid raw frame restores previous committed XP");
+ }
+ return 0;
+}
+'''
+for edition,name in ((1,"stats-asi"),(2,"stats-ue4ss")):
+    run(name,stats_code+"\n#define TEST_EDITION "+str(edition)+"\n"+stats_main)
+
+
 # Production species/weight validation against archived live map.
 ref=json.loads((root/"quality/fixtures/mutant_sid_weights.json").read_text())["rows"]
 species_line=next(line for line in p.splitlines() if line.startswith("static const char* species[]="))
