@@ -368,15 +368,17 @@ static U language_next,dispatch_job_us[4];
 enum {PERF_RANK=0};static PerfSample perf_samples[4];
 static int ui_job,ui_result,ui_rebind_requested,mcm_job,mcm_result,mcm_requested;
 static D mcm_candidate_values[47];
-static unsigned installs,ui_reports,restore_conflict;
+static unsigned installs,ui_reports,restore_conflict,uncertain_protection;
 static void rank_tick(void){}
 static void dec(U x){(void)x;}
 static void tick_cache_clear(void){}
 static void ui_report(void){if(ui_job)ui_reports++;ui_job=0;}
 static int executable(U a){return a==tick_slot;}
 static int change_slot(U expected,U replacement){
- if(slot_value!=expected||restore_conflict)return 0;
- slot_value=replacement;return 1;
+ if(slot_value!=expected||restore_conflict)return SLOT_SWAP_REJECT;
+ slot_value=replacement;
+ if(uncertain_protection==(expected==tick_original?1u:2u))return SLOT_PROTECTION_UNCERTAIN;
+ return SLOT_SWAP_OK;
 }
 static int dispatch_context_ready(void){return player;}
 static int dispatch_rank_context_ready(void){return player;}
@@ -410,7 +412,7 @@ static void init_dispatch(int mode,int phase,unsigned count){
  dispatch_deadline=now+3000;dispatch_queue_deadline=now;dispatch_finished_at=now;
  dispatch_retry_at=0;dispatch_failures=dispatch_queued=0;
  dispatch_running_warned=dispatch_verbose=dispatch_job_timed=0;dispatch_degraded=0;
- slot_value=(U)&rank_tick;restore_conflict=installs=ui_reports=0;
+ slot_value=(U)&rank_tick;restore_conflict=uncertain_protection=installs=ui_reports=0;
  queued_rank_probe=queued_mcm=queued_ui=1;queued_rank_allowed=queued_language=0;
  queued_target=result_rank=3;queued_generation=0;result_code=0;
  ui_job=mcm_job=mcm_result=1;ui_result=ui_rebind_requested=mcm_requested=0;
@@ -468,7 +470,23 @@ int main(void){
  init_dispatch(0,TICKET_RUNNING,25);dispatch_deadline=now;run_integrated();
  assert(hook_installed==DISPATCH_IN_FLIGHT&&ticket_state(request_ticket)==TICKET_RUNNING&&dispatch_degraded);
  assert(mcm_job&&!mcm_requested&&!installs&&stats_calls==2&&!verified);
+ /* Protection failure after installing the next job must quarantine
+    without publishing the ticket or consuming its pending MCM request. */
+ init_dispatch(0,TICKET_QUEUED,25);uncertain_protection=1;run_integrated();
+ assert(hook_installed==DISPATCH_QUARANTINED&&ticket_state(request_ticket)==TICKET_IDLE);
+ assert((request_ticket&~7ULL)==8&&slot_value==(U)&rank_tick&&!installs&&mcm_requested&&!mcm_job);
+ assert(stats_calls==2&&death_calls==2);
+ /* Restore CAS succeeds but protection cannot be restored. */
+ init_dispatch(0,TICKET_QUEUED,25);uncertain_protection=2;run_integrated();
+ assert(hook_installed==DISPATCH_QUARANTINED&&ticket_state(request_ticket)==TICKET_IDLE&&slot_value==tick_original);
+ assert(stats_calls==2&&death_calls==2&&!installs&&mcm_requested);
+ /* Running owner finishes after the worker enters read-only mode. */
+ init_dispatch(6,TICKET_RUNNING,15);dispatch_deadline=now;run_integrated();
+ assert(hook_installed==DISPATCH_IDLE&&ticket_state(request_ticket)==TICKET_IDLE&&!dispatch_degraded);
+ assert(!settings_generation&&rates[0]==1&&!verified&&mcm_requested&&!mcm_job&&!installs);
+ assert(dispatch_failures==1&&dispatch_retry_at==12300&&stats_calls==1&&death_calls==1);
  puts("PASS actual worker/dispatch/MCM integration: generation gate, failed pending retry, cancellation/requeue, stale completion, restore quarantine and running ownership");
+ puts("PASS integrated protection uncertainty and late running completion: no new ticket, raw XP continues, stale MCM rejected");
  return 0;
 }
 '''
