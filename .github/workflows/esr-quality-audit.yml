@@ -5,6 +5,7 @@ on:
     paths:
       - 'quality/audit_runtime.py'
       - 'quality/summarize_game_log.py'
+      - 'quality/summarize_perf_log.py'
       - 'quality/audit_coverage.py'
       - 'quality/audit_legacy_coverage.py'
       - 'quality/legacy_execution_manifest.json'
@@ -42,6 +43,8 @@ jobs:
           g++ --version
       - name: Local game log summary fixture
         run: python3 quality/summarize_game_log.py --self-test
+      - name: Local performance summary fixture
+        run: python3 quality/summarize_perf_log.py --self-test
       - name: Existing regression suite
         run: python3 quality/audit_legacy_coverage.py
       - name: Adversarial acceptance of actual production code
