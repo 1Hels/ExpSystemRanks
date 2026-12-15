@@ -380,14 +380,15 @@ static int layout_write_override(Binding box,LayoutOverride value){
    old identity retired. Unreadable identity remains a pending claim. */
 static int layout_identity_retired(Binding box){
  if(!profile||!box.obj)return 0;
- U arr=image+profile->gobj+0x10,chunks=0,ch=0,again=0,ch2=0,obj=0,obj2=0;D num=0,nc=0,serial=0,serial2=0;
- if(!rd(arr,&chunks,8)||!chunks||!rd(arr+0x14,&num,4)||box.index>=num||
-    !rd(arr+0x1c,&nc,4)||nc>1024||box.index/65536>=nc)return 0;
- U loc=chunks+8ULL*(box.index/65536);
+ U arr=image+profile->gobj+0x10,ch=0,ch2=0,obj=0,obj2=0;D serial=0,serial2=0;
+ unsigned char hdr[32],hdr2[32];
+ if(!rd(arr,hdr,32)||!object_registry_header(hdr,box.index))return 0;
+ U chunks=from(hdr),loc=chunks+8ULL*(box.index/65536);
  if(!rd(loc,&ch,8)||!ch)return 0;
  U item=ch+24ULL*(box.index%65536);
- return rd(item,&obj,8)&&rd(item+0x10,&serial,4)&&rd(arr,&again,8)&&again==chunks&&
-        rd(loc,&ch2,8)&&ch2==ch&&rd(item,&obj2,8)&&obj2==obj&&rd(item+0x10,&serial2,4)&&serial2==serial&&
+ return rd(item,&obj,8)&&rd(item+0x10,&serial,4)&&rd(arr,hdr2,32)&&object_registry_header(hdr2,box.index)&&
+        from(hdr2)==chunks&&rd(loc,&ch2,8)&&ch2==ch&&
+        rd(item,&obj2,8)&&obj2==obj&&rd(item+0x10,&serial2,4)&&serial2==serial&&
         (obj!=box.obj||serial!=box.serial);
 }
 static int layout_same_override(LayoutOverride a,LayoutOverride b){return a.enabled==b.enabled&&(!a.enabled||a.height==b.height);}
