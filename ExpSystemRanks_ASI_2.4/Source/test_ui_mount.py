@@ -43,7 +43,8 @@ static int ui_bind_texts(U a,U b,int*changed){
 static int ui_job_values_dirty(int r){(void)r;return 1;}
 static int ui_update(U xp,int fresh){(void)xp;(void)fresh;if(update_fail&&count)return 0;return pass();}
 static void ui_paint(U o){(void)o;}
-static int layout_restore_all(void){return 1;}
+static unsigned restore_fail,restore_calls;
+static int layout_restore_all(void){restore_calls++;return !restore_fail;}
 static void layout_apply(int fresh){(void)fresh;layouts++;}
 static void icon_apply(void){icons++;}
 static int ui_fn_ok(int i){(void)i;return 1;}
@@ -64,7 +65,7 @@ static void str(const char*s){(void)s;}static void metric(const char*s,U x){(voi
 static U GetTickCount64(void){return 1;}
 static void reset(void){
  umounted=urank=uxp=pending_mount=pending_parent=ui_stale_row=ui_stale_parent=(Binding){0};
- ui_job=1;ui_result=ui_attempted=ui_rebind_requested=0;next=100;
+ ui_job=1;ui_result=ui_attempted=ui_rebind_requested=0;next=100;restore_fail=restore_calls=0;
  count=creates=step=fail=binds=layouts=icons=cleanup_block=after_attach_failure=side_effect_failure=owner_lost=update_fail=0;
 }
 '''
@@ -100,6 +101,8 @@ int main(void){
   reset();fail=i;side_effect_failure=1;ui_execute();
   if(pending_mount.obj&&count){fail=side_effect_failure=0;ui_attempted=0;ui_execute();assert(!ui_result&&count==1&&!pending_mount.obj);}
  }
+ reset();restore_fail=1;ui_execute();assert(!ui_result&&count==1&&restore_calls==1);
+ puts("PASS actual mount preserves cards while unresolved layout restoration is pending");
  printf("PASS actual ui_execute: %u single-stage failures/retries, partial mount cleanup, failed post-attach binding/update, retained rollback, ambiguous add result\n",steps);
 }
 '''

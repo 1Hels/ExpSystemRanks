@@ -270,3 +270,5 @@ Original layout stored desired height+90 only; detached rows left native forced 
 
 ## ESR-033 same-job MCM ordering candidate
 Actual dispatch_start previously admitted rank mutation before queued MCM validation; rank_tick runs rank before follow-ups, so a changed setting can be validated only after an old-generation mutation. Candidate prepares MCM first and makes that job rank-query-only, retaining UI and normal later rank scheduling. No policy change for installations where MCM is absent or not verified and no MCM job is pending; that decision remains owner approval item. Exact prior/current payload replay added. CI pending.
+
+- ESR-014 source re-review: unresolved old height claim must not block new PDA text/card mounting. Keep claim and skip/pace new geometry while displaced identity remains unresolved; card mount proceeds, no new height mutation without validated old claim disposition. Actual ui_execute test adds pending restoration case. ESR-042 actual old/new icon_import test added (selected controller vs stale rank context, loss before call, cache path). CI pending.
