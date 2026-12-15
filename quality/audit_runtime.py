@@ -150,7 +150,7 @@ int main(void){
 # Actual progression and XP gate, real reward policy and catalog, injected
 # engine reads and file-export failure. Test does not pretend to emulate UE.
 progression=section("static void progression(U o,","#include \"analytics_layout_policy.h\"")
-export_fn=section("static void export_state(","static const char* xp_wait_reason;")
+export_fn=section("typedef struct {H file;int failed;} StateWriter;","static const char* xp_wait_reason;")
 progression_mock=r'''
 #include "mcm_policy.inc"
 typedef struct {U obj,cls,item;D serial,index,size;} Binding;
@@ -163,7 +163,7 @@ static U lastxp,lastkills,pending_xp,pending_kills,lastframe[9],pendingframe[9],
 static struct {struct {unsigned char id[16];} sample;} death_binding;
 static unsigned char last_death_id[16];
 static D settings_generation,committed_generation,pending_count;
-static int xp_have,hold,exported,last_death_enabled,last_actual_rank=-1,write_failed;
+static int xp_have,hold,exported,last_death_enabled,last_actual_rank=-1;
 static D locale_index,locale_generation,last_export_lang;
 typedef void* H;
 static W statepath[16]={1},temppath[16]={2};static H logf=(H)1;
@@ -172,13 +172,14 @@ static const char*xp_wait_reason;
 static unsigned source_failure;
 static unsigned exports,export_ready,fail_export,artifact_count=2;
 static int valid_context=1,mask=7,broken_map=0,new_context=0,death_ready=1;
-static U deaths=0,emitted,temp_xp;static int temp_ready;
+static U deaths=0,emitted,temp_xp;static int temp_ready;static char temp_text[4096];static unsigned temp_len,fail_write,log_isolation;
 static int samebytes(const unsigned char*a,const unsigned char*b,D n){return !memcmp(a,b,n);}
-static void str(const char*s){if(logf==(H)2){if(!strcmp(s,"status=ready\r\n"))temp_ready=1;else if(!strcmp(s,"status=pending\r\n"))temp_ready=0;}}
-static void metric(const char*s,U x){if(logf==(H)2&&!strcmp(s,"experience="))temp_xp=x;}
-static void field(const char*s,U x){(void)s;(void)x;}static void dec(U x){(void)x;}static void utf8(const W*s){(void)s;}
-static H CreateFileW(const W*a,D b,D c,void*d,D e,D f,H g){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;exports++;temp_ready=0;temp_xp=0;return (H)2;}
-static int CloseHandle(H h){return h==(H)2;}
+static void str(const char*s){(void)s;if(logf!=(H)1)log_isolation=1;}
+static void metric(const char*s,U x){(void)s;(void)x;}
+static void field(const char*s,U x){(void)s;(void)x;}static void dec(U x){(void)x;}
+static H CreateFileW(const W*a,D b,D c,void*d,D e,D f,H g){(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;(void)g;exports++;temp_ready=0;temp_xp=0;temp_len=0;temp_text[0]=0;return (H)2;}
+static int WriteFile(H h,const void*p,D n,D*written,void*ov){(void)ov;assert(h==(H)2);str("concurrent callback diagnostic");if(fail_write){*written=0;return 0;}assert(temp_len+n<sizeof(temp_text));memcpy(temp_text+temp_len,p,n);temp_len+=n;temp_text[temp_len]=0;*written=n;return 1;}
+static int CloseHandle(H h){if(h!=(H)2)return 0;temp_ready=strstr(temp_text,"status=ready\r\n")!=0;const char*s=strstr(temp_text,"\r\nexperience=");if(s)temp_xp=strtoull(s+13,0,10);return 1;}
 static int MoveFileExW(const W*a,const W*b,D flags){(void)a;(void)b;(void)flags;if(fail_export)return 0;if(temp_ready){emitted=temp_xp;export_ready++;}return 1;}
 static U GetTickCount64(void){return 1;}
 static int valid_binding(Binding b){return b.obj!=0;}
@@ -216,6 +217,10 @@ int main(void){
  unsigned before=exports;artifact_count=4;fail_export=1;sample();fail_export=0;sample();
  check("ESR-024",exports>=before+2&&emitted==535,"failed ready-state publication must retry even when next frame unchanged");
  before=exports;sample();check("XP-11",exports==before&&emitted==535,"successful unchanged frame does not rewrite state");
+ check("EXP-01",!log_isolation&&logf==(H)1,"state writer never redirects the shared diagnostic handle");
+ before=exports;artifact_count=5;fail_write=1;sample();fail_write=0;sample();
+ check("EXP-02",exports>=before+2&&emitted==595,"failed actual state WriteFile retries unchanged candidate");
+ check("EXP-03",strstr(temp_text,"concurrent callback diagnostic")==0,"diagnostic writes never enter state payload");
  return 0;
 }
 ''')

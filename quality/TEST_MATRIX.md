@@ -87,3 +87,6 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 
 - ESR-042 `ec1fba4d1561` CI 49476878650: baseline mismatch reproduced; new context tests, legacy suite, independent audit 64/0/0 and x64 cross-build PASS; actual game authority blocked. No package.
 - ESR-032 candidate: old native transaction test/source preserved as separate negative replay; new tests must refuse unmatched legacy settings and preserve prior deep-copy/rollback positive cases with equal current counterparts. CI pending; no claim of game migration.
+
+- ESR-032 `cf4e2bcfb6f5` CI 49477159386: baseline removal reproduced; preservation gate and original deep-copy/rollback controls PASS, independent audit 64/0/0 and x64 PASS. Game migration blocked. Vortex skipped.
+- ESR-046 candidate: explicit state-file writer and old actual export negative replay; new independent audit controls for callback diagnostic isolation and actual write failure retry. CI pending; no parallel sampling introduced yet.
