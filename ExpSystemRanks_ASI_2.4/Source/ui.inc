@@ -232,8 +232,13 @@ static int ui_tracked_parent(Binding row,U*out){
  if(!prop||d(prop+0x34)!=8||d(prop+0x30)!=1||d(prop+0x44)>row.size-8||!rd(row.obj+d(prop+0x44),&again,8)||again!=slot)return 0;
  *out=parent;return 1;
 }
+static int layout_identity_retired(Binding box);
 static int ui_cleanup_tracked(Binding*row,Binding*parent){
- if(!row->obj||!valid_binding(*row)){*row=(Binding){0};*parent=(Binding){0};return 1;}
+ if(!row->obj){*row=(Binding){0};*parent=(Binding){0};return 1;}
+ if(!valid_binding(*row)){
+  if(!layout_identity_retired(*row))return 0;
+  *row=(Binding){0};*parent=(Binding){0};return 1;
+ }
  U actual=0;
  if(!ui_tracked_parent(*row,&actual))return 0;
  if(actual){
@@ -246,9 +251,11 @@ static int ui_cleanup_tracked(Binding*row,Binding*parent){
  *row=(Binding){0};*parent=(Binding){0};return 1;
 }
 static int ui_remember_stale(void){
- if(!valid_binding(umounted))return 1;
+ if(!umounted.obj)return 1;
+ if(!valid_binding(umounted))return layout_identity_retired(umounted);
  if(!valid_binding(upanel))return 0;
- if(valid_binding(ui_stale_row)&&(ui_stale_row.obj!=umounted.obj||ui_stale_row.item!=umounted.item||ui_stale_row.serial!=umounted.serial))return 0;
+ if(ui_stale_row.obj&&(ui_stale_row.obj!=umounted.obj||ui_stale_row.item!=umounted.item||ui_stale_row.serial!=umounted.serial)&&
+    (valid_binding(ui_stale_row)||!layout_identity_retired(ui_stale_row)))return 0;
  ui_stale_row=umounted;ui_stale_parent=upanel;return 1;
 }
 static int ui_cleanup_needed(void){return pending_mount.obj||ui_stale_row.obj;}
