@@ -423,6 +423,20 @@ static void run_integrated(void){
  assert(loop_count==limit&&ready_calls==1);
 }
 int main(void){
+#ifdef INTEGRATION_PRIOR_PENDING
+ init_dispatch(0,TICKET_DONE,1);write_failures_left=1;run_integrated();
+ assert(settings_generation==1&&!committed_generation&&failed_writes==1&&!pending_writes&&!ready_writes);
+ assert(file_status==2&&file_generation==0&&!installs);
+ puts("BASELINE NEGATIVE REPRO: integrated MCM completion leaves old ready file after failed pending publication");
+ return 0;
+#elif defined(INTEGRATION_PRIOR_COMPLETION)
+ init_dispatch(0,TICKET_DONE,1);player=0;run_integrated();
+ assert(settings_generation==1&&rates[0]==2&&verified==1&&hold);
+ init_dispatch(0,TICKET_QUEUED,1);run_integrated();
+ assert(ui_job&&mcm_requested&&!mcm_job&&!installs);
+ puts("BASELINE NEGATIVE REPRO: integrated stale completion applies settings and queued cancellation retains UI job");
+ return 0;
+#endif
  /* Healthy completion changes the settings, failed pending write is retried
     before sampling; old generation cannot launch a rank command. */
  init_dispatch(0,TICKET_DONE,1);write_failures_left=1;run_integrated();
@@ -459,9 +473,12 @@ int main(void){
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
- c=Path(tmp)/"worker_dispatch.c";exe=Path(tmp)/"worker_dispatch"
- # Place the actual worker before the finite-run entry point.
- code=integrated+helper+context_helper+loop_overrun+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+install_body+poll_body+worker_body+integration_admit
- c.write_text(code)
- subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
- subprocess.run([str(exe)],check=True)
+ for label,writer_policy,completion,flags in (
+  ("prior_pending",(root/"test_pending_generation_baseline.inc").read_text(),poll_body,["-DINTEGRATION_PRIOR_PENDING"]),
+  ("prior_completion",helper,(root/"test_dispatch_completion_baseline.inc").read_text(),["-DINTEGRATION_PRIOR_COMPLETION"]),
+  ("worker_dispatch",helper,poll_body,[])):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  code=integrated+writer_policy+context_helper+loop_overrun+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+install_body+completion+worker_body+integration_admit
+  c.write_text(code)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*flags,str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
