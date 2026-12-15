@@ -1,0 +1,1 @@
+static int object_valid(U o){if(!o||!q(o+0x10))return 0;D idx=d(o+0xc),num=d(image+profile->gobj+0x24);if(idx>=num)return 0;U chunks=q(image+(profile->gobj+0x10)),chunk=q(chunks+8ULL*(idx/65536));return chunk&&q(chunk+24ULL*(idx%65536))==o;}

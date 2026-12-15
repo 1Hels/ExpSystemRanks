@@ -2,7 +2,27 @@
 static unsigned short r16(U a){unsigned short x=0;rd(a,&x,2);return x;}
 static int contains(const char*s,const char*p){for(;*s;s++)if(prefix(s,p))return 1;return 0;}
 static int objname(U o,char*s){U n;return rd(o+0x18,&n,8)&&name(n,s);}
-static int object_valid(U o){if(!o||!q(o+0x10))return 0;D idx=d(o+0xc),num=d(image+profile->gobj+0x24);if(idx>=num)return 0;U chunks=q(image+(profile->gobj+0x10)),chunk=q(chunks+8ULL*(idx/65536));return chunk&&q(chunk+24ULL*(idx%65536))==o;}
+/* Registry identity observation also serves CDO/class readers, so unlike
+   valid_binding it does not reject template flags or assume an instance size. */
+static int object_registry_header(const unsigned char *h,D idx){
+ D max=u32(h+16),num=u32(h+20),mc=u32(h+24),nc=u32(h+28);
+ return from(h)&&num&&num<=max&&max<=16000000&&nc&&nc<=mc&&mc<=1024&&
+        (U)nc*65536>=num&&idx<num&&idx/65536<nc;
+}
+static int object_valid(U o){
+ if(!profile||!o)return 0;
+ U cls=0,cls2=0,arr=image+profile->gobj+0x10,ch=0,ch2=0,observed=0;
+ D idx=0,idx2=0,serial=0,serial2=0;unsigned char hdr[32],hdr2[32];
+ if(!rd(o+0x10,&cls,8)||!cls||!rd(o+0xc,&idx,4)||!rd(arr,hdr,32)||!object_registry_header(hdr,idx))return 0;
+ U chunks=from(hdr),loc=chunks+8ULL*(idx/65536);
+ if(!rd(loc,&ch,8)||!ch)return 0;
+ U item=ch+24ULL*(idx%65536);
+ if(!rd(item,&observed,8)||observed!=o||!rd(item+0x10,&serial,4))return 0;
+ return rd(arr,hdr2,32)&&object_registry_header(hdr2,idx)&&from(hdr2)==chunks&&
+        rd(loc,&ch2,8)&&ch2==ch&&rd(item,&observed,8)&&observed==o&&
+        rd(item+0x10,&serial2,4)&&serial2==serial&&
+        rd(o+0xc,&idx2,4)&&idx2==idx&&rd(o+0x10,&cls2,8)&&cls2==cls;
+}
 static int derives(U cls,const char*target){for(int i=0;cls&&i<32;i++){char cn[256];if(!objname(cls,cn))return 0;if(eq(cn,target))return 1;U next=q(cls+0x40);if(next==cls)return 0;cls=next;}return 0;}
 static void describe_obj(U o){char s[256];str(" obj=");hex(o);str(" name=");if(objname(o,s))str(s);else str("?");str(" class=");if(objname(q(o+0x10),s))str(s);else str("?");str("\r\n");}
 static void prop_list(U owner,int all,U instance){U prop=q(owner+0x50);for(int i=0;prop&&i<512;i++){char pn[256];U id;if(!rd(prop+0x20,&id,8)||!name(id,pn))break;D off=d(prop+0x44),sz=d(prop+0x34),dim=d(prop+0x30);U flags=q(prop+0x38);if(all||contains(pn,"Rank")||eq(pn,"Pawn")||eq(pn,"Text")||eq(pn,"AdditionalText")||eq(pn,"Slot")||eq(pn,"Slots")||eq(pn,"WidgetTree")||eq(pn,"Content")||eq(pn,"Parent")){str(" PROPERTY ");str(pn);str(" offset=");hex(off);str(" size=");dec(sz);str(" dim=");dec(dim);str(" flags=");hex(flags);if(instance&&off<d(q(instance+0x10)+0x58)&&sz&&sz<=8&&dim==1){U val=0;if(rd(instance+off,&val,sz)){str(" raw=");hex(val);}}str("\r\n");}U next=q(prop+0x18);if(next==prop)break;prop=next;}}
