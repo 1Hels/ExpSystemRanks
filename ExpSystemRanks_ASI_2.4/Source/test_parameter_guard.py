@@ -14,11 +14,11 @@ mock=r'''
 #include <string.h>
 typedef uint32_t D;typedef uint64_t U;
 typedef struct {U obj,cls;} Binding;
-enum{UF_DESIRED,UF_HEIGHT,UF_INVALIDATE,UF_PREPASS,UF_OTHER,UF_COUNT};
+enum{UF_DESIRED,UF_HEIGHT,UF_INVALIDATE,UF_PREPASS,UF_OTHER,UF_CLEAR_HEIGHT,UF_COUNT};
 static Binding rank_fn={0x1000,1},rank_pawn={0x2000,0x3000},command_fn={0x4000,1},uf[UF_COUNT];
 static D fn_matches=1,command_matches=1,uf_matches[UF_COUNT];
 static U command_cdo=0x5000;
-static unsigned short ui_sizes[]={16,4,0,0,16},ui_returns[]={0,65535,65535,65535,8};
+static unsigned short ui_sizes[]={16,4,0,0,16,0},ui_returns[]={0,65535,65535,65535,8,65535};
 static unsigned char mem[0x10000];static U fail_at;
 static int rd(U a,void*out,U n){if(a==fail_at||a>=sizeof(mem)||n>sizeof(mem)-a)return 0;memcpy(out,mem+a,n);return 1;}
 static U q(U a){U v=0;rd(a,&v,8);return v;}
@@ -63,7 +63,8 @@ int main(void){
  reset();prop(0x7500,0,8,0x480,0);assert(!ui_fn_ok(UF_OTHER));
  reset();prop(0x7500,8,8,0x80,0);assert(!ui_fn_ok(UF_OTHER));
  reset();fail_at=0x80b8;assert(!ui_fn_ok(UF_OTHER));
- reset();func(0x8000,0x400,0,65535,0,0x3000);assert(ui_fn_ok(UF_PREPASS));
+ reset();func(0x8000,0x400,0,65535,0,0x3000);assert(ui_fn_ok(UF_PREPASS)&&ui_fn_ok(UF_CLEAR_HEIGHT));
+ reset();func(0x8000,0x400,4,65535,0x7400,0x3000);prop(0x7400,0,4,0x80,0);assert(!ui_fn_ok(UF_CLEAR_HEIGHT));
  reset();func(0x8000,0x400,16,0,0x7400,0x3000);prop(0x7400,0,16,0x480,0);assert(ui_fn_ok(UF_DESIRED));
  reset();func(0x8000,0x400,4,65535,0x7400,0x3000);prop(0x7400,0,4,0x80,0);assert(ui_fn_ok(UF_HEIGHT));
  puts("PASS actual parameter admission: valid rank/command/widget layouts; duplicate/overlap/extra/missing return, failed reads and ambiguous rank refused");

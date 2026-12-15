@@ -175,3 +175,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-042 PDA owner CI 49502313679 PASS; ESR-039 historical Lua CI 49502619818 PASS (67/67 separate, 382/0/0 independent). ESR-014 reversible geometry candidate added (original active override, external change, restore retry/retirement), icon context follow-up; CI pending. Missing exact reflected state refuses height mutation, potential visual tradeoff. No package.
 
 - ESR-014 reflected override boundary host test added; checked setter size and null-profile guard corrected during source review. CI pending.
+
+- ESR-014 first CI 49503333924 FAIL: stale parameter-guard fixture missing UF_CLEAR_HEIGHT. Other gates PASS. Update synthetic fixture and add clear argument positive/negative controls; retest.
