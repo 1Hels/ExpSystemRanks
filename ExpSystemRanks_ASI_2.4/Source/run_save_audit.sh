@@ -12,7 +12,13 @@ for row in \
  'xml.selkie 60363fa5896d7f00361fb77525f2c7e1276cd04d' \
  'xml.bitknit 0698885c974223f07a47d544c4fdeacef170e270' \
  'xml.lzna 2197914171d04b614f3dcdf35b296cbf79652217' \
- 'xml.leviathan 62f03849a575e47a63de8d70304ce354e3c45ebf'; do
+ 'xml.leviathan 62f03849a575e47a63de8d70304ce354e3c45ebf' \
+ 'dickens.kraken c4767204ba69c830bceec591585603c01cfec5e1' \
+ 'dickens.mermaid a138b422c1d2c3cb79acec8a66f80b211f2c4abc' \
+ 'dickens.selkie 985977d125d02e2a506e19b9be3f1680eb491dea' \
+ 'dickens.bitknit f98ea2df60c5bbde78dd16434fa734ea90c622f8' \
+ 'dickens.lzna 0bb17c6091efd4f0df0090ad94e651bdfc83dd56' \
+ 'dickens.leviathan 56c1b3e0cd9a0fca5cd199ab6d1351fd2eb0b560'; do
  read -r n sha <<< "$row"
  curl --fail --location --silent --show-error --retry 3 "https://raw.githubusercontent.com/powzix/ooz/$ref/testdata/$n" -o "$b/$n"
  test "$(git hash-object "$b/$n")" = "$sha"
@@ -53,5 +59,8 @@ echo "PASS compressed vectors and 96 bounded malformed-stream cases ($pass; not 
 # Additional ordinary upstream vectors, independent of the existing malformed corpus.
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" "$b/xml.kraken" "$b/xml.mermaid" "$b/xml.selkie" "$b/xml.bitknit" "$b/xml.lzna" "$b/xml.leviathan"
 echo "PASS six ordinary upstream format vectors ($pass)"
+# Restore the second healthy family from the historical 12-vector acceptance.
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" "$b/dickens.kraken" "$b/dickens.mermaid" "$b/dickens.selkie" "$b/dickens.bitknit" "$b/dickens.lzna" "$b/dickens.leviathan"
+echo "PASS six historical Dickens format vectors ($pass)"
 done
 
