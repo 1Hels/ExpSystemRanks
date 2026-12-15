@@ -1,6 +1,6 @@
 /* Automatic metadata discovery shares a single bounded pass for UI, MCM
    and rank. No candidate bindings are published during a partial pass.
-   F7 remains a separate explicit diagnostic walk. */
+   F7 requests this same staged pass; no separate publication path. */
 static Binding load_pc_hint;static D load_pc_offset;static int load_early_conflict;
 #define META_CACHE 32768u
 #define META_ITEMS 4096u
