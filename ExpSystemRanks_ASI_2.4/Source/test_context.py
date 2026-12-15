@@ -77,6 +77,7 @@ rank_checks=r'''
 int main(void){
  reset();load_context_poll();
  assert(load_player_ready()&&last_actual_rank==3&&!settings_invalidations);
+ assert(load_ui_owner()==100&&dispatch_rank_context_ready());
  xp_have=1;links[1]=600;load_context_poll();
  assert(load_player_ready()&&holds==1&&!death_binding.ready);
 #ifdef PRIOR_RANK
