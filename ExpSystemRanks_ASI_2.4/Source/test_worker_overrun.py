@@ -23,6 +23,7 @@ static int xp_have=1,hold,context=1,binding_valid=1,auto_mode;
 static U bound=17,boundcls=1,bounditem=2;
 static D boundserial=3,boundindex=4,pending_count;
 static unsigned samples,deaths,holds,context_lost_after_death,pending_attempts,write_failure,pending_only;
+static unsigned binding_lost_after_death;
 static U pending_export_next;
 static unsigned short statepath[2]={1};
 static void export_state(const U*f,int ready){assert(!f&&!ready);pending_attempts++;exported=write_failure?0:1;}
@@ -31,7 +32,7 @@ static void settings_status_publish(int v){assert(!v);}
 static int load_player_ready(void){return context;}
 static int valid_binding(Binding b){return b.obj==bound&&b.serial==boundserial&&binding_valid;}
 static void hold_xp(const char*s){(void)s;hold=1;holds++;exported=1;pending_count=0;}
-static void death_poll_worker(void){deaths++;if(context_lost_after_death)context=0;}
+static void death_poll_worker(void){deaths++;if(context_lost_after_death)context=0;if(binding_lost_after_death)binding_valid=0;}
 static U perf_clock(void){return 1;}
 enum{PERF_DEATH,PERF_STATS};
 static void perf_finish(unsigned i,U x){(void)i;(void)x;}
@@ -103,4 +104,32 @@ with tempfile.TemporaryDirectory() as tmp:
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
   c.write_text(mock+(helper if label=="retry_candidate" else "")+source+retry_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_RETRY"] if label=="prior_retry" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
+
+
+# Reproduce the analytics owner disappearing while the death reader runs.
+# The historical prefix is copied verbatim from 98cbc520e15b9ea51e44e4ba3afe4e534d67b9b4.
+binding_checks=r'''
+int main(void){
+ LoadSchedule load={0};binding_lost_after_death=1;
+ worker_overrun_sample(&load,&pending_export_next,4000);
+ assert(deaths==1&&ticket_state(request_ticket)==TICKET_RUNNING);
+#ifdef PRIOR_BINDING
+ assert(samples==1&&!holds&&!hold);
+ puts("BASELINE NEGATIVE REPRO: overrun enters stats after analytics binding disappears during death read");
+#else
+ assert(samples==0&&holds==1&&hold&&!death_binding.ready&&!auto_mode);
+ binding_lost_after_death=0;binding_valid=1;context=1;
+ worker_overrun_sample(&load,&pending_export_next,6000);
+ assert(deaths==2&&samples==1&&ticket_state(request_ticket)==TICKET_RUNNING&&!auto_mode);
+ puts("PASS actual overrun analytics binding recheck after death read, healthy retry");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_binding",(root/"test_overrun_binding_baseline.inc").read_text()),("binding_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+helper+source+binding_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_BINDING"] if label=="prior_binding" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

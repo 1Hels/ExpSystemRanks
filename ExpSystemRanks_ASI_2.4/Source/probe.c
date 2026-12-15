@@ -804,6 +804,11 @@ static void worker_overrun_sample(LoadSchedule *load,U *pending_export_next,U no
  }
  U started=perf_clock();death_poll_worker();perf_finish(PERF_DEATH,started);
  if(!load_player_ready()){death_binding=(DeathBinding){0};hold_xp("callback overrun: context lost");return;}
+ /* The death reader can outlive the analytics binding. Match the idle
+    worker: validate the binding again before entering raw stats reads. */
+ if(!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})){
+  death_binding=(DeathBinding){0};hold_xp("callback overrun: source lost during death read");return;
+ }
  auto_mode=1;started=perf_clock();stats(bound,boundserial);perf_finish(PERF_STATS,started);auto_mode=0;
 }
 static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
