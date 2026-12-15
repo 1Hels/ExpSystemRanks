@@ -222,9 +222,21 @@ static int ui_auto_discover(void){
    Prefer the unique proven rank controller; reject conflicting live candidates. */
 static Binding load_pawn,load_controller;
 static D load_pawn_offset;
-static Binding load_candidate(Binding pc,D off){
- if(!valid_binding(pc)||off>pc.size||pc.size-off<8)return (Binding){0};
- Binding b=capture_binding(q(pc.obj+off));return ui_controller_valid(pc,b,off)?b:(Binding){0};
+/* Distinguish an absent/retired controller or stable null Pawn from
+   incomplete observation of a competing hint. Never treat failure as absence. */
+static int load_candidate(Binding pc,D off,Binding *pawn){
+ *pawn=(Binding){0};
+ if(!pc.obj)return 0;
+ if(!valid_binding(pc))return layout_identity_retired(pc)?0:-1;
+ if(off>pc.size||pc.size-off<8)return -1;
+ U first=0,second=0;
+ if(!rd(pc.obj+off,&first,8))return -1;
+ Binding b=first?capture_binding(first):(Binding){0};
+ if((first&&!b.obj)||!valid_binding(pc)||!rd(pc.obj+off,&second,8)||
+    second!=first||!valid_binding(pc))return -1;
+ if(!first)return 0;
+ if(!ui_controller_valid(pc,b,off))return -1;
+ *pawn=b;return 1;
 }
 static int dispatch_same_owner(Binding a,Binding b){return a.obj==b.obj&&a.item==b.item&&a.serial==b.serial;}
 /* A conflict is sticky for this selection, not a reason to fall back to a
@@ -235,8 +247,10 @@ static int load_select_context(Binding *pc,Binding *pawn,D *off){
  Binding candidates[3]={pc_matches==1?rank_pc:(Binding){0},load_pc_hint,ui_early_pc};
  D offsets[3]={rank_pawn_offset,load_pc_offset,ui_early_pawn_offset};
  for(unsigned i=0;i<3;i++){
-  Binding current=load_candidate(candidates[i],offsets[i]);
-  if(!current.obj)continue;
+  Binding current;
+  int observed=load_candidate(candidates[i],offsets[i],&current);
+  if(observed<0){*pc=(Binding){0};*pawn=(Binding){0};*off=0;return 0;}
+  if(!observed)continue;
   if(pawn->obj&&(!dispatch_same_owner(*pc,candidates[i])||!dispatch_same_owner(*pawn,current)||*off!=offsets[i])){
    *pc=(Binding){0};*pawn=(Binding){0};*off=0;return 0;
   }

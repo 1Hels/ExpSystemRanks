@@ -21,8 +21,19 @@ static int last_actual_rank;
 void settings_status_publish(int v){assert(!v);settings_invalidations++;}
 static U links[4];
 static Binding current[8];
-static U q(U a){for(unsigned i=1;i<=3;i++)if(a==i*100+16)return links[i];return 0;}
-static Binding capture_binding(U o){for(unsigned i=0;i<8;i++)if(current[i].obj==o)return current[i];return (Binding){0};}
+static unsigned fault,competing_reads;
+static U q(U a){
+ for(unsigned i=1;i<=3;i++)if(a==i*100+16){
+  if(i==2){competing_reads++;if(fault==1||(fault==2&&competing_reads==1))return 0;}
+  return links[i];
+ }
+ return 0;
+}
+int rd(U a,void*out,U n){
+ assert(n==8);if(a==216&&fault==1)return 0;*(U*)out=q(a);return 1;
+}
+int layout_identity_retired(Binding b){return b.obj==200&&fault==5;}
+static Binding capture_binding(U o){if(o==600&&fault==3)return (Binding){0};for(unsigned i=0;i<8;i++)if(current[i].obj==o)return current[i];return (Binding){0};}
 static int valid_binding(Binding b){Binding c=capture_binding(b.obj);return b.obj&&c.obj==b.obj&&c.item==b.item&&c.serial==b.serial;}
 static int ui_controller_valid(Binding pc,Binding pawn,D off){
  return valid_binding(pc)&&valid_binding(pawn)&&off<=pc.size&&pc.size-off>=8&&q(pc.obj+off)==pawn.obj;
@@ -39,7 +50,7 @@ static void reset(void){
  load_pc_hint=rank_pc;load_pc_offset=16;
  ui_early_pc=rank_pc;ui_early_pawn=rank_pawn;ui_early_pawn_offset=16;
  load_pawn=load_controller=(Binding){0};load_pawn_offset=0;
- load_early_conflict=xp_have=hold=holds=settings_invalidations=0;last_actual_rank=3;death_binding.ready=1;
+ load_early_conflict=xp_have=hold=holds=settings_invalidations=0;fault=competing_reads=0;last_actual_rank=3;death_binding.ready=1;
 }
 int main(void){
  reset();load_context_poll();
@@ -113,4 +124,44 @@ with tempfile.TemporaryDirectory() as tmp:
         c=Path(tmp)/(label+".c");exe=Path(tmp)/label
         c.write_text(mock+src+rank_setup+rank_checks)
         subprocess.run(["clang","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",*(["-DPRIOR_RANK"] if label=="prior_rank" else []),str(c),"-o",str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)
+
+uncertainty_checks=r'''
+int main(void){
+ reset();load_context_poll();
+ assert(load_player_ready()&&load_ui_owner()==100&&dispatch_rank_context_ready());
+ for(unsigned m=1;m<=4;m++){
+  reset();load_context_poll();xp_have=1;load_pc_hint=current[1];fault=m;
+  if(m==4)current[1].serial++;
+#ifdef PRIOR_UNCERTAINTY
+  assert(load_player_ready());
+#else
+  assert(!load_player_ready());
+  load_context_poll();assert(!load_pawn.obj&&hold&&!death_binding.ready);
+  fault=0;load_pc_hint=rank_pc;load_context_poll();assert(load_player_ready());
+#endif
+ }
+ reset();load_context_poll();load_pc_hint=current[1];load_pc_offset=65;
+#ifdef PRIOR_UNCERTAINTY
+ assert(load_player_ready());
+#else
+ assert(!load_player_ready());
+#endif
+ reset();load_context_poll();load_pc_hint=current[1];links[2]=0;
+ assert(load_player_ready()); /* a confirmed empty Pawn is not a competing live context */
+ reset();load_context_poll();load_pc_hint=current[1];current[1].serial++;fault=5;
+ assert(load_player_ready()); /* confirmed retired controller permits fallback */
+#ifdef PRIOR_UNCERTAINTY
+ puts("BASELINE NEGATIVE REPRO: uncertain competing controller treated as absent");
+#else
+ puts("PASS actual context consensus: unreadable/torn/uncaptured/uncertain-retired/invalid-offset hints reject, stable null and proven retirement recover");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    for label, src in (("prior_uncertainty",(root/"test_context_uncertainty_baseline.inc").read_text()),("uncertainty_candidate",body)):
+        c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+        c.write_text(mock+src+rank_setup+uncertainty_checks)
+        subprocess.run(["clang","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",*(["-DPRIOR_UNCERTAINTY"] if label=="prior_uncertainty" else []),str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
