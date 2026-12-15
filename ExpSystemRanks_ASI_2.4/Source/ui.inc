@@ -275,15 +275,18 @@ static int layout_read_override(Binding box,LayoutOverride*out){
 static int layout_write_override(Binding box,LayoutOverride value){
  if(!valid_binding(box))return 0;
  if(!value.enabled)return ui_call(UF_CLEAR_HEIGHT,box.obj,0);
- union{float f;double d;}v;
- if(r16(uf[UF_HEIGHT].obj+0xb6)==8)v.d=value.height;else v.f=value.height;
+ unsigned short size=0;
+ if(!ui_fn_ok(UF_HEIGHT)||!rd(uf[UF_HEIGHT].obj+0xb6,&size,2)||(size!=4&&size!=8))return 0;
+ union{float f;double d;}v={0};
+ if(size==8)v.d=value.height;else v.f=value.height;
  return ui_call(UF_HEIGHT,box.obj,&v);
 }
 /* Only a stable, different current registry occupant proves the exact
    old identity retired. Unreadable identity remains a pending claim. */
 static int layout_identity_retired(Binding box){
+ if(!profile||!box.obj)return 0;
  U arr=image+profile->gobj+0x10,chunks=0,ch=0,again=0,ch2=0,obj=0,obj2=0;D num=0,nc=0,serial=0,serial2=0;
- if(!profile||!box.obj||!rd(arr,&chunks,8)||!chunks||!rd(arr+0x14,&num,4)||box.index>=num||
+ if(!rd(arr,&chunks,8)||!chunks||!rd(arr+0x14,&num,4)||box.index>=num||
     !rd(arr+0x1c,&nc,4)||nc>1024||box.index/65536>=nc)return 0;
  U loc=chunks+8ULL*(box.index/65536);
  if(!rd(loc,&ch,8)||!ch)return 0;
