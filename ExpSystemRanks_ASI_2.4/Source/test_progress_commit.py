@@ -2,7 +2,7 @@
 """Actual old/current progression and player-commit helper with simulated
 context loss at the final validation. Reuse the independent writer mock;
 no atomic snapshot or actual engine lifetime claim."""
-import ast
+import ast,re
 from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
@@ -18,7 +18,9 @@ def literal(name):
 def section(a,b):
  i=s.index(a);return s[i:s.index(b,i)]
 def line(a):
- i=s.index(a);start=s.index("{",i);depth=1
+ rows=[m.start() for m in re.finditer(r"^"+re.escape(a)+r"[^\n]*\{",s,re.M)]
+ if len(rows)!=1: raise RuntimeError(f"anchor {a}: {len(rows)}")
+ i=rows[0];start=s.index("{",i);depth=1
  for j in range(start+1,len(s)):
   if s[j]=="{":depth+=1
   elif s[j]=="}":
