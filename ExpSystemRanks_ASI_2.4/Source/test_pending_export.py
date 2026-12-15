@@ -593,7 +593,12 @@ xp_stats=r'''
 static void stats(U o,D serial){
  assert(o==bound&&serial==boundserial&&auto_mode);stats_calls++;
  U g[14]={0},counts[18]={0};
+ if(scenario==9&&stats_calls==5){
+  assert(xp_have&&!hold&&lastxp==6000&&file_xp==6000&&ready_writes==1);
+  artifact_count++;
+ }
  progression(o,g,counts,0);
+ if(scenario==9&&stats_calls<4)assert(!xp_have&&hold&&pending_count==stats_calls&&!ready_writes);
 }
 '''
 xp_admit=integration_admit[:integration_admit.index("int main(void){")]
@@ -663,6 +668,24 @@ int main(void){
  setup_xp(60,1);mcm_candidate_values[42]=4500;mcm_candidate_values[43]=5500;run_integrated();
  assert(lastxp==6000&&committed_generation==1&&thresholds[3]==4500&&thresholds[4]==5500);
  assert(installs==1&&queued_target==2&&queued_generation==1&&ui_job_ready&&ui_job_thresholds[4]==5500);
+ /* Original failure family: no dispatcher or MCM manager at startup.
+    Preserve the existing fallback policy; the source/context reads are
+    fixtures, not a proof of live local-player authority. */
+ setup_xp(60,40);scenario=9;
+ hook_installed=DISPATCH_IDLE;request_ticket=TICKET_IDLE;
+ queued_rank_probe=queued_mcm=queued_ui=queued_rank_allowed=0;
+ mcm_job=mcm_result=mcm_requested=ui_job=0;
+ engine_matches=mcm_matches=0;rank_engine=(Binding){0};mcm_manager=(Binding){0};
+ settings_status=(SettingsStatus){0};rates[43]=8000;
+ xp_have=hold=pending_count=0;lastxp=lastkills=last_death_base=0;
+ committed_pawn=committed_pawn_serial=0;
+ memset(lastframe,0,sizeof(lastframe));memset(pendingframe,0,sizeof(pendingframe));
+ last_actual_rank=-1;file_xp=0;file_status=exported=1;artifact_count=100;
+ run_integrated();
+ assert(stats_calls==5&&xp_have&&!hold&&lastxp==6060&&file_xp==6060&&file_status==2&&ready_writes==2);
+ assert(!settings_generation&&!committed_generation&&!verified&&settings_status.source==SETTINGS_DEFAULTS_UNVERIFIED);
+ assert(!installs&&!dispatch_calls&&!mcm_job&&!mcm_requested&&!ui_job_ready&&hook_installed==DISPATCH_IDLE);
+ puts("PASS cold worker with absent engine dispatcher and MCM: four-frame XP startup, subsequent gain, explicit unverified defaults, no native jobs");
  puts("PASS actual worker/dispatch/MCM/progression integration: immediate increase, four-frame decrease, pending and ready writer retry, rank and UI generation handoff");
  return 0;
 }
