@@ -255,3 +255,6 @@ Actual MCM report, sparse-map stats/progression/export, UI capture/update on sam
 
 ## ESR-042 PDA owner consensus follow-up
 At parent 89b922ea73dd: ui_owner_controller had an independent rank/early fallback after the shared XP/dispatcher context rejected a contradictory observation. Candidate uses the exact selected load controller only when shared readiness remains valid, including on callback; no new native calls, no inferred LocalPlayer authority. Old/current actual owner selection replay against identical production context functions: conflict, stale serial, ambiguous controllers, changed pawn and early path. CI pending. Exact local-player authority remains open; no gameplay rate change.
+
+## ESR-039 historical UE4SS Lua replay candidate
+Recovered actual archived UE4SS 2.4 main.lua blob 8fef0fc0113e3f92736dd9a6ad58ca4b33127640. Added audit script extracts XP_REWARDS, KILL_KEYS/DEFAULTS, actual xpFromStats, tierFor and GAME_RANK from pinned file and executes with Lua 5.4 against independently fixed native-frame category expectations, boundaries, rate change, penalty/pending/floor and source missing/recovery. Historical native reader, MCM callbacks and real widget runtime not exercised. CI pending. No runtime edits.

@@ -169,3 +169,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-040 `d5b3622b9615c161f2e358063c5f6420e9d26a48`, CI 49490938982/job 152357166538 SUCCESS: 382/0/0, existing suite, sanitizer corpus, AST ownership, x64, binary/asset inventory and all four SHA256 pairs identical after /Brepro. Same toolchain only. LICENSE/SECURITY BLOCKED; Vortex 49490939030 skipped. Exact hashes and T01–T12 outstanding coverage in quality/results/2026-12-15-historical-distribution-audit.md. No game acceptance or package.
 
 - ESR-042 PDA owner consensus candidate: old/current actual UI owner selection with the same production context consensus. CI pending; no claim of LocalPlayer authority or game acceptance.
+
+- ESR-039 actual historical UE4SS 2.4 Lua arithmetic/rank replay candidate added, pinned source blob; mock frame and penalty provider only. CI pending; full historical UE4SS runtime differential still not proven.

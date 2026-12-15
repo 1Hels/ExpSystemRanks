@@ -6,6 +6,8 @@ on:
       - 'quality/audit_runtime.py'
       - 'quality/audit_ownership.py'
       - 'quality/audit_distribution.py'
+      - 'quality/audit_lua_history.py'
+      - 'ExpSystemRanks_UE4SS_2.4/**'
       - 'quality/fixtures/**'
       - 'ExpSystemRanks_ASI_2.4/Source/**'
       - '.github/workflows/esr-quality-audit.yml'
@@ -22,7 +24,7 @@ jobs:
       - name: Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm g++
+          sudo apt-get install -y clang lld llvm g++ lua5.4
           clang --version
           lld-link --version
           cc --version
@@ -32,6 +34,9 @@ jobs:
       - name: Adversarial acceptance of actual production code
         if: always()
         run: python3 quality/audit_runtime.py
+      - name: Historical UE4SS 2.4 actual Lua progression replay
+        if: always()
+        run: python3 quality/audit_lua_history.py
       - name: Read-only save parser and pinned compressed corpus (sanitizers)
         if: always()
         run: bash ExpSystemRanks_ASI_2.4/Source/run_save_audit.sh
