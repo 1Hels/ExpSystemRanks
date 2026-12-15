@@ -98,3 +98,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-048 first CI 49478605672: FAIL existing regression suite (baseline test mock had candidate-only unused symbols under -Werror); independent 67/0/0 and ownership inventory ran. Fix baseline fixture conditional, preserve historical function and assertions; rerun required.
 
 - ESR-048 CI 49478764000 PASS (first fail documented above); actual host two-thread queue, independent 67/0/0, x64. ESR-010 raw-only overrun candidate: CI pending; no claim of game recovery. No package.
+
+- ESR-010 initial CI 49479099306/job 152317882839 FAIL: startup fixture's extraction boundary accidentally included new overrun function; independent audit 67/0/0, AST ownership gate PASS, x64 cross-build PASS. Narrow fixture back to lifecycle functions; retain original baseline. Re-review also found completion may occur after deadline between worker polls: add actual callback completion timestamp and stale-result replay, rerun.

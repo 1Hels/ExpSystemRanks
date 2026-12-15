@@ -21,7 +21,7 @@ typedef struct {U obj,item; D serial;} Binding;
 static volatile U request_ticket;
 static U dispatch_deadline,dispatch_retry_at,clock_ms;
 #ifndef BASELINE
-static U dispatch_queue_deadline,dispatch_queue_limit;
+static U dispatch_queue_deadline,dispatch_queue_limit,dispatch_finished_at;
 #endif
 static unsigned dispatch_failures,dispatch_queued,cancels;
 static int hook_installed,dispatch_running_warned,dispatch_verbose;
@@ -116,6 +116,13 @@ int main(void){
  dispatch_poll();
  assert(hook_installed==DISPATCH_IDLE&&slot_value==17&&dispatch_failures==0&&dispatch_retry_at==0);
  assert(!dispatch_degraded&&!exported&&last_actual_rank==-1&&rank_retry.pending&&cancels==6);
+ queued_rank_probe=queued_rank_allowed=0;
+ queue();U late=request_ticket;assert(ticket_claim(&request_ticket,late));
+ /* Worker never observed running: the completion timestamp still rejects stale results. */
+ last_actual_rank=3;exported=2;queued_rank_probe=queued_rank_allowed=1;result_rank=queued_target=3;result_code=0;
+ dispatch_finished_at=dispatch_deadline+1;clock_ms=dispatch_finished_at;
+ assert(!dispatch_running_warned);__atomic_store_n(&request_ticket,ticket_phase(late,TICKET_DONE),__ATOMIC_RELEASE);dispatch_poll();
+ assert(last_actual_rank==-1&&!exported&&rank_retry.pending&&cancels==7);
  queued_rank_probe=queued_rank_allowed=0;
  assert(timeout()==2000);
  /* After one failed callback, queued timeout must not unnecessarily delay

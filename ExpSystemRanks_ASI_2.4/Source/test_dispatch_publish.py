@@ -14,7 +14,7 @@ typedef unsigned long long U;
 static volatile U request_ticket;
 static int hook_installed,dispatch_running_warned,dispatch_verbose;
 static unsigned dispatch_failures,dispatch_queued,cancels,backoffs,attempts,early_claims;
-static U dispatch_deadline,dispatch_queue_deadline,dispatch_queue_limit,dispatch_retry_at,clock_ms;
+static U dispatch_deadline,dispatch_queue_deadline,dispatch_queue_limit,dispatch_retry_at,clock_ms,dispatch_finished_at;
 static int swap_ok;
 static void rank_tick(void){}
 static void str(const char*s){(void)s;}

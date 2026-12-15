@@ -13,7 +13,7 @@ static U command_cdo; static D command_matches,queued_target; static volatile in
 static D rank_pawn_offset,pc_matches,fn_matches,engine_matches;
 #include "dispatch_recovery.h"
 static U tick_slot,tick_original; static int hook_installed;
-static U dispatch_deadline,dispatch_queue_deadline,dispatch_queue_limit;static int dispatch_running_warned;
+static U dispatch_deadline,dispatch_queue_deadline,dispatch_queue_limit,dispatch_finished_at;static int dispatch_running_warned;
 #include "dispatch_ticket.h"
 static volatile U request_ticket;
 static volatile D tick_calls, result_thread; static volatile int result_rank,result_code;
@@ -107,7 +107,7 @@ static void rank_tick(U engine,float dt,unsigned char idle){
    }} __except(1) {result_code=3;}
  }
  next=perf_clock();dispatch_job_us[0]=perf_elapsed(started,next);started=next;
- dispatch_followups(started);game_log_end();
+ dispatch_followups(started);game_log_end();dispatch_finished_at=GetTickCount64();
  __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_DONE),__ATOMIC_RELEASE);
 }
 static int change_slot(U expected,U replacement){D old=0,tmp=0;if(!tick_slot||(tick_slot&7)||q(tick_slot)!=expected||!VirtualProtect((void*)tick_slot,8,4,&old))return 0;U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);if(!VirtualProtect((void*)tick_slot,8,old,&tmp))str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return ok;}
@@ -213,7 +213,7 @@ static int dispatch_install_prepared(U original,U now){
   U floor=installed+200;
   dispatch_queue_deadline=dispatch_queue_limit>floor?dispatch_queue_limit:floor;
  }
- dispatch_running_warned=0;
+ dispatch_running_warned=0;dispatch_finished_at=0;
  /* Slot installation is admission, not execution. Preserve the failure
     streak until a callback completes and its slot is restored. */
  hook_installed=DISPATCH_IN_FLIGHT;dispatch_queued++;
@@ -280,14 +280,15 @@ static void dispatch_poll(void){
   return;
  }
  game_log_drain();
- int was_overrun=dispatch_degraded||dispatch_running_warned;
+ int was_overrun=dispatch_degraded||dispatch_running_warned||(state==TICKET_DONE&&dispatch_finished_at>=dispatch_deadline);
  if(action==JOB_CANCEL){
   U expected=observed;if(!__atomic_compare_exchange_n(&request_ticket,&expected,ticket_phase(observed,TICKET_IDLE),0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
   mcm_cancel_job();tick_cache_clear();
   str(state==TICKET_ABORTED?"DISPATCH_ABORTED_REQUEUED\r\n":"RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");state=TICKET_QUEUED;
  }else if(state==3&&queued_rank_probe&&was_overrun){str("RANK_RESULT_STALE_AFTER_OVERRUN\r\n");}
  else if(state==3&&queued_rank_probe&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
- if(dispatch_degraded){dispatch_degraded=0;exported=0;str("XP_CALLBACK_OVERRUN_RECOVERED\r\n");}
+ if(was_overrun){last_actual_rank=-1;exported=0;}
+ if(dispatch_degraded){dispatch_degraded=0;str("XP_CALLBACK_OVERRUN_RECOVERED\r\n");}
  if(state==3){
   int jobs[4]={queued_rank_probe,queued_mcm,queued_language,queued_ui};
   if(dispatch_job_timed)for(unsigned i=0;i<4;i++)if(jobs[i])perf_add(&perf_samples[PERF_RANK+i],dispatch_job_us[i]);
