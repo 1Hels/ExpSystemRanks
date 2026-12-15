@@ -1,0 +1,87 @@
+name: ESR additional security screening (audit only)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'dev/2.6.1-quality-audit'
+    paths:
+      - 'quality/audit_external_screen.py'
+      - '.github/workflows/esr-security-screen.yml'
+permissions:
+  contents: read
+jobs:
+  source-screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install separate source analyzer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cppcheck
+          cppcheck --version
+      - name: Analyze actual source units and validate analyzer with control
+        run: python3 quality/audit_external_screen.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ESR-Source-Security-Screen
+          path: quality/external-source-screen.json
+          if-no-files-found: warn
+          retention-days: 90
+  binary-screen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install separate signature scanner and existing compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang lld llvm clamav
+          clamscan --version
+      - name: Build exact source revision (no runtime package)
+        run: |
+          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
+          rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll
+          bash ExpSystemRanks_ASI_2.4/Source/build.sh
+      - name: Refresh signatures, validate scanner and scan four exact binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            git rev-parse HEAD
+            work=$(mktemp -d)
+            trap 'rm -rf "$work"' EXIT
+            mkdir "$work/db"
+            printf 'DatabaseDirectory %s\nDatabaseOwner %s\nDatabaseMirror database.clamav.net\n' "$work/db" "$(id -un)" > "$work/freshclam.conf"
+            if ! timeout 240 freshclam --config-file="$work/freshclam.conf" --stdout; then
+              echo 'BLOCKED_SIGNATURE_DATABASE: fresh signatures unavailable; no binary cleanliness assertion'
+              exit 2
+            fi
+            clamscan --database="$work/db" --version
+            # Harmless standard EICAR scanner test, local temporary file only.
+            printf '%s%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > "$work/control.com"
+            set +e
+            clamscan --database="$work/db" --no-summary "$work/control.com"
+            control=$?
+            set -e
+            test "$control" -eq 1 || { echo 'BLOCKED_SIGNATURE_CONTROL: expected detection did not occur'; exit 2; }
+            rm "$work/control.com"
+            echo 'PASS harmless EICAR positive control'
+            win=ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64
+            files=("$win/ExpSystemRanksASI.asi" "$win/ESRNativeCore.dll" "$win/DCRNativeMultiASI.dll" "$win/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll")
+            for f in "${files[@]}"; do test -s "$f"; sha256sum "$f"; done
+            clamscan --database="$work/db" --max-filesize=500M --max-scansize=500M "${files[@]}"
+            echo 'PASS signature screening of four exact binaries; not a malware-free guarantee or license approval'
+          } 2>&1 | tee quality/signature-screen.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ESR-Binary-Signature-Screen
+          path: quality/signature-screen.txt
+          if-no-files-found: warn
+          retention-days: 90
