@@ -23,7 +23,7 @@ static U image=0x10000,chunk=0x200000,chunks=0x12000,clock_ms=1000;
 static struct {U gobj;} cfg={0x1000};
 #define profile (&cfg)
 static unsigned char items[24*512],objects[4][64];
-static D count=8192,reads,mode,clock_calls,commits,found,resets;
+static D count=8192,reads,mode,clock_calls,commits,found,resets;static U sample_identity;
 static U obj(unsigned i){return (U)(uintptr_t)objects[i];}
 static D index_of(unsigned i){return i==3?8192:8191-i;}
 static void w32(void*p,D v){memcpy(p,&v,4);}static void w64(void*p,U v){memcpy(p,&v,8);}
@@ -53,11 +53,11 @@ static U ui_ptr(U o,const char*s){(void)s;return o==1?2:0;}
 static int ui_bind_page(U o,D n){(void)o;(void)n;return 0;}
 static void ui_pending_reset(void){
  resets++;ui_pending_page=ui_pending_tree=ui_pending_sample=ui_pending_panel=ui_pending_artifact=(Binding){0};
- ui_anchor_cursor=ui_anchor_limit=0;ui_anchor_chunks=ui_anchor_started=0;ui_anchor_conflict=0;found=0;
+ ui_anchor_cursor=ui_anchor_limit=0;ui_anchor_chunks=ui_anchor_started=0;ui_anchor_conflict=0;found=0;sample_identity=0;
 }
 static void ui_anchor(U o){
- if(o==obj(3)&&found&1){ui_anchor_conflict=1;return;}
- for(unsigned i=0;i<3;i++)if(o==obj(i))found|=1u<<i;
+ if(o==obj(0)||o==obj(3)){if(sample_identity&&sample_identity!=o){ui_anchor_conflict=1;return;}sample_identity=o;found|=1;}
+ for(unsigned i=1;i<3;i++)if(o==obj(i))found|=1u<<i;
 }
 static int ui_commit_page(void){if(found!=7||ui_anchor_conflict)return 0;commits++;return 1;}
 static void reset(void){

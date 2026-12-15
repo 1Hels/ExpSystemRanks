@@ -153,3 +153,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-039 historical differential first CI 49488840647 FAIL: 218/0/2, current 67 new cases pass; two historical fixtures failed compilation due to extraction of prefix declaration and neighboring definitions. Correct exact extraction; no runtime edit. Retest mandatory.
 
 - ESR-031 staged registry anchor fallback candidate: actual old/new growth/replacement/read/expiry and complete-only replay. CI pending. No package.
+
+- ESR-039 historical actual progression 352/0/0 confirmed CI 49489311255; 201 new checks on ASI 2.4, shared 2.6 and current (67 each). Full CI red because ESR-031 anchor mock order bug, no candidate accepted. Traversal old/new test PASS. Fix mock symmetry and extraction boundary; add fixture trigger; retest.

@@ -5,6 +5,7 @@ on:
     paths:
       - 'quality/audit_runtime.py'
       - 'quality/audit_ownership.py'
+      - 'quality/fixtures/**'
       - 'ExpSystemRanks_ASI_2.4/Source/**'
       - '.github/workflows/esr-quality-audit.yml'
 permissions:

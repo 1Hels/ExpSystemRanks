@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 s=(root/"reflection.inc").read_text()
-body=s[s.index("static int ui_read_active_views("):s.index("static int ui_auto_discover(")]
+body=s[s.index("static int ui_read_active_views("):s.index("static int ui_anchor_reject(")]
 mock=r'''
 #include <assert.h>
 #include <stdint.h>
