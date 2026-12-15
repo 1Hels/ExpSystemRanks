@@ -158,6 +158,13 @@ static int source_failure_note(unsigned mask){
  xp_source_failure=mask;metric("XP_SOURCE_FAILURE_MASK=",mask);return 1;
 }
 static void hold_xp(const char*why){if(!hold){str("XP_HOLD ");str(why);str("\r\n");metric("XP_HOLD_AT_MS=",GetTickCount64());}if(xp_wait_reason!=why){xp_wait_reason=why;str("XP_WAIT_REASON ");str(why);str("\r\n");metric("XP_WAIT_AT_MS=",GetTickCount64());}hold=1;pending_count=0;if(exported!=1)export_state(0,0);}
+/* Pending publication must retry even when no player is present and
+   the XP sampler is intentionally idle. Do not retry every worker poll. */
+static void pending_export_retry(U *next,U now){
+ if((xp_have&&!hold)||exported==1||!statepath[0]){*next=0;return;}
+ if(now<*next)return;
+ *next=now+2000;export_state(0,0);
+}
 static int new_player_context(void);static void commit_player_context(void);static int load_player_ready(void);
 #include "xp_gate.inc"
 static int samebytes(const unsigned char*a,const unsigned char*b,D n){for(D i=0;i<n;i++)if(a[i]!=b[i])return 0;return 1;}
@@ -770,7 +777,7 @@ static void worker_overrun_sample(LoadSchedule *load,U now){
  auto_mode=1;started=perf_clock();stats(bound,boundserial);perf_finish(PERF_STATS,started);auto_mode=0;
 }
 static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
- LoadSchedule load={0};RecalcSchedule recalc={0};U metadata_auto_next=0;
+ LoadSchedule load={0};RecalcSchedule recalc={0};U metadata_auto_next=0,pending_export_next=0;
  int previous_fast=-1,manual_pending=0,f7_down=0,manual_audit=0,previous_context=0;
  for(;;){
   int down=(GetAsyncKeyState(0x76)&0x8000)!=0;
@@ -785,6 +792,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   if(layout_cooldown)layout_cooldown--;
   load_context_poll();
   int context=load_player_ready();if(!context)settings_status_publish(0);
+  pending_export_retry(&pending_export_next,now);
   int force_dispatch=0;
   int game_jobs=dispatch_can_install(hook_installed);
   unsigned metadata_cause=(!context?1u:0u);
