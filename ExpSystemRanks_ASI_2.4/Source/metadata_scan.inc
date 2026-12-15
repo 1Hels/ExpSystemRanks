@@ -170,6 +170,8 @@ static int metadata_scan_step(U now){
  }
  if(s->chunk_cursor<=last)return 0;
  if(!rd(arr,hdr,32)||from(hdr)!=chunks||u32(hdr+20)<s->limit)return metadata_reject("registry changed before publish");
+ D finalmax=u32(hdr+16),finalnum=u32(hdr+20),finalmc=u32(hdr+24),finalnc=u32(hdr+28);
+ if(!finalnum||finalnum>finalmax||finalmax>16000000||!finalnc||finalnc>finalmc||finalmc>1024||(U)finalnc*65536<finalnum)return metadata_reject("registry layout changed before publish");
  if(u32(hdr+20)>s->limit)return 0;
  if(!metadata_commit(s,now))return metadata_reject("candidate identity changed before publish");
  s->active=0;metric("METADATA_PASS_COMPLETE=",now);return 1;

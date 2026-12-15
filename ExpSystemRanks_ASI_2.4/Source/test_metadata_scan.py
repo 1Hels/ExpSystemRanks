@@ -20,7 +20,7 @@ static U command_cdo;
 static struct{U gobj;}cfg={0x1000};
 #define profile (&cfg)
 static U image=0x10000,chunk=0x200000;
-static D count=8192,reads,mode,clock_calls,mcm_resets;
+static D count=8192,reads,mode,clock_calls,mcm_resets,header_reads;
 static int names_ok=1,metadata_page_requested;
 static Binding ui_pending_page;
 static unsigned char items[24*512];
@@ -83,7 +83,7 @@ static D d(U a){
 }
 static int rd(U a,void*out,U n){
  memset(out,0,n);
- if(a==0x11010&&n==32){w64(out,0x12000);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);return 1;}
+ if(a==0x11010&&n==32){w64(out,0x12000);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);header_reads++;if(header_reads==2){if(mode==6)w32((char*)out+16,count-1);if(mode==7)w32((char*)out+28,0);if(mode==8)w32((char*)out+24,1025);if(mode==9)w32((char*)out+28,2);if(mode==10)w32((char*)out+16,16000001);if(mode==11){w32((char*)out+16,131072);w32((char*)out+20,65537);}}return 1;}
  if(a>=chunk&&a<chunk+24ULL*count&&n%24==0){
   reads+=n/24;if(mode==1)return 0;D first=(D)((a-chunk)/24);
   for(unsigned k=0;k<(mode==4?8:7);k++)if(ix(k)>=first&&ix(k)<first+n/24)w64((char*)out+24ULL*(ix(k)-first),obj(k));
@@ -104,9 +104,9 @@ new=mock+(root/"metadata_scan.inc").read_text()+r'''
 static void reset(void){
  metadata_scan.active=0;rank_pc=rank_fn=rank_engine=mcm_manager=ui_manager=(Binding){0};uf[0]=(Binding){0};uf_matches[0]=0;
  pc_matches=fn_matches=engine_matches=mcm_matches=ui_manager_matches=0;
- count=8192;reads=mode=clock_calls=mcm_resets=0;chunk=0x200000;
+ count=8192;reads=mode=clock_calls=mcm_resets=header_reads=0;chunk=0x200000;
 }
-static int finish(void){int r=0;for(unsigned i=0;i<20&&!r;i++)r=metadata_scan_step(1000+i);return r;}
+static int finish(void){int r=0;for(unsigned i=0;i<20&&!r;i++){header_reads=0;r=metadata_scan_step(1000+i);}return r;}
 int main(void){
  reset();rank_fn=(Binding){0xdead};assert(!metadata_scan_step(1000)&&reads==4096&&rank_fn.obj==0xdead&&!uf[0].obj);
  assert(finish()==1&&reads==8192&&rank_fn.obj==obj(0)&&command_fn.obj==obj(1)&&command_cdo==0x730000&&uf[0].obj==obj(2)&&rank_pc.obj==obj(3)&&mcm_manager.obj==obj(5)&&ui_manager.obj==obj(6));
@@ -123,8 +123,35 @@ int main(void){
  puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth; ambiguous pages not bound");
 }
 '''
+
+# The immediate parent, not the original full-scan baseline, is the negative control.
+helper=new[new.index("static void reset(void)"):new.index("int main(void)",new.index("static void reset(void)"))]
+boundary=r'''
+int main(void){
+ for(unsigned m=6;m<=10;m++){
+  reset();mode=m;
+#ifdef PRIOR
+  assert(finish()==1&&rank_fn.obj==obj(0));
+#else
+  assert(finish()==-1&&!rank_fn.obj&&!rank_pc.obj);
+  mode=0;assert(finish()==1&&rank_fn.obj==obj(0));
+#endif
+ }
+ reset();mode=11;
+#ifdef PRIOR
+ assert(finish()==0&&!rank_fn.obj);
+#else
+ assert(finish()==-1&&!rank_fn.obj);
+ mode=0;assert(finish()==1&&rank_fn.obj==obj(0));
+#endif
+ puts("ESR-030 final registry header: actual production replay passed");
+}
+'''
+prior="#define PRIOR 1\n"+mock+(root/"test_metadata_final_header_baseline.inc").read_text()+helper+boundary
+checked=mock+(root/"metadata_scan.inc").read_text()+helper+boundary
+
 with tempfile.TemporaryDirectory() as tmp:
- for label,code in (("baseline",old),("candidate",new)):
+ for label,code in (("baseline",old),("candidate",new),("prior_header",prior),("checked_header",checked)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label;c.write_text(code)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
