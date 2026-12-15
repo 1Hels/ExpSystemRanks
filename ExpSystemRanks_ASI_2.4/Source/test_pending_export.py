@@ -274,7 +274,7 @@ int main(void){
  assert(polls==3&&overrun_calls==3&&stats_calls==2&&death_calls==2&&!dispatch_calls&&!mcm_calls);
  loop_reset(4,DISPATCH_IDLE,8);run();
  assert(hold&&holds==1&&exported==1&&last_actual_rank==-1&&!death_binding.ready);
- assert(dispatch_calls==5&&stats_calls==1&&death_calls==1);
+ assert(dispatch_calls==5&&stats_calls==2&&death_calls==2); /* recovery at 500ms floor, not at reacquisition */
  puts("PASS actual worker_body orchestration: startup failure, idle, in-flight, quarantine, completion handoff and context recovery");
  return 0;
 }
