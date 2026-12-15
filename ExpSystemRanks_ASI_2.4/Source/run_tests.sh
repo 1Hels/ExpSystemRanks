@@ -57,6 +57,7 @@ python3 test_progress_commit.py
 python3 test_native_entry.py
 python3 test_name_state.py
 python3 test_language_lifetime.py
+python3 test_text_lifecycle.py
 python3 test_parameter_guard.py
 python3 test_ui_cleanup.py
 python3 test_ui_mount.py

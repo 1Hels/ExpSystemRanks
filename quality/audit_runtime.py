@@ -658,6 +658,8 @@ static U q(U a){
 }
 static D d(U a){if(a==prop+0x30)return mutation==6?2:1;if(a==prop+0x34)return 16;if(a==prop+0x44)return 16;return 0;}
 static int rd(U a,void*out,U n){
+ if(n==8&&(a==prop||a==prop+8)){U value=q(a);memcpy(out,&value,8);return 1;}
+ if(n==4&&(a==prop+0x30||a==prop+0x34||a==prop+0x44)){D value=d(a);memcpy(out,&value,4);return 1;}
  const unsigned char*data=0;
  if(a==image+current->init&&n==270)data=current->init_bytes;
  if(a==image+current->destroy&&n==67)data=text_destroy_bytes;
