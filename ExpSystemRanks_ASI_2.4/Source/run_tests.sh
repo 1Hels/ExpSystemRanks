@@ -58,6 +58,7 @@ python3 test_ui_layout_boundary.py
 python3 test_ui_page.py
  python3 test_findprop.py
  python3 test_ui_method.py
+ python3 test_ui_selection.py
  python3 test_ui_ptr.py
  python3 test_ui_page_owner.py
  python3 test_object_valid.py

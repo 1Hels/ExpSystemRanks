@@ -270,10 +270,53 @@ static int ui_same_binding(Binding a,Binding b){return a.obj==b.obj&&a.cls==b.cl
 static int layout_restore_pending(void){return layout_claimed[0]||layout_claimed[1];}
 static int layout_pair_valid(void){return valid_binding(layout_pair[0])&&valid_binding(layout_pair[1]);}
 static int layout_due(void){return ui_bound()&&ui_mounted()&&(!valid_binding(layout_page)||!ui_same_binding(layout_page,upage)||(layout_done&&!layout_pair_valid())||(!layout_done&&!layout_cooldown));}
-static U ui_named_child(U tree,const char*nm,const char*cls){U a[256],match=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),a,256);for(int i=0;i<n;i++){char namebuf[256];if(objname(a[i],namebuf)&&eq(namebuf,nm)&&(!cls||derives(q(a[i]+0x10),cls))){if(match)return 0;match=a[i];}}return match;}
+/* A negative class match must distinguish confirmed absence from an
+   incomplete observation; otherwise uniqueness cannot be established. */
+static int ui_selection_class(U cls,const char*target){
+ if(!cls)return -1;
+ for(unsigned i=0;cls&&i<32;i++){
+  char nm[256];U next=0;
+  if(!objname(cls,nm))return -1;
+  if(eq(nm,target))return 1;
+  if(!rd(cls+0x40,&next,8)||next==cls)return -1;
+  cls=next;
+ }
+ return cls?-1:0;
+}
+static U ui_named_child(U tree,const char*nm,const char*cls){
+ U a[256],match=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),a,256);
+ if(n<0)return 0;
+ for(int i=0;i<n;i++){
+  char namebuf[256];
+  if(!object_valid(a[i])||!objname(a[i],namebuf))return 0;
+  if(!eq(namebuf,nm))continue;
+  if(cls){
+   U type=0;if(!rd(a[i]+0x10,&type,8))return 0;
+   int found=ui_selection_class(type,cls);if(found<0)return 0;if(!found)continue;
+  }
+  if(match)return 0;
+  match=a[i];
+ }
+ return match&&object_valid(match)?match:0;
+}
 /* Icon-only experiment: borrow existing UTexture2D resources, never copy
    SlateBrush ownership or edit original widgets. Discover struct metadata. */
-static U icon_image(U card){U tree=ui_ptr(card,"WidgetTree"),nodes[128],found=0,other=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,128),matches=0,others=0;for(int i=0;i<n;i++){U o=nodes[i];char nm[256];if(!derives(q(o+0x10),"Image")||!objname(o,nm))continue;str("UI_ICON_IMAGE ");str(nm);str("\r\n");if(contains(nm,"Icon")||contains(nm,"icon")||contains(nm,"Symbol")){found=o;matches++;}else if(!contains(nm,"Background")&&!contains(nm,"Border")&&!contains(nm,"Frame")){other=o;others++;}}return matches==1?found:matches==0&&others==1?other:0;}
+static U icon_image(U card){
+ U tree=ui_ptr(card,"WidgetTree"),nodes[128],found=0,other=0;
+ int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,128),matches=0,others=0;
+ if(n<0)return 0;
+ for(int i=0;i<n;i++){
+  U o=nodes[i],cls=0;char nm[256];
+  if(!object_valid(o)||!rd(o+0x10,&cls,8))return 0;
+  int image_class=ui_selection_class(cls,"Image");if(image_class<0)return 0;if(!image_class)continue;
+  if(!objname(o,nm))return 0;
+  str("UI_ICON_IMAGE ");str(nm);str("\r\n");
+  if(contains(nm,"Icon")||contains(nm,"icon")||contains(nm,"Symbol")){found=o;matches++;}
+  else if(!contains(nm,"Background")&&!contains(nm,"Border")&&!contains(nm,"Frame")){other=o;others++;}
+ }
+ U selected=matches==1?found:matches==0&&others==1?other:0;
+ return selected&&object_valid(selected)?selected:0;
+}
 /* Import our own PNGs; never modify a vanilla texture. Weak cache checked against GUObjectArray. */
 static Binding icon_cache[9];
 static U icon_import(int index){U pc=ui_owner_controller();if(!pc||index<0||index>=9)return 0;if(valid_binding(icon_cache[index]))return icon_cache[index].obj;if(!ui_fn_ok(UF_IMPORT)){str("UI_ICON_IMPORT_UNAVAILABLE\r\n");return 0;}U f=uf[UF_IMPORT].obj,a=findprop(f,"WorldContextObject"),b=findprop(f,"Filename"),c=findprop(f,"ReturnValue");if(!a||!b||!c||d(a+0x44)!=0||d(a+0x34)!=8||d(b+0x44)!=8||d(b+0x34)!=16||d(c+0x44)!=24||d(c+0x34)!=8){str("UI_ICON_IMPORT_ABI_REJECT\r\n");return 0;}W filename[1024];int n=0,last=0;while(path[n]&&n<990){filename[n]=path[n];if(path[n]==L'\\')last=n+1;n++;}n=last;const W dir[]=L"ESRIcons\\";for(int j=0;dir[j];j++)filename[n++]=dir[j];filename[n++]=(W)('1'+index);const W ext[]=L".png";for(int j=0;j<5;j++)filename[n++]=ext[j];struct {U world;FString file;U result;} args={pc,{filename,n,n},0};if(ui_owner_controller()!=pc||!ui_call(UF_IMPORT,ui_cdo(UF_IMPORT),&args)||!object_valid(args.result)||!derives(q(args.result+0x10),"Texture2D")){str("UI_ICON_IMPORT_FAILED\r\n");return 0;}icon_cache[index]=capture_binding(args.result);metric("UI_ICON_IMPORTED_INDEX=",index+1);return args.result;}
