@@ -94,7 +94,30 @@ static U ui_add(int i,U parent,U child){U p[2]={child,0};if(!ui_call(i,parent,p)
 static U ui_create(U pc,U cls){U p[4]={pc,cls,pc,0};if(!ui_call(UF_CREATE,ui_cdo(UF_CREATE),p)||!object_valid(p[3])||q(p[3]+0x10)!=cls)return 0;return p[3];}
 /* W_Text_C wraps a native text widget. Find SetText by inheritance on the actual
    instance; Blueprint UFunctions are accepted only with the verified 16-byte ABI. */
-static U ui_find_method(U cls,const char*fn){for(int j=0;cls&&j<32;j++,cls=q(cls+0x40)){U f=q(cls+0x48);for(int i=0;f&&i<512;i++){char n[256];if(!object_valid(f)||!objname(f,n))break;if(eq(n,fn)&&r16(f+0xb6)==16&&r16(f+0xb8)==65535&&code_page(q(f+0xd8)))return f;U next=q(f+0x28);if(next==f)break;f=next;}}return 0;}
+static U ui_find_method(U cls,const char*fn){
+ for(int j=0;cls&&j<32;j++){
+  U f=0;
+  if(!rd(cls+0x48,&f,8))return 0;
+  for(int i=0;f&&i<512;i++){
+   char n[256];U next=0;
+   if(!object_valid(f)||!objname(f,n))return 0;
+   if(eq(n,fn)){
+    unsigned short params=0,ret=0;U entry=0;
+    /* A named override with an unverified layout is not absence. */
+    if(!rd(f+0xb6,&params,2)||!rd(f+0xb8,&ret,2)||!rd(f+0xd8,&entry,8)||
+       params!=16||ret!=65535||!code_page(entry))return 0;
+    return f;
+   }
+   if(!rd(f+0x28,&next,8)||next==f)return 0;
+   f=next;
+  }
+  if(f)return 0;
+  U next=0;
+  if(!rd(cls+0x40,&next,8)||next==cls)return 0;
+  cls=next;
+ }
+ return 0;
+}
 /* FText lifetime: exact property ABI and engine-owned init/destroy.
    Only successful synchronous calls may recycle a temporary. */
 #include "text_storage.inc"

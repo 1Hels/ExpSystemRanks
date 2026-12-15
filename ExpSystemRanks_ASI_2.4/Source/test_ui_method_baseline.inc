@@ -1,0 +1,1 @@
+static U ui_find_method(U cls,const char*fn){for(int j=0;cls&&j<32;j++,cls=q(cls+0x40)){U f=q(cls+0x48);for(int i=0;f&&i<512;i++){char n[256];if(!object_valid(f)||!objname(f,n))break;if(eq(n,fn)&&r16(f+0xb6)==16&&r16(f+0xb8)==65535&&code_page(q(f+0xd8)))return f;U next=q(f+0x28);if(next==f)break;f=next;}}return 0;}
