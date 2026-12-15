@@ -28,3 +28,6 @@ Exact test/inventory revision c7dfcf42f18d8c5aa36451829f073d4c598ef827: CI 49593
 
 ## Итерация D05 — предыгровая проверка исходников
 0a87a7be859dc216b15022e48a4425708174793c: проверка списка из 302 Git-файлов, отдельный verifier source ZIP. CI 49597789350, fixture и Windows smoke PASS, полный Linux job in_progress/pending. Это дополнительная подготовка уже учтённого D00/D05, не фактическая приёмка архива. Общий вес 67/100, до теста 65/75 без изменения. Подробности: [source archive preflight](results/2026-12-15-source-archive-preflight.md).
+
+## Final CI update
+Exact tested revision 0a87a7be859dc216b15022e48a4425708174793c, CI 49597789350 both jobs SUCCESS, audit 152732401224 logs inspected: 302 expected source members / 1690906 bytes, inert source ZIP fixture PASS, downloaded archive NOT RUN, 553/0/0, 99 legacy, 80 historical Lua, unchanged four binary hashes and clean rebuild byte identity. Windows 152732402276 SUCCESS. License/security external gates remain BLOCKED. No runtime source change, no new CLOSED ID, no playable or source artifact distributed. Score unchanged 67/100; 65/75 pre-test (~87%). D05 actual archive remains blocked. Next resolve actual external inputs A07/A08/A09/D01/D02/D03/D04; do not generate additional preparation tools just to simulate progress.
