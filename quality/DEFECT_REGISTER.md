@@ -361,3 +361,8 @@ Previous audit_runtime exit condition counted only emitted FAIL/ERROR; a missing
 
 ## Historical Lua acceptance inventory guard
 The archived Lua replay previously checked process exit and printed case count but did not require the reviewed individual case IDs. Pin 80 distinct IDs from CI 49514347208/job 152436972702; validate exact coverage and process exit and record commit-keyed JSON. Omission, replacement, duplicate and empty-stream negative controls added. Runtime and historical Lua source unchanged; CI pending. No package.
+
+- C acceptance coverage guard `ec784cf47ebeecdb56addc70156699f8de54da40`, CI 49514644464/job 152438007353 SUCCESS: exact 382 case multiplicities, omission/replacement/duplicate/empty negative controls PASS, 382/0/0 and all other gates including compiler static diagnostics PASS. Core unchanged 475d3a00436e6819763574d468b6d79030c989570c3e5a547e8d33b4449f61a5. Vortex skipped.
+
+## Strict sanitizer exit policy for legacy regression runner
+Many historical ASan/UBSan fixture executables use default recoverable UBSan behavior; subprocess check=True alone does not ensure a diagnostic fails the suite. Previous verified job 152438007353 contains no actual sanitizer diagnostic. Set halt_on_error=1 for all legacy fixtures, preserve leak detection and add test-only signed-overflow control verifying old recoverable mode exits successfully with diagnostic and strict mode exits nonzero. Existing independent runtime and save parser suites already enforce strict UBSan; no production code or decoder sanitizer scope change. CI pending. No package.

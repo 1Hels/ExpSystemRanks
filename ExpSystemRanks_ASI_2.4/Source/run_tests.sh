@@ -4,6 +4,20 @@
 set -eu
 cd "$(dirname "$0")"
 b=$(mktemp -d); trap 'rm -rf "$b"' EXIT
+# All legacy sanitizer replays must fail on the first diagnostic. The
+# negative control below demonstrates the default UBSan recovery behavior
+# and verifies the stricter environment before real tests run.
+export UBSAN_OPTIONS=halt_on_error=1
+export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+clang -O1 -g -fsanitize=undefined test_sanitizer_gate.c -o "$b/test_sanitizer_gate"
+UBSAN_OPTIONS=halt_on_error=0 "$b/test_sanitizer_gate" >"$b/ubsan-prior.log" 2>&1
+grep -q 'runtime error: signed integer overflow' "$b/ubsan-prior.log"
+if "$b/test_sanitizer_gate" >"$b/ubsan-strict.log" 2>&1; then
+ echo "FAIL sanitizer gate: UBSan diagnostic returned success"; exit 1
+fi
+grep -q 'runtime error: signed integer overflow' "$b/ubsan-strict.log"
+echo "PASS sanitizer gate: prior recoverable UBSan error reproduced; strict run returns failure"
+
 for f in test_combined test_gate test_rank_policy test_mcm test_death_policy test_locale test_text_storage test_game_profiles test_tick_slot test_recalc_schedule test_save_platform test_layout_activation test_schema_field test_analytics_xref test_analytics_leaf test_analytics_layout test_analytics_offsets test_analytics_probe_schedule test_blueprint_policy test_opaque_code_policy test_opaque_semantic_policy test_descriptor_policy test_opaque_chain_policy test_table_activation test_partial_layout_policy test_external_layout_policy test_time_layout_policy test_rank_retry_policy test_rebind_schedule test_perf_policy test_dispatch_schedule test_ui_policy test_load_schedule test_ui_layout_policy test_recovery_schedule test_dispatch_recovery; do
  cc -O2 "$f.c" -o "$b/$f"; "$b/$f"
 done
