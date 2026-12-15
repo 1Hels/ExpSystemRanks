@@ -59,6 +59,14 @@ int main(void){
  puts("BASELINE NEGATIVE REPRO: completed layout misses replaced box, adds height twice on surviving boxes, panel replacement loses old parent identity");
 }
 '''
+detach_old=mock+(root/"test_ui_restore_baseline.inc").read_text()+r'''
+int main(void){
+ reset();layout_apply(1);assert(layout_done&&active[10]&&active[20]&&heights[10]==490&&heights[20]==510);
+ umounted=(Binding){0};layout_apply(0);
+ assert(!layout_due()&&active[10]&&active[20]&&heights[10]==490&&heights[20]==510);
+ puts("BASELINE NEGATIVE REPRO: prior production layout leaves both native overrides enabled after ESR row disappears");
+}
+'''
 new=mock+newstate+r'''
 static int layout_read_override(Binding b,LayoutOverride*out){if(!valid_binding(b)||read_override_fail==(int)b.obj)return 0;*out=(LayoutOverride){overrides[b.obj],active[b.obj]};return 1;}
 static int layout_write_override(Binding b,LayoutOverride v){
@@ -102,7 +110,7 @@ int main(void){
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
- for label,code in (("baseline",old),("candidate",new)):
+ for label,code in (("baseline",old),("detach-baseline",detach_old),("candidate",new)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label;c.write_text(code)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

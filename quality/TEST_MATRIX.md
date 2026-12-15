@@ -181,3 +181,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-033 rank/MCM ordering candidate: same-job MCM validation defers rank write; read-only query and subsequent normal admission tested. Actual old/new payload replay pending. Unverified-MCM fallback policy remains open.
 
 - ESR-014 pending geometry claim no longer prevents card mount; retains restoration state. ESR-042 icon owner old/new replay added. CI pending.
+
+- ESR-014 CI 49503663986 SUCCESS after stale fixture correction, reflected override + restoration lifecycle; ESR-033 CI 49503787293 SUCCESS old/new same-job rank/MCM admission. Both full gates 382/0/0, historical Lua 67, corpus/AST/x64/rebuild. Add exact prior detach negative replay and historical Lua console handler checks. CI pending.

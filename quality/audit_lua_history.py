@@ -12,11 +12,15 @@ def section(a,b):
     start=s.index(a)
     return s[start:s.index(b,start)]
 body=section("local XP_THRESHOLDS","local NAMES =")+section("local GAME_RANK","local COMMANDS")+section("local XP_REWARDS =","-- Read-only autonomous reader.")+section("local function xpFromStats(s)","local function titleFor(tier)")
+commands=section("local ESR_MCM_XP_KEYS = {}","local function deathSetRate(")+section("if type(RegisterConsoleCommandHandler)=='function' then","if type(LoopAsync)=='function'")
 mock=r'''
 local LIVE_READY=true
 local LIVE_FRAME={}
 local penalty=0
 local function deathPenalty() return penalty end
+local handlers={}
+local function log(s) end
+local function RegisterConsoleCommandHandler(name,handler) handlers[name]=handler end
 '''
 tests=r'''
 local passed=0
@@ -60,9 +64,43 @@ LIVE_READY=false
 check("MISSING",xpFromStats()==nil)
 LIVE_READY=true
 check("RECOVERY",xpFromStats()==before)
-print("PASS historical UE4SS 2.4 actual Lua formula/tier corpus: "..passed.." cases")
+
+-- Execute the actual historical console registration/XP/threshold handlers
+-- against a synthetic console. The unrelated death callbacks are registered
+-- but deliberately not invoked (their engine/reader dependencies are absent).
+local function send(name,a,b)
+    assert(handlers[name])
+    assert(handlers[name](name,{a,b},nil)==true)
+end
+XP_REWARDS.artifact=60
+send("ESRSetXP","artifact","0")
+check("COMMAND-VALID-MIN",XP_REWARDS.artifact==0)
+send("ESRSetXP","artifact","100000")
+check("COMMAND-VALID-MAX",XP_REWARDS.artifact==100000)
+for i,v in ipairs({"-1","1.5","100001","not-a-number"}) do
+    send("ESRSetXP","artifact",v)
+    check("COMMAND-REJECT-"..i,XP_REWARDS.artifact==100000)
+end
+send("ESRSetXP","FIXED_MOLDY","100000")
+check("COMMAND-FIXED-REJECT",XP_REWARDS.FIXED_MOLDY==nil)
+send("ESRSetXP","artifact","60")
+check("COMMAND-RESTORE",XP_REWARDS.artifact==60)
+-- Old per-command policy cannot admit a valid simultaneous batch when
+-- intermediate thresholds cross. This is historical negative evidence.
+send("ESRSetRankThreshold","2","3500")
+check("COMMAND-HIST-INTERMEDIATE-REJECT",XP_THRESHOLDS[2]==2000)
+send("ESRSetRankThreshold","3","4500")
+check("COMMAND-THIRD",XP_THRESHOLDS[3]==4500)
+send("ESRSetRankThreshold","2","3500")
+check("COMMAND-SECOND-RETRY",XP_THRESHOLDS[2]==3500)
+send("ESRSetRankThreshold","1","1")
+check("COMMAND-ROOKIE-FIXED",XP_THRESHOLDS[1]==0)
+send("ESRSetRankThreshold","3","3500")
+check("COMMAND-EQUAL-REJECT",XP_THRESHOLDS[3]==4500)
+
+print("PASS historical UE4SS 2.4 actual Lua formula/tier and console corpus: "..passed.." cases")
 '''
 with tempfile.TemporaryDirectory() as tmp:
     f=Path(tmp)/"history.lua"
-    f.write_text(mock+body+tests)
+    f.write_text(mock+body+commands+tests)
     subprocess.run(["lua5.4",str(f)],check=True,timeout=30)
