@@ -331,6 +331,7 @@ static int text_lifecycle_prepare(U o,U f,TextLifecycle*l){(void)o;if(!guard)ret
 static int text_lifecycle_release_ok(TextLifecycle*l,UIText*p){(void)l;(void)p;return release_ok;}
 static int ui_call(int i,U o,UIText*p){(void)i;(void)o;if(mode==5)return 0;convert_count++;assert(p->s.data&&p->s.num==2);assert(p->text[0]);p->text[0]=++next_ref;if(mode==2)longjmp(exception_frame,1);return 1;}
 static void setter(U o,U f,void*arg){(void)o;(void)f;U*p=arg;assert(p[0]);set_count++;if(mode==3)longjmp(exception_frame,1);if(mode==6){p[0]=++next_ref;return;}if(widget){assert(widget_refs==1);widget_refs--;}widget=p[0];widget_refs++;}
+static int native_process_call(U o,U f,void *arg){if(mode==7)return 0;setter(o,f,arg);return 1;}
 static unsigned occupied(void){unsigned n=0;for(unsigned i=0;i<UI_TEXT_SLOTS;i++)n+=ui_text_slots[i].occupied!=0;return n;}
 '''+ui_set+r'''
 int main(void){
@@ -340,6 +341,7 @@ int main(void){
  guard=0;unsigned before=init_count;
  check("TEXT-01",!ui_set(3,10,txt)&&init_count==before&&!occupied(),"unverified ABI refuses before allocation");guard=1;
  mode=5;before=destroy_count;check("TEXT-02",!ui_set(3,10,txt)&&destroy_count==before+1&&!occupied()&&!refs,"conversion refused before invocation: initialized value destroyed");
+ mode=7;before=destroy_count;check("TEXT-ABI-REFUSE",!ui_set(3,10,txt)&&destroy_count==before+1&&!occupied(),"refused setter invocation releases initialized temporary without claiming success");
  mode=0;release_ok=0;before=destroy_count;check("TEXT-03",!ui_set(3,10,txt)&&destroy_count==before&&occupied()==1,"unverified release leaves slot quarantined");release_ok=1;
  mode=6;before=destroy_count;check("TEXT-04",!ui_set(3,10,txt)&&destroy_count==before&&occupied()==2,"modified input quarantined without destroying uncertain reference");
  int fault_ok=1;

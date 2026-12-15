@@ -22,6 +22,7 @@ clang -O1 -g -fsanitize=address,undefined -pthread test_game_log.c -o "$b/test_g
 python3 test_worker_overrun.py
 python3 test_external_snapshot.py
 python3 test_frame_recheck.py
+python3 test_native_entry.py
 clang -O1 -g -fsanitize=address,undefined test_mcm_legacy_baseline.c -o "$b/test_mcm_legacy_baseline"
 "$b/test_mcm_legacy_baseline"
 clang -O1 -g -fsanitize=address,undefined test_mcm_transaction.c -o "$b/test_mcm_transaction"

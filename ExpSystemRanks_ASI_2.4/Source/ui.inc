@@ -14,7 +14,7 @@ static int ui_fn_ok(int i){U f=uf[i].obj;D size=r16(f+0xb6);int sizeok=i==UF_DES
  /* Check all reflected parameters fit the exact verified stack buffer. */
  U p=q(f+0x50);unsigned count=0;for(;p&&count<8;p=q(p+0x18),count++){D off=d(p+0x44),sz=d(p+0x34);if(!sz||d(p+0x30)!=1||off>size||sz>size-off)return 0;if((i==UF_DESIRED||i==UF_HEIGHT)&&(count||off||sz!=size||((q(p+0x38)&0x400)!=0)!=(i==UF_DESIRED)))return 0;}return !p&&((i==UF_INVALIDATE||i==UF_PREPASS)?count==0:count>0);}
 static U ui_cdo(int i){U cls=q(uf[i].obj+0x20),o=q(cls+0x110);return object_valid(o)&&q(o+0x10)==cls?o:0;}
-static int ui_call(int i,U o,void*p){if(!ui_fn_ok(i)||!object_valid(o)||!owner_matches(q(o+0x10),q(uf[i].obj+0x20)))return 0;((void(*)(U,U,void*))(image+profile->process))(o,uf[i].obj,p);return 1;}
+static int ui_call(int i,U o,void*p){if(!ui_fn_ok(i)||!object_valid(o)||!owner_matches(q(o+0x10),q(uf[i].obj+0x20)))return 0;return native_process_call(o,uf[i].obj,p);}
 static U ui_ptr(U o,const char*pn){if(!object_valid(o))return 0;U cls=q(o+0x10),p=findprop(cls,pn);if(!p||d(p+0x34)!=8||d(p+0x30)!=1||d(p+0x44)+8>d(cls+0x58))return 0;U v=q(o+d(p+0x44));return object_valid(v)?v:0;}
 static U ui_parent(U o){return ui_ptr(ui_ptr(o,"Slot"),"Parent");}
 static int ui_ancestor(U o,U parent){for(int i=0;o&&i<16;i++,o=ui_parent(o))if(o==parent)return 1;return 0;}
@@ -88,9 +88,8 @@ static int ui_set(int index,U o,const W*s){
   p->s=(FString){0};
   if(converted&&p->text[0]){
    stage=3;U before[2]={p->text[0],p->text[1]};
-   ((void(*)(U,U,void*))(image+profile->process))(o,l.setter,p->text);
+   ok=native_process_call(o,l.setter,p->text);
    if(p->text[0]!=before[0]||p->text[1]!=before[1]){str("UI_TEXT_INPUT_CHANGED; slot quarantined\r\n");return 0;}
-   ok=1;
   }
   stage=4;
   if(!text_lifecycle_release_ok(&l,p)){str("UI_TEXT_RELEASE_REJECT; slot quarantined\r\n");return 0;}

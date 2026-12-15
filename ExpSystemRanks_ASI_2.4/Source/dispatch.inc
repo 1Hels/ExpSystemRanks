@@ -98,12 +98,11 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  result_thread=GetCurrentThreadId();result_rank=-1;result_before=-1;result_command=0;result_code=queued_rank_probe?1:-1;
  if(queued_rank_probe&&dispatch_rank_followup_ready()&&pc_matches==1&&fn_matches==1&&valid_binding(rank_engine)&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&code_page(image+profile->process)&&GetTickCount64()<dispatch_deadline){
   unsigned char v=255;
-  __try {((void(*)(U,U,void*))(image+profile->process))(rank_pawn.obj,rank_fn.obj,&v);result_rank=v;result_before=v;result_code=v<=3?0:2;
-   if(queued_rank_allowed&&dispatch_rank_followup_ready()&&rank_needs_command(v,queued_target)&&valid_binding(sync_analytics)&&valid_binding(sync_managers[0])&&valid_binding(sync_managers[1])&&valid_binding(sync_managers[2])&&command_ok()&&queued_target<=3&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&GetTickCount64()<dispatch_deadline){
+  __try {int read_ok=native_process_call(rank_pawn.obj,rank_fn.obj,&v);result_rank=v;result_before=v;result_code=read_ok&&v<=3?0:2;
+   if(read_ok&&queued_rank_allowed&&dispatch_rank_followup_ready()&&rank_needs_command(v,queued_target)&&valid_binding(sync_analytics)&&valid_binding(sync_managers[0])&&valid_binding(sync_managers[1])&&valid_binding(sync_managers[2])&&command_ok()&&queued_target<=3&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&GetTickCount64()<dispatch_deadline){
     W buf[40];int n=0;while(commands[queued_target][n]){buf[n]=commands[queued_target][n];n++;}buf[n++]=0;
-    RankCommand args={rank_pc.obj,{buf,n,n},0};result_command=1;
-    ((void(*)(U,U,void*))(image+profile->process))(command_cdo,command_fn.obj,&args);
-    v=255;if(dispatch_rank_followup_ready()&&valid_binding(rank_pawn)&&rank_function_ok()&&GetTickCount64()<dispatch_deadline)((void(*)(U,U,void*))(image+profile->process))(rank_pawn.obj,rank_fn.obj,&v);result_rank=v;result_code=v<=3?0:2;
+    RankCommand args={rank_pc.obj,{buf,n,n},0};result_command=native_process_call(command_cdo,command_fn.obj,&args);
+    v=255;int confirmed=result_command&&dispatch_rank_followup_ready()&&valid_binding(rank_pawn)&&rank_function_ok()&&GetTickCount64()<dispatch_deadline&&native_process_call(rank_pawn.obj,rank_fn.obj,&v);result_rank=v;result_code=confirmed&&v<=3?0:2;
    }} __except(1) {result_code=3;}
  }
  next=perf_clock();dispatch_job_us[0]=perf_elapsed(started,next);started=next;

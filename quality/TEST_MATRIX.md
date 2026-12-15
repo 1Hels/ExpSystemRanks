@@ -104,3 +104,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-010 `f37e19942956` CI 49479316067 PASS: old starvation reproduced, actual overrun/late completion and AST ownership gate PASS, independent 67/0/0, x64 PASS. ESR-021 external readers candidate: CI pending; no live performance or atomic frame claim.
 
 - ESR-021 external `e7ca90ffdc90` CI 49479561063 PASS; old/new payload replay, 67/0/0, ownership and x64 PASS. Frame-wide changed-candidate recheck: CI pending; no runtime package, performance unverified.
+
+- ESR-021 frame `307cbe912147` CI 49479798048 PASS actual frame and independent 71/0/0, AST gate and x64. ESR-029 native entry candidate: original head/masked tail and fail-closed wrapper, CI pending; compatibility with unverified detours requires exact evidence. No package.

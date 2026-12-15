@@ -8,7 +8,7 @@ static int text_lifecycle_prepare(U o,U f,TextLifecycle*out){
     !in||d(in+0x30)!=1||d(in+0x34)!=16||d(in+0x44)!=0)return 0;
  if(!valid_binding(capture_binding(o))||!valid_binding(capture_binding(f))||
     !owner_matches(q(o+0x10),q(f+0x20))||r16(f+0xb6)!=16||r16(f+0xb8)!=65535||
-    !code_page(q(f+0xd8))||!code_page(image+profile->process))return 0;
+    !code_page(q(f+0xd8))||!native_entry_ready(1))return 0;
  U arg=q(f+0x50);U flags=q(arg+0x38);
  /* Native and Blueprint setter both require exactly one FText input.
     Accept const references; refuse mutable output/return parameters. */
