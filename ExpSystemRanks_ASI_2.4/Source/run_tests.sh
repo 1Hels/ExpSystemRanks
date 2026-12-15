@@ -16,6 +16,7 @@ python3 test_log_path.py
 python3 test_bootstrap.py
 python3 test_worker_init.py
 python3 test_context.py
+python3 test_ui_owner.py
 python3 test_export_baseline.py
 python3 test_ui_snapshot.py
 clang -O1 -g -fsanitize=address,undefined -pthread test_game_log.c -o "$b/test_game_log"

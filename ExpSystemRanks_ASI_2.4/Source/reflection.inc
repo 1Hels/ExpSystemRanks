@@ -210,6 +210,7 @@ static int load_player_ready(void){
  return ui_controller_valid(load_controller,load_pawn,load_pawn_offset)&&load_select_context(&pc,&pawn,&off)&&
         dispatch_same_owner(pc,load_controller)&&dispatch_same_owner(pawn,load_pawn)&&off==load_pawn_offset;
 }
+static U load_ui_owner(void){return load_player_ready()?load_controller.obj:0;}
 static int dispatch_context_ready(void){return load_player_ready();}
 static int dispatch_rank_context_ready(void){return dispatch_context_ready()&&dispatch_same_owner(rank_pc,load_controller)&&dispatch_same_owner(rank_pawn,load_pawn);}
 static void load_context_poll(void){

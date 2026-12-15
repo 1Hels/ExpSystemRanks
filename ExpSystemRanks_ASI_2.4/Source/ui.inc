@@ -40,10 +40,9 @@ static Binding ui_early_pc,ui_early_pawn;static D ui_early_pawn_offset;
 static int ui_controller_valid(Binding pc,Binding pawn,D off){
  return valid_binding(pc)&&valid_binding(pawn)&&off<=pc.size&&pc.size-off>=8&&q(pc.obj+off)==pawn.obj;
 }
-static U ui_owner_controller(void){
- if(pc_matches==1&&ui_controller_valid(rank_pc,rank_pawn,rank_pawn_offset))return rank_pc.obj;
- return ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset)?ui_early_pc.obj:0;
-}
+/* All PDA work must use the same selected controller as XP admission. */
+static U load_ui_owner(void);
+static U ui_owner_controller(void){return load_ui_owner();}
 static int ui_creation_ready(void){
  for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i))return 0;}
  return 1;

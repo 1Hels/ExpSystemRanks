@@ -49,8 +49,9 @@ int main(void){
  puts("BASELINE NEGATIVE REPRO: XP accepts controller context rejected by callback");
 #else
  assert(!load_player_ready()&&!dispatch_context_ready()&&!load_pawn.obj&&holds==1&&!death_binding.ready);
+ assert(!load_ui_owner());
  ui_early_pc=rank_pc;ui_early_pawn=rank_pawn;
- load_context_poll();assert(load_player_ready()&&dispatch_rank_context_ready());
+ load_context_poll();assert(load_player_ready()&&dispatch_rank_context_ready()&&load_ui_owner()==rank_pc.obj);
  reset();load_context_poll();
  load_pc_hint=current[1];assert(!load_player_ready());
  load_context_poll();assert(!load_pawn.obj);
