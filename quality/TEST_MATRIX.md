@@ -145,3 +145,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-030 F7 staged diagnostic request candidate: actual scheduling replay, no legacy live-mutating full walk. Detailed diagnostic dump no longer invoked; actual timing unmeasured. CI pending. No package.
 
 - ESR-030 F7 first CI 49488292764 FAIL: 15 unused diagnostic helpers under -Werror; new scheduling, 151/0/0 and corpus/AST passed. Explicit per-helper unused annotation; retest mandatory. No package.
+
+- ESR-039 historical differential candidate: exact ASI 2.4/2.6 shared/current production progression/reward, common six identical policies, fixed valid-input corpus. Historical game/UE4SS Lua equivalence not inferred. CI pending.

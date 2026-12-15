@@ -253,6 +253,89 @@ int main(void){
 ''')
 
 
+
+# Cross-version execution on identical valid, synthetic inputs. Historical
+# functions are exact extracted code, not reimplemented formulas.
+# Shared headers used by all three revisions must match their historical blobs.
+import hashlib
+historical_blobs={
+    "mcm_policy.inc":"5db96579b52a7857fb02db8571862448087c9f43",
+    "rank_policy.inc":"5d4461cc78dcc098929cf7698a8b1b85e5b0cf96",
+    "xp_gate.inc":"d5f7927a68e89a7ae3f6d3448fb2a03653e6ac6e",
+    "death_policy.inc":"ecfcd00b552bc87f742236857bc77cc8b4175fab",
+    "named_catalog.inc":"065d0279db2b1957b6f5aa501c96e3f29e41d159",
+    "locale_table.inc":"6311b67461451e1b3ca35b8f3b36d9d76cea5263",
+}
+for path,sha in historical_blobs.items():
+    data=(src/path).read_bytes()
+    if hashlib.sha1(("blob "+str(len(data))+"\0").encode()+data).hexdigest()!=sha:
+        raise RuntimeError("Historical differential policy changed: "+path)
+differential_mock=progression_mock.replace(
+    'static int sid(U base,D id,char*s){(void)base;if(id==999){strcpy(s,"Uncatalogued_Test_NPC");return 1;}return 0;}',
+    r'''
+static const int game_profiles[]={1,2};
+static const int *profile=&game_profiles[1];
+static const char *test_npc[]={"Test_BandFallback","Test_BandSoft","Test_BandStandard","Test_BandReinforced","Test_BandHeavy","Test_BandExtreme","Agata","Uncatalogued_Test_NPC","GeneralZombie_Test","PhantomNPC_Test","Pseudogigant_Collar","PseudoDogCombatSummon","JadedChimeraPhantom"};
+static int sid(U base,D id,char*s){
+ (void)base;
+ if(id==103||id==104||id==107){strcpy(s,id==103?"Flesh":id==104?"Boar":"Bloodsucker");return 1;}
+ if(id>=900&&id<900+sizeof(test_npc)/sizeof(*test_npc)){strcpy(s,test_npc[id-900]);return 1;}
+ return 0;
+}
+''')
+differential_mock=differential_mock.replace(
+    'static int snapmap(U o,D off,D stride,D*n){(void)o;(void)stride;if(broken_map&&off==table_live.artifacts)return 0;*n=off==table_live.artifacts?artifact_count:off==table_live.anomalies?3:1;return 1;}',
+    'static D anomaly_count,blueprint_count;\nstatic int snapmap(U o,D off,D stride,D*n){(void)o;(void)stride;if(broken_map&&off==table_live.artifacts)return 0;*n=off==table_live.artifacts?artifact_count:off==table_live.anomalies?anomaly_count:blueprint_count;return 1;}')
+differential_mock=differential_mock.replace(
+    'static int extras(U*e){U x[]={1,2,3,4,1,1};memcpy(e,x,sizeof(x));return mask;}',
+    'static U ext[6];static int extras(U*e){memcpy(e,ext,sizeof(ext));return mask;}')
+differential_main=r'''
+static U g[14],counts[18];static D n;
+static void sample(void){progression(bound,g,counts,n);}
+static void observe(const char*category,unsigned index,U delta){
+ char id[64];snprintf(id,sizeof(id),"DIFF-%s-%u",category,index);U before=lastxp;
+ sample();check(id,!hold&&lastxp==before+delta&&emitted==lastxp,"historical/current actual progression agrees with fixed XP oracle");
+}
+int main(void){
+ artifact_count=anomaly_count=blueprint_count=0;for(unsigned i=0;i<18;i++)ids[i]=100+i;
+ for(int i=0;i<4;i++)sample();
+ check("DIFF-ZERO",xp_have&&!hold&&!lastxp&&emitted==0,"valid new zero-stat campaign");
+ const D mutant[]={1,1,2,3,4,4,5,10,10,6,8,50,20,25,50,100,40,100};
+ for(unsigned i=0;i<18;i++){
+  counts[i]++;keys[n]=ids[i];vals[n++]=1;g[1]++;
+  observe("MUTANT",i,mutant[i]);
+ }
+ const D npc[]={2,4,6,8,10,12,8,8,4,0,50,0,0};
+ for(unsigned i=0;i<sizeof(npc)/sizeof(*npc);i++){keys[n]=900+i;vals[n++]=1;g[1]++;observe("NPC",i,npc[i]);}
+ const D gi[]={10,8,9,12,11,3},increments[]={1,1,1,1,1,2500},deltas[]={4,6,6,6,3,1};
+ for(unsigned i=0;i<6;i++){g[gi[i]]+=increments[i];observe("GENERAL",i,deltas[i]);}
+ artifact_count++;observe("ARTIFACT",0,60);anomaly_count++;observe("ANOMALY",0,8);blueprint_count++;observe("BLUEPRINT",0,40);
+ const D extd[]={100,40,2,20,40,80};
+ for(unsigned i=0;i<6;i++){ext[i]++;observe("EXTERNAL",i,extd[i]);}
+ const U rank_xp[]={0,1999,2000,2999,3000,4999,5000,7999,8000,11999,12000,16999,17000,23999,24000,100000000};
+ const D ranks[]={0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3};
+ for(unsigned i=0;i<16;i++){char id[64];snprintf(id,sizeof(id),"DIFF-RANK-%u",i);check(id,rank_for_xp(rank_xp[i])==ranks[i],"actual historical shared rank mapping at boundaries");}
+ U before=lastxp;rates[30]+=7;settings_generation++;observe("MCM",30,7);
+ before=lastxp;rates[39]=25;deaths=2;settings_generation++;
+ for(int i=0;i<4;i++)sample();
+ check("DIFF-DEATH",!hold&&lastxp==before-50&&emitted==lastxp,"same penalty and stable rebase");
+ before=lastxp;broken_map=1;sample();check("DIFF-MISSING",hold&&lastxp==before,"source failure does not erase committed total");
+ broken_map=0;for(int i=0;i<4;i++)sample();check("DIFF-RECOVER",!hold&&lastxp==before,"same valid frame restores total");
+ return 0;
+}
+'''
+current_parts="\n".join(line(s) for s in ["static int eq(","static int prefix(","static int suffix(","static D mutant_reward(","static D npc_reward(","static void progression("])
+for version,parts in [
+    ("2.4-asi",(root/"quality/fixtures/progression_2.4-asi.inc").read_text()),
+    ("2.6-shared",(root/"quality/fixtures/progression_2.6-shared.inc").read_text()),
+    ("2.6.1-audit",current_parts),
+]:
+    # Named catalog depends on eq; insert it immediately before npc_reward.
+    parts=parts.replace("static D npc_reward(",'#include "named_catalog.inc"\nstatic D npc_reward(',1)
+    parts=parts.replace("static void progression(",'#include "xp_gate.inc"\nstatic void progression(',1)
+    run("differential-"+version,differential_mock+parts+"\n"+differential_main)
+
+
 # End-to-end production analytics path: real snapmap -> stats -> frame_recheck
 # -> progression -> confirm_xp -> state writer, with only external game-memory,
 # layout discovery, quest/map/time and death-reader boundaries mocked.
