@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 b=$(mktemp -d)
 trap 'rm -rf "$b"' EXIT
+python3 test_ooz_scalar_bounds.py
 # Upstream *data* only. Pin the source revision and check Git blob SHA1s.
 ref=05038060aa68f9187ae9923b2388ca8db40e58d1
 for row in \

@@ -6,6 +6,7 @@ on:
       - 'dev/2.6.1-quality-audit'
     paths:
       - 'quality/audit_external_screen.py'
+      - 'ExpSystemRanks_ASI_2.4/Source/**'
       - '.github/workflows/esr-security-screen.yml'
 permissions:
   contents: read

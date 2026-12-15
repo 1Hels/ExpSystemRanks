@@ -305,7 +305,8 @@ int BitReader_ReadGamma(BitReader *bits) {
     n = 32;
   }
   n = 2 * n + 2;
-  assert(n < 24);
+  // The embedded release disables assert; reject an invalid bit count.
+  if (n >= 24) return -1;
   bits->bitpos += n;
   r = bits->bits >> (32 - n);
   bits->bits <<= n;
@@ -1709,7 +1710,7 @@ bool Tans_DecodeTable(BitReader *bits, int L_bits, TansData *tans_data) {
         int average_div4 = average >> 2;
         int limit = 2 * average_div4;
         if (v <= limit)
-          v = average_div4 + (-(v & 1) ^ ((uint32)v >> 1));
+          v = average_div4 + ((v & 1) ? -(v / 2 + 1) : v / 2);
         if (limit > v)
           limit = v;  
         v += 1;
@@ -1822,8 +1823,8 @@ void Tans_InitLut(TansData *tans_data, int L_bits, TansLutEnt *lut) {
     le.bits_x = L_bits;
     le.x = (1 << L_bits) - 1;
     for (int i = 0; i < a_used; i++) {
+      le.symbol = tans_data->A[i];
       lut_singles[i] = le;
-      lut_singles[i].symbol = tans_data->A[i];
     }
   }
 
@@ -3444,7 +3445,6 @@ bool Mermaid_ReadLzTable(int mode,
 
   if (offset == 0) {
     COPY_64(dst, src);
-    dst += 8;
     src += 8;
   }
 
