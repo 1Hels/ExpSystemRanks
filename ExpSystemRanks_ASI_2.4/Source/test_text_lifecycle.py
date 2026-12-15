@@ -52,6 +52,7 @@ static int code_page(U a){return a!=0;}
 static int executable(U a){return a!=0;}
 static int ui_fn_ok(int i){return !i;}
 static int text_abi_ok(const TextAbi*a){return a==abi;}
+static int native_entry_ready(int process){return process==1;}
 static U ui_cdo(int i){return i?0:100;}
 static U findprop(U f,const char*s){return f==uf[0].obj?(!strcmp(s,"ReturnValue")?ret:in):0;}
 static Binding capture_binding(U o){return (Binding){o,1,1,1,1,64};}
