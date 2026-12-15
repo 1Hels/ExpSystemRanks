@@ -494,6 +494,49 @@ int main(void){
 for edition,name in ((1,"stats-asi"),(2,"stats-ue4ss")):
     run(name,stats_code+"\n#define TEST_EDITION "+str(edition)+"\n"+stats_main)
 
+# T03: true empty raw kill map, not a progression-only zero counter.
+# Use a fresh process for both adapter identities. Only the game-memory
+# fixture changes; production snapmap/stats/recheck/progression/export run.
+zero_stats_code=stats_code.replace(
+    "map_init(3,2);",
+    "map_init(3,(mutants!=0)+(npcs!=0));",1).replace(
+    "row(3,0,103,mutants);row(3,1,999,npcs);",
+    "if(mutants)row(3,0,103,mutants);if(npcs)row(3,mutants?1:0,999,npcs);",1)
+assert zero_stats_code!=stats_code and "map_init(3,(mutants!=0)+(npcs!=0));" in zero_stats_code
+zero_stats_main=r'''
+static void sample(void){fixture();stats(bound,boundserial);}
+int main(void){
+ assert(adapter_claim(TEST_EDITION));
+ mutants=npcs=artifact_count=anomaly_count=blueprint_count=0;
+ memset(values,0,sizeof(values));memset(external,0,sizeof(external));
+ for(int i=0;i<3;i++)sample();
+ check("COLD-RAW-PENDING",!xp_have&&pending_count==3&&!export_ready,"empty kill map requires four actual samples");
+ sample();
+ check("COLD-RAW-ZERO",xp_have&&!hold&&!lastxp&&!lastkills&&export_ready==1&&emitted==0,"valid empty map commits zero XP, not indefinite pending");
+ const unsigned steps[]={1,2,6,10};
+ const char*ids[]={"COLD-RAW-K1","COLD-RAW-K2","COLD-RAW-K6","COLD-RAW-K10"};
+ for(int i=0;i<4;i++){
+  mutants=values[1]=steps[i];sample();
+  check(ids[i],!hold&&lastkills==steps[i]&&lastxp==3*steps[i]&&emitted==lastxp,"actual first kill deltas from fresh zero campaign");
+ }
+ mutants=values[1]=0;
+ for(int i=0;i<5;i++)sample();
+ check("COLD-RAW-TRANSIENT",hold&&lastxp==30&&lastkills==10&&exported==1&&!pending_count,"empty same-context world cannot overwrite accumulated XP");
+ mutants=values[1]=10;
+ for(int i=0;i<4;i++)sample();
+ check("COLD-RAW-RECOVERY",!hold&&lastxp==30&&lastkills==10&&emitted==30,"four consistent restored raw samples recover old XP");
+ mutants=values[1]=0;new_context=1;
+ for(int i=0;i<3;i++)sample();
+ check("COLD-RAW-NEW-PENDING",hold&&lastxp==30&&pending_count==3,"new context needs four samples, not instant reset");
+ sample();
+ check("COLD-RAW-NEW-ZERO",!hold&&!lastxp&&!lastkills&&emitted==0,"confirmed new context permits zero; context authority itself is mocked");
+ return 0;
+}
+'''
+for edition,name in ((1,"cold-raw-asi"),(2,"cold-raw-ue4ss")):
+    run(name,zero_stats_code+"\n#define TEST_EDITION "+str(edition)+"\n"+zero_stats_main)
+
+
 # ESR-002/011: use the actual table-selection functions in the existing raw
 # statistics fixture. Model the historical symptom (two coherent pairs)
 # without copying a user's memory dump, log or actual runtime addresses.
