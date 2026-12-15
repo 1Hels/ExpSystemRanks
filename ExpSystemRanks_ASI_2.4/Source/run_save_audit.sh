@@ -57,10 +57,18 @@ for n in xml.kraken xml.mermaid xml.selkie; do
 done
 echo "PASS compressed vectors and 96 bounded malformed-stream cases ($pass; not fuzz-safety certification)"
 # Additional ordinary upstream vectors, independent of the existing malformed corpus.
-ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" "$b/xml.kraken" "$b/xml.mermaid" "$b/xml.selkie" "$b/xml.bitknit" "$b/xml.lzna" "$b/xml.leviathan"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" --write-reference "$b/xml.raw" "$b/xml.kraken" "$b/xml.mermaid" "$b/xml.selkie" "$b/xml.bitknit" "$b/xml.lzna" "$b/xml.leviathan"
+# Expected byte count and hash from historical UE4SS 2.4 DeathReader/TEST_RESULTS.txt.
+test "$(wc -c < "$b/xml.raw")" -eq 5345280
+printf '%s  %s\n' '0e82e54e695c1938e4193448022543845b33020c8be6bf3bf3ead2224903e08c' "$b/xml.raw" | sha256sum --check --strict
+echo "PASS historical xml decoded byte identity ($pass)"
 echo "PASS six ordinary upstream format vectors ($pass)"
 # Restore the second healthy family from the historical 12-vector acceptance.
-ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" "$b/dickens.kraken" "$b/dickens.mermaid" "$b/dickens.selkie" "$b/dickens.bitknit" "$b/dickens.lzna" "$b/dickens.leviathan"
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" --write-reference "$b/dickens.raw" "$b/dickens.kraken" "$b/dickens.mermaid" "$b/dickens.selkie" "$b/dickens.bitknit" "$b/dickens.lzna" "$b/dickens.leviathan"
+# Expected byte count and hash from historical UE4SS 2.4 DeathReader/TEST_RESULTS.txt.
+test "$(wc -c < "$b/dickens.raw")" -eq 10192446
+printf '%s  %s\n' 'b24c37886142e11d0ee687db6ab06f936207aa7f2ea1fd1d9a36763c7a507e6a' "$b/dickens.raw" | sha256sum --check --strict
+echo "PASS historical dickens decoded byte identity ($pass)"
 echo "PASS six historical Dickens format vectors ($pass)"
 done
 
