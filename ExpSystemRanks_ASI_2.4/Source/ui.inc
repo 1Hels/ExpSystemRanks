@@ -194,9 +194,15 @@ static int ui_set(int index,U o,const W*s){
  volatile int stage=1;int ok=0;
  __try {
   ((void(*)(U,U))l.init)(l.prop,(U)p->text);
-  stage=2;p->s=(FString){(W*)s,n+1,n+1};
-  int converted=ui_call(UF_TEXT,l.cdo,p);
-  p->s=(FString){0};
+  stage=2;int converted=0;
+  /* Initialization may have exhausted the lease or changed a binding.
+     Do not begin conversion on the old snapshot. Still release the
+     initialized temporary if its original lifetime remains verified. */
+  if(text_lifecycle_setter_ready(&l)){
+   p->s=(FString){(W*)s,n+1,n+1};
+   converted=ui_call(UF_TEXT,l.cdo,p);
+   p->s=(FString){0};
+  }
   if(converted&&p->text[0]){
    stage=3;U before[2]={p->text[0],p->text[1]};
    if(text_lifecycle_setter_ready(&l))ok=native_process_call(o,l.setter,p->text);

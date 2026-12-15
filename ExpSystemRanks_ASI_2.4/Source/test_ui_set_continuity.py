@@ -16,17 +16,17 @@ typedef struct {U prop,init,destroy,setter,cdo;} TextLifecycle;
 #define UF_TEXT 0
 #define __try if(1)
 #define __except(x) else
-static unsigned mode,converted,sets,inits,destroys;
+static unsigned mode,converted,sets,inits,destroys,converted_this;
 static U q(U a){return a;}
 static U ui_find_method(U cls,const char*s){(void)cls;(void)s;return 5;}
 static void metric(const char*s,U v){(void)s;(void)v;}
 static void str(const char*s){(void)s;}
-static void init(U prop,U dst){(void)prop;inits++;((U*)(uintptr_t)dst)[0]=1;}
+static void init(U prop,U dst){(void)prop;inits++;converted_this=0;((U*)(uintptr_t)dst)[0]=1;}
 static void destroy(U prop,U dst){(void)prop;destroys++;((U*)(uintptr_t)dst)[0]=0;}
 static int text_lifecycle_prepare(U o,U f,TextLifecycle*l){(void)o;*l=(TextLifecycle){1,(U)(uintptr_t)init,(U)(uintptr_t)destroy,f,2};return 1;}
-static int text_lifecycle_setter_ready(TextLifecycle*l){(void)l;assert(converted);return mode!=1&&mode!=2;}
+static int text_lifecycle_setter_ready(TextLifecycle*l){(void)l;return converted_this?(mode!=1&&mode!=2):mode!=3;}
 static int text_lifecycle_release_ok(TextLifecycle*l,UIText*p){(void)l;(void)p;return mode!=2;}
-static int ui_call(int i,U o,UIText*p){(void)i;(void)o;converted++;p->text[0]=7;return 1;}
+static int ui_call(int i,U o,UIText*p){(void)i;(void)o;converted++;converted_this=1;p->text[0]=7;return 1;}
 static int native_process_call(U o,U f,U*p){assert(o&&f&&p[0]);sets++;return 1;}
 static unsigned occupied(void){unsigned n=0;for(unsigned i=0;i<UI_TEXT_SLOTS;i++)n+=ui_text_slots[i].occupied!=0;return n;}
 '''
@@ -58,4 +58,27 @@ with tempfile.TemporaryDirectory() as tmp:
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
   c.write_text(mock+source+checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR"] if label=="prior" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
+
+init_checks=r'''
+int main(void){
+ W txt[]={65,0};
+ mode=3;
+#ifdef PRIOR_INIT
+ assert(ui_set(3,10,txt)&&converted==1&&sets==1&&destroys==1&&!occupied());
+ puts("BASELINE NEGATIVE REPRO: initialized text begins conversion after the lease becomes unavailable");
+#else
+ assert(!ui_set(3,10,txt)&&!converted&&!sets&&inits==1&&destroys==1&&!occupied());
+ puts("PASS actual FText pre-conversion boundary: defer conversion after init, verified release, healthy retry");
+#endif
+ mode=0;unsigned before=converted;
+ assert(ui_set(3,10,txt)&&converted==before+1&&destroys==2&&!occupied());
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_init",(root/"test_ui_set_init_baseline.inc").read_text()),("init_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+source+init_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_INIT"] if label=="prior_init" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
