@@ -762,7 +762,7 @@ static void worker_overrun_sample(LoadSchedule *load,U now){
  auto_mode=1;started=perf_clock();stats(bound,boundserial);perf_finish(PERF_STATS,started);auto_mode=0;
 }
 static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
- LoadSchedule load={0};RecalcSchedule recalc={0};
+ LoadSchedule load={0};RecalcSchedule recalc={0};U metadata_auto_next=0;
  int previous_fast=-1,manual_pending=0,f7_down=0,manual_audit=0,previous_context=0;
  for(;;){
   int down=(GetAsyncKeyState(0x76)&0x8000)!=0;
@@ -791,7 +791,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   if(game_jobs&&context&&xp_have&&!hold&&names_ok){
    int rank_ok=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);
    if(!rank_ok&&rebind_pawn_ready())rank_recovery.next=0;
-   if(!metadata_scan.active)rank_due=recovery_due(&rank_recovery,now,rank_ok?0u:1u,context);
+   if(!metadata_scan.active&&now>=metadata_auto_next)rank_due=recovery_due(&rank_recovery,now,rank_ok?0u:1u,context);
   }else if(!context)recovery_due(&rank_recovery,now,0,0);
   /* F7 requests one normal staged discovery; diagnostics cannot bypass the
      production publication gate or discard working bindings. */
@@ -799,10 +799,10 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
    manual_pending=0;manual_audit=1;str("F7_REQUEST staged metadata\r\n");perf_report(1);
    ui_attempted=0;icon_attempts=0;layout_cooldown=0;
   }
-  if(names_ok&&(metadata_scan.active||manual_audit||rank_due||recovery_due(&metadata_recovery,now,metadata_cause,context))){
+  if(names_ok&&(metadata_scan.active||manual_audit||(now>=metadata_auto_next&&(rank_due||recovery_due(&metadata_recovery,now,metadata_cause,context))))){
    if(!metadata_scan.active)metric("METADATA_RECOVERY_CAUSE=",metadata_cause|(rank_due?32u:0u)|(manual_audit?128u:0u));
    U started=perf_clock();int done=metadata_scan_step(now);perf_finish(PERF_UI_SEARCH,started);
-   if(done){metadata_recovery.next=GetTickCount64()+metadata_recovery.delay;rank_recovery.next=GetTickCount64()+rank_recovery.delay;}
+   if(done){U finished=GetTickCount64();metadata_auto_next=finished+3000;metadata_recovery.next=finished+metadata_recovery.delay;rank_recovery.next=finished+rank_recovery.delay;}
    if(manual_audit&&done){
     manual_audit=0;str(done>0?"F7_METADATA_COMPLETE\r\n":"F7_METADATA_REJECTED\r\n");
     if(done>0)force_dispatch=1;

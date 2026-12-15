@@ -16,7 +16,7 @@ static RecoverySchedule metadata_recovery={0,100},rank_recovery={0,100},load;
 static struct {int active;} metadata_scan;
 static int manual_pending=1,manual_audit,context=1,names_ok=1,rank_due,force_dispatch,previous_context=1,opaque_diagnosed,manual_reflection,diagnostic_verbose;
 static int ui_attempted,icon_attempts,icon_tier,icon_xp_done,layout_attempts,layout_cooldown,sync_cooldown;
-static U now=100,base=1,bound,boundcls,bounditem;
+static U now=100,base=1,bound,boundcls,bounditem,metadata_auto_next;
 static D pe,boundserial,boundindex,metadata_cause;
 static unsigned staged,old_calls,legacy_mutations,force_result,mode,reports;
 enum {PERF_REFLECTION,PERF_UI_SEARCH};
