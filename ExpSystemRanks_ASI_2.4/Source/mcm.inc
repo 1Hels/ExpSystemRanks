@@ -41,7 +41,23 @@ static int mcm_resolve(U owner,U addr,D owner_size,const char*key,McmArray*out,i
 }
 static int mcm_layout(void){if(!valid_binding(mcm_manager))return 0;int diag=mcm_diag_cls!=mcm_manager.cls||mcm_diag_serial!=mcm_manager.serial;if(diag){mcm_diag_cls=mcm_manager.cls;mcm_diag_serial=mcm_manager.serial;str("MCM_MANAGER_FOUND");describe_obj(mcm_manager.obj);metric("MCM_SUBSYSTEM_MATCHES=",mcm_sub_matches);metric("MCM_ACTOR_MATCHES=",mcm_actor_matches);}if(!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"AllSettings",&mcm_live,diag))return 0;if(diag){metric("MCM_STRIDE=",mcm_live.stride);str("MCM_LAYOUT_OK\r\n");}return 1;}
 static int mcm_header(McmArray a,McmHeader*out){return a.addr&&a.stride&&rd(a.addr,out,16)&&out->num<=MCM_MAX_ROWS&&out->cap>=out->num&&out->cap<=20000&&(!out->num||(out->data>=0x10000&&out->data<0x800000000000ULL));}
-static int mcm_string(U at,char*out){unsigned char h[16];W b[256];if(!rd(at,h,16))return 0;D n=u32(h+8),cap=u32(h+12);if(!n){out[0]=0;return cap<=65536;}if(n>256||cap<n||cap>65536||!rd(from(h),b,n*2)||b[n-1])return 0;for(D i=0;i<n;i++)out[i]=b[i]<128?(char)b[i]:'?';return 1;}
+/* FString identities must be complete, stable observations, not C-string
+   prefixes. Reject malformed embedded terminators and changed buffers. */
+static int mcm_string(U at,char*out){
+ unsigned char h[16],end[16];W b[256],again[256];
+ if(!rd(at,h,16))return 0;
+ D n=u32(h+8),cap=u32(h+12);U data=from(h);
+ if(n>256||cap<n||cap>65536)return 0;
+ if(n){
+  if(!data||!rd(data,b,n*2)||b[n-1]||!rd(data,again,n*2)||
+     !samebytes((unsigned char*)b,(unsigned char*)again,n*2))return 0;
+  for(D i=0;i+1<n;i++)if(!b[i])return 0;
+ }
+ if(!rd(at,end,16)||!samebytes(h,end,16))return 0;
+ if(!n){out[0]=0;return 1;}
+ for(D i=0;i<n;i++)out[i]=b[i]<128?(char)b[i]:'?';
+ return 1;
+}
 /* 0=other mod/unknown ESR, 1=current ESR, 2=exact obsolete ESR. */
 static int mcm_row(McmArray a,U row,D*index){char mod[256],id[256];if(!mcm_string(row+a.mo,mod))return -1;if(!eq(mod,"ExpSystemRanks"))return 0;if(!mcm_string(row+a.io,id))return -1;return mcm_id_kind(mod,id,index);}
 static int mcm_scan(McmArray a,McmSample*out,int diag){McmHeader end;McmSample s={0};if(!mcm_header(a,&s.h))return 0;for(D i=0;i<s.h.num;i++){U row=s.h.data+(U)i*a.stride;D index=0;int k=mcm_row(a,row,&index);if(k<0)return 0;if(k==1){if(s.seen&(1ULL<<index)){if(diag){str("MCM_DUPLICATE_CURRENT ");str(mcm_ids[index]);str("\r\n");}return 0;}s.seen|=1ULL<<index;s.ncurrent++;if(!rd(row+a.vo,&s.value[index],4))return 0;}else if(k==2){if(index>=MCM_MAX_LEGACY||(s.legacy_seen&(1u<<index))||!rd(row+a.vo,&s.legacy_value[index],4))return 0;s.legacy_seen|=1u<<index;s.old++;}}if(!mcm_header(a,&end)||!samebytes((unsigned char*)&s.h,(unsigned char*)&end,16))return 0;*out=s;if(diag){metric("MCM_ROWS=",s.h.num);metric("MCM_CURRENT=",s.ncurrent);metric("MCM_LEGACY=",s.old);}return 1;}

@@ -1,0 +1,2 @@
+static int mcm_string(U at,char*out){unsigned char h[16];W b[256];if(!rd(at,h,16))return 0;D n=u32(h+8),cap=u32(h+12);if(!n){out[0]=0;return cap<=65536;}if(n>256||cap<n||cap>65536||!rd(from(h),b,n*2)||b[n-1])return 0;for(D i=0;i<n;i++)out[i]=b[i]<128?(char)b[i]:'?';return 1;}
+static int mcm_row(McmArray a,U row,D*index){char mod[256],id[256];if(!mcm_string(row+a.mo,mod))return -1;if(!eq(mod,"ExpSystemRanks"))return 0;if(!mcm_string(row+a.io,id))return -1;return mcm_id_kind(mod,id,index);}

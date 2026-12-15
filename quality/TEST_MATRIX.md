@@ -185,3 +185,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-014 CI 49503663986 SUCCESS after stale fixture correction, reflected override + restoration lifecycle; ESR-033 CI 49503787293 SUCCESS old/new same-job rank/MCM admission. Both full gates 382/0/0, historical Lua 67, corpus/AST/x64/rebuild. Add exact prior detach negative replay and historical Lua console handler checks. CI pending.
 
 - Audit checkpoint `2a703444b1fcf62e447476fe9d78ce3d6170dbbc`, CI 49504222725/job 152402104504 SUCCESS: 382/0/0, historical Lua 80/80 separately, actual prior geometry detach negative and restoration, rank/MCM ordering, icon owner and nonblocking mount, corpus/AST/x64/provenance/rebuild PASS. Vortex 49504222735 skipped. Exact hashes, negative attempts and open gates: quality/results/2026-12-15-geometry-context-lua-audit.md. No game acceptance or package.
+
+- ESR-017/005 exact MCM FString identity candidate: actual old/new row classification and read stability test, malformed identities rejected, valid foreign/current/legacy retained. CI pending; no engine timing claim.
