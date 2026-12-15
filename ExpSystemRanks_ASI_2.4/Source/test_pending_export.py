@@ -143,7 +143,7 @@ static U dispatch_queue_limit;
 static Binding rank_engine={42,1,2,1,1,64};
 static struct {int initialized;} rank_schedule;
 static unsigned fault,metadata_calls,mcm_calls,death_calls,stats_calls,ui_calls,dispatch_calls;
-enum {PERF_DEATH,PERF_STATS,PERF_UI_SEARCH};
+enum {PERF_DEATH,PERF_STATS,PERF_UI_SEARCH,PERF_SCAN};
 static U GetTickCount64(void){return now;}
 static U perf_clock(void){return now;}
 static void perf_finish(int kind,U started){(void)kind;(void)started;}
