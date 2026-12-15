@@ -667,6 +667,7 @@ int main(void){
  values[1]=2;values[10]=2;values[8]=1;values[9]=1;values[12]=1;values[11]=2;values[3]=5000;
  show();check("PIPE-01",!ui_last_ready&&text[3][0]==0x2014,"same PDA card starts pending before XP commit");
  recover();show();check("PIPE-02",ui_last_ready&&lastxp==615&&eqascii(text[3],"615 / 2000"),"actual analytics commit refreshes existing text bindings");
+ check("PIPE-MCM-01",settings_status.source==SETTINGS_DEFAULTS_UNVERIFIED&&!settings_rank_sync_ready(&settings_status,1)&&ui_last_ready&&eqascii(text[3],"615 / 2000"),"before first MCM read actual UI update renders confirmed default XP");
  setting(30,70);show();check("PIPE-03",settings_generation==1&&committed_generation==0&&!ui_last_ready&&text[3][0]==0x2014,"new MCM generation blocks old confirmed display until recalculation");
  sample();show();check("PIPE-04",committed_generation==1&&ui_lastgen==1&&lastxp==635&&eqascii(text[3],"635 / 2000"),"actual MCM rate applies to cumulative analytics without double counting");
  setting(40,600);show();check("PIPE-05",!ui_last_ready&&lastxp==635,"threshold-only change also invalidates old display generation");
@@ -679,6 +680,21 @@ int main(void){
  for(int i=0;i<3;i++)sample();show();check("PIPE-12",!hold&&lastxp==626&&eqascii(text[3],"626 / 3000"),"confirmed death penalty reflected on existing card");
  blueprint_count--;sample();show();check("PIPE-13",hold&&!ui_last_ready&&lastxp==626,"rollback cannot flash unconfirmed XP");
  for(int i=0;i<3;i++)sample();show();check("PIPE-14",!hold&&lastxp==586&&ui_lasttier==1&&eqascii(text[3],"586 / 600"),"confirmed rollback updates XP and tier without new widget");
+ /* A09 regression: actual UI rendering rather than data readiness alone.
+    No game calls: only the existing synthetic text setter and statistics. */
+ D prior_generation=settings_generation;
+ settings_status_publish(0);show();
+ check("PIPE-MCM-02",settings_status.source==SETTINGS_LAST_VERIFIED&&!settings_rank_sync_ready(&settings_status,1)&&ui_last_ready&&lastxp==586&&eqascii(text[3],"586 / 600"),"lost MCM retains confirmed XP and custom threshold on the same display");
+ values[3]+=2500;sample();show();
+ check("PIPE-MCM-03",lastxp==587&&ui_last_ready&&eqascii(text[3],"587 / 600")&&settings_generation==prior_generation,"ordinary XP and display continue during MCM unavailability");
+ setting(30,rates[30]);show();
+ check("PIPE-MCM-04",settings_rank_sync_ready(&settings_status,1)&&settings_generation==prior_generation&&committed_generation==prior_generation&&ui_last_ready&&eqascii(text[3],"587 / 600"),"unchanged settings verification restores eligibility without resetting XP or generation");
+ assert(settings_expire(&settings_status,12001));artifact_count++;sample();show();
+ check("PIPE-MCM-05",settings_status.source==SETTINGS_LAST_VERIFIED&&!settings_rank_sync_ready(&settings_status,12001)&&lastxp==657&&ui_lasttier==2&&eqascii(text[3],"657 / 3000"),"expired verification retains custom reward and displayed tier progression");
+ setting(30,80);show();
+ check("PIPE-MCM-06",settings_rank_sync_ready(&settings_status,1)&&settings_generation==prior_generation+1&&committed_generation==prior_generation&&!ui_last_ready&&text[3][0]==0x2014,"late changed settings preserve pending-display generation rule");
+ sample();show();
+ check("PIPE-MCM-07",lastxp==687&&committed_generation==prior_generation+1&&ui_last_ready&&eqascii(text[3],"687 / 3000"),"reverified changed reward recalculates and repaints without resetting the display");
  check("PIPE-15",utext[0].obj==1&&utext[1].obj==2&&utext[2].obj==3&&utext[3].obj==4,"text identities preserved throughout model boundary");
  return 0;
 }
