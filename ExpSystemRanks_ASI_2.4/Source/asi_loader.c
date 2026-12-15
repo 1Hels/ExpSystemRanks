@@ -8,7 +8,7 @@ IMP H CreateThread(void*,U,D(*)(void*),void*,D,D*);
 static D launch(void*p){
  (void)p;
  if(ESR_StartWithEdition(ESR_ADAPTER_ASI))return 0;
- bootstrap_failure("ESR_BOOTSTRAP_FAILURE ASI CORE_START\r\n");
+ bootstrap_failure("ESR_BOOTSTRAP_FAILURE ASI CORE_START\r\n",(D)sizeof("ESR_BOOTSTRAP_FAILURE ASI CORE_START\r\n"));
  return 1;
 }
 int DllMain(H m,D reason,void*r){

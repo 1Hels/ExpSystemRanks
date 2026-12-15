@@ -8,9 +8,9 @@ IMP H CreateFileW(const W*,D,D,void*,D,D,H);
 IMP int WriteFile(H,const void*,D,D*,void*);
 IMP int CloseHandle(H);
 IMP void OutputDebugStringW(const W*);
-static void bootstrap_failure(const char *message){
+static void bootstrap_failure(const char *message,D capacity){
  W debug[160];D len=0;
- while(len<159&&message[len]){debug[len]=(W)(unsigned char)message[len];len++;}
+ while(len<capacity&&len<159&&message[len]){debug[len]=(W)(unsigned char)message[len];len++;}
  debug[len]=0;OutputDebugStringW(debug);
  W path[1024];D n=GetModuleFileNameW(0,path,1024);
  if(!n||n>=1000)return;

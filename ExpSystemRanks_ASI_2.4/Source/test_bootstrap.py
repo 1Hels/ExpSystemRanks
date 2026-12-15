@@ -125,19 +125,19 @@ typedef void* H;
 #define IMP
 '''
 bound_checks=r'''
-static unsigned logged;
+static unsigned logged,expected=159;
 D GetModuleFileNameW(H h,W*p,D n){(void)h;(void)p;(void)n;return 0;}
 H CreateFileW(const W*p,D a,D b,void*c,D d,D e,H f){(void)p;(void)a;(void)b;(void)c;(void)d;(void)e;(void)f;return (H)-1;}
 int WriteFile(H f,const void*p,D n,D*w,void*o){(void)f;(void)p;(void)n;(void)w;(void)o;assert(0);return 0;}
 int CloseHandle(H f){(void)f;assert(0);return 0;}
-void OutputDebugStringW(const W*p){assert(p[0]=='x'&&p[158]=='x'&&!p[159]);logged++;}
+void OutputDebugStringW(const W*p){assert(p[0]=='x'&&p[expected-1]=='x'&&!p[expected]);logged++;}
 static char message[159];
-int main(void){memset(message,'x',sizeof(message));bootstrap_failure(message);assert(logged==1);return 0;}
+int main(void){memset(message,'x',sizeof(message));CALL_BOUND(message);assert(logged==1);\n#ifndef PRIOR_BOUND\n char short_message[3]={'x','x','x'};expected=3;CALL_BOUND(short_message);assert(logged==2);\n#endif\n return 0;}
 '''
 with tempfile.TemporaryDirectory() as tmp:
  for label,source in (("prior_bound",(root/"test_bootstrap_log_bound_baseline.inc").read_text()),("bound_candidate",(root/"bootstrap_log.h").read_text())):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
-  c.write_text(bound_mock+source+"\n"+bound_checks)
+  c.write_text(bound_mock+source+"\n"+("#define PRIOR_BOUND 1\n#define CALL_BOUND(x) bootstrap_failure(x)\n" if label=="prior_bound" else "#define CALL_BOUND(x) bootstrap_failure(x,(D)sizeof(x))\n")+bound_checks)
   subprocess.run(["clang","-O0","-g","-fshort-wchar","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
   result=subprocess.run([str(exe)],capture_output=True,text=True)
   if label=="prior_bound":

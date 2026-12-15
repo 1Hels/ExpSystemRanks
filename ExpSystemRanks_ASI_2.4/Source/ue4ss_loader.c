@@ -16,17 +16,17 @@ __declspec(dllexport) int luaopen_ESRBootstrap(void *lua){
  const W tail[]=L"ESRNativeCore.dll";
  for(unsigned i=0;i<sizeof(tail)/sizeof(W);i++)path[n+i]=tail[i];
  H core=LoadLibraryExW(path,0,0x1100);
- if(!core){bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_LOAD\r\n");return 0;}
+ if(!core){bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_LOAD\r\n",(D)sizeof("ESR_BOOTSTRAP_FAILURE UE4SS CORE_LOAD\r\n"));return 0;}
  int (*start)(unsigned)=(int(*)(unsigned))GetProcAddress(core,"ESR_StartWithEdition");
  int (*status)(void)=(int(*)(void))GetProcAddress(core,"ESR_Status");
- if(!start||!status){FreeLibrary(core);bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_EXPORTS\r\n");return 0;}
+ if(!start||!status){FreeLibrary(core);bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_EXPORTS\r\n",(D)sizeof("ESR_BOOTSTRAP_FAILURE UE4SS CORE_EXPORTS\r\n"));return 0;}
  int ok=start(ESR_ADAPTER_UE4SS);
  int state=status();
  FreeLibrary(core);
- if(!ok||state==3)bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_START\r\n");
+ if(!ok||state==3)bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_START\r\n",(D)sizeof("ESR_BOOTSTRAP_FAILURE UE4SS CORE_START\r\n"));
  /* Lua require() only reports that the module function returned. Its result
     cannot establish readiness; do not pretend to return Lua values. */
  return 0;
- bad_path:bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS EXE_PATH\r\n");return 0;
+ bad_path:bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS EXE_PATH\r\n",(D)sizeof("ESR_BOOTSTRAP_FAILURE UE4SS EXE_PATH\r\n"));return 0;
 }
 int DllMain(H m,D reason,void*r){(void)m;(void)reason;(void)r;return 1;}
