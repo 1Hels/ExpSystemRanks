@@ -492,3 +492,6 @@ See [Steam/GOG incident evidence and local log validation](results/2026-12-15-pl
 
 ## 2026-12-15 full historical MCM preservation matrix
 5a25c3089815a3aa30e4c7b0af648abb6f171ca0, CI 49578730120/job 152663912470 SUCCESS; 24 legacy names, 72 scenarios (21 equivalent removals, 42 missing/mismatch refusals, 9 aggregate refusals), all previous 47 settings and 553/0/0 independent tests retained. Additional screen 49578730063 SUCCESS; binaries unchanged. No runtime policy change, no in-game migration proof. See [migration and remaining owner decisions](results/2026-12-15-mcm-migration-decision.md). ESR-032/033 remain open for actual migration/policy and game validation.
+
+## T10 performance evidence preparation (2026-12-15)
+See [historical performance evidence](results/2026-12-15-performance-evidence.md). New local timing helper and full CI 49587775081 PASS on eda6bce153b69c9062982b3a859a07c9e09b4eaa; 553/0/0 unchanged. Actual candidate game benchmarking remains NOT RUN.

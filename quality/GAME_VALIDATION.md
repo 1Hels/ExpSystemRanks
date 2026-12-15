@@ -31,3 +31,6 @@ Original failing Steam configuration (complete existing local logs and exact gam
 
 ## Local log comparison helper
 Run `python quality/summarize_game_log.py --self-test` from a source checkout. Then `python quality/summarize_game_log.py "old.log" "candidate.log"` on local copies. Input indices follow argument order; output does not include raw lines or file paths. Profile blocks are not independent launches; no automatic PASS inference. Pair with actual observed game stats, version/hash and configuration. Keep original logs private. See [historical comparison](results/2026-12-15-platform-incident-evidence.md).
+
+## Internal performance-window comparison
+Run `python quality/summarize_perf_log.py "baseline.log" "candidate.log"` against local copies. Run `--self-test` to validate the helper. Compare reported duration, per-operation count/weighted mean/max and counters per reporting minute only for matched test conditions. Missing counters are not zero, partial windows are counted separately. These are elapsed internal timings, not CPU usage, FPS, frametime percentiles or memory slope; retain the external captures required by T10. See [historical performance evidence](results/2026-12-15-performance-evidence.md).
