@@ -14,6 +14,7 @@ typedef unsigned long long U;
 static U pending_export_next,now;
 static unsigned attempts,fail,invalidations;
 static int xp_have,hold,exported,player;
+static unsigned settings_generation,committed_generation;
 static unsigned short statepath[2]={1};
 static int load_player_ready(void){return player;}
 static void settings_status_publish(int v){assert(!v);invalidations++;}
@@ -47,4 +48,37 @@ with tempfile.TemporaryDirectory() as tmp:
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
   c.write_text(mock+(helper if label=="candidate" else "")+"\nstatic void step(void){\n"+block+"\n}\n"+checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR"] if label=="prior" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
+
+
+# A new settings generation requires pending publication even when XP has
+# a last confirmed value and the rebase hold flag has not been raised.
+generation_checks=r'''
+int main(void){
+ reset();xp_have=player=1;exported=2;settings_generation=1;committed_generation=0;
+ fail=1;export_state(0,0);now=100;step();
+#ifdef PRIOR_GENERATION
+ assert(attempts==1&&exported==0);
+ now=2100;step();assert(attempts==1);
+ puts("BASELINE NEGATIVE REPRO: failed MCM pending write not retried until XP recalculates");
+#else
+ assert(attempts==2&&exported==0);
+ now=200;step();assert(attempts==2);
+ fail=0;now=2100;step();assert(attempts==3&&exported==1);
+ now=4100;step();assert(attempts==3);
+ committed_generation=settings_generation;exported=2;now=4200;step();
+ assert(attempts==3&&exported==2&&!pending_export_next);
+ /* A fresh dirty generation must retry independently of the rebase flag. */
+ settings_generation++;exported=0;now=4300;step();
+ assert(attempts==4&&exported==1);
+ puts("PASS actual pending export retry for uncommitted settings generation, bounded retry and ready recovery");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_generation",(root/"test_pending_generation_baseline.inc").read_text()),("generation_candidate",helper)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+source+"\nstatic void step(void){\n"+body+"\n}\n"+generation_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR_GENERATION"] if label=="prior_generation" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

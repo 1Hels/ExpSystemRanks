@@ -170,7 +170,7 @@ static void hold_xp(const char*why){if(!hold){str("XP_HOLD ");str(why);str("\r\n
 /* Pending publication must retry even when no player is present and
    the XP sampler is intentionally idle. Do not retry every worker poll. */
 static void pending_export_retry(U *next,U now){
- if((xp_have&&!hold)||exported==1||!statepath[0]){*next=0;return;}
+ if((xp_have&&!hold&&settings_generation==committed_generation)||exported==1||!statepath[0]){*next=0;return;}
  if(now<*next)return;
  *next=now+2000;export_state(0,0);
 }

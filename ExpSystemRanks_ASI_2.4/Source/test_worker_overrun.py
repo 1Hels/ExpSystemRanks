@@ -20,6 +20,7 @@ static DeathBinding death_binding={1};
 static int hook_installed=DISPATCH_IN_FLIGHT,dispatch_degraded,last_actual_rank=3,exported=2;
 static U request_ticket=TICKET_RUNNING,dispatch_deadline=3000;
 static int xp_have=1,hold,context=1,binding_valid=1,auto_mode;
+static D settings_generation,committed_generation;
 static U bound=17,boundcls=1,bounditem=2;
 static D boundserial=3,boundindex=4,pending_count;
 static unsigned samples,deaths,holds,context_lost_after_death,pending_attempts,write_failure,pending_only;
