@@ -14,6 +14,7 @@ static void class_props(U cls,U instance){for(int j=0;cls&&j<32;j++){prop_list(c
 static int ui_needs_job(void){return ui_owner_controller()&&!ui_attempted&&(ui_cleanup_needed()||(ui_bound()&&(!ui_mounted()||ui_text_stale()||ui_values_dirty(ui_data_ready())||layout_due()||icon_due())));}
 /* A prepared UI task skipped before execution must not be reported as run. */
 static void ui_cancel_job(void){ui_job=0;}
+static void ui_mark_stale_completion(void){if(ui_job){ui_result=8;ui_rebind_requested=1;}}
 static int ui_prepare_job(void){ui_job=ui_needs_job();ui_capture_job_data();if(ui_job)ui_result=-1;return ui_job;}
 static void ui_exception(void){ui_result=99;ui_attempted=30;str("UI_EXCEPTION_RETRY\r\n");}
 static void ui_report(void){ui_publish_locale();if(ui_rebind_requested&&ui_remember_stale()){ui_rebind_requested=0;upage=(Binding){0};utree=(Binding){0};usample=(Binding){0};upanel=(Binding){0};uartifact=(Binding){0};umounted=(Binding){0};urank=(Binding){0};uxp=(Binding){0};str("UI_REDISCOVERY_REQUIRED\r\n");}if(ui_job){metric("UI_RESULT=",(D)ui_result);metric("UI_STYLE_BRUSHES=",style_brushes);metric("UI_STYLE_COLORS=",style_colors);metric("UI_STYLE_FALLBACKS=",style_fallbacks);str(ui_result==0?"UI_NATIVE_OK\r\n":"UI_NATIVE_PENDING_OR_REJECT\r\n");}ui_job=0;}

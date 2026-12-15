@@ -10,6 +10,7 @@ done
 python3 test_tick_runtime.py
 python3 test_dispatch_publish.py
 python3 test_dispatch_retry.py
+python3 test_dispatch_completion.py
 python3 test_dispatch_followups.py
 python3 test_log_path.py
 python3 test_bootstrap.py

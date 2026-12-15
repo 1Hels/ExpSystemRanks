@@ -18,7 +18,9 @@ static U dispatch_deadline,dispatch_queue_deadline,dispatch_queue_limit,dispatch
 static int swap_ok;
 static void rank_tick(void){}
 static void str(const char*s){(void)s;}
+static unsigned ui_cancels;
 static void mcm_cancel_job(void){cancels++;}
+static void ui_cancel_job(void){ui_cancels++;}
 static void dispatch_backoff(U now){backoffs++;dispatch_retry_at=now+2000;}
 static U GetTickCount64(void){return clock_ms;}
 static int change_slot(U old,U replacement){
@@ -31,7 +33,7 @@ check=r'''
 int main(void){
  clock_ms=100;swap_ok=0;
  assert(!dispatch_install_prepared(17,clock_ms));
- assert(ticket_state(request_ticket)==TICKET_IDLE&&hook_installed==DISPATCH_IDLE&&cancels==1&&backoffs==1&&!early_claims);
+ assert(ticket_state(request_ticket)==TICKET_IDLE&&hook_installed==DISPATCH_IDLE&&cancels==1&&ui_cancels==1&&backoffs==1&&!early_claims);
  clock_ms=5000;swap_ok=1;dispatch_failures=2;
  assert(dispatch_install_prepared(17,clock_ms));
  assert(dispatch_failures==2);

@@ -62,6 +62,8 @@ static void mcm_exception(void);
 static void ui_execute(void);
 static void ui_cancel_job(void);
 static int ui_prepare_job(void);
+static int ui_needs_job(void);
+static void ui_mark_stale_completion(void);
 static int dispatch_context_ready(void);
 static int dispatch_rank_context_ready(void);
 static void ui_report(void);
@@ -218,7 +220,7 @@ static void dispatch_backoff(U now){
 /* Install while the job is still idle. A late callback (including one
    arriving inside the slot swap) must not claim unpublished work. */
 static int dispatch_install_prepared(U original,U now){
- if(!change_slot(original,(U)&rank_tick)){mcm_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return 0;}
+ if(!change_slot(original,(U)&rank_tick)){mcm_cancel_job();ui_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return 0;}
  U installed=GetTickCount64();
  dispatch_deadline=installed+3000;
  dispatch_queue_deadline=dispatch_deadline;
@@ -248,7 +250,7 @@ static void dispatch_start(void){
  if(now<dispatch_retry_at&&!dispatch_verbose)return;
  queued_rank_probe=rank_poll_due(now,dispatch_verbose);
  queued_language=ui_language_ready()&&(dispatch_verbose||now>=language_next);
- queued_mcm=mcm_job_pending();queued_ui=ui_prepare_job();
+ queued_mcm=mcm_job_pending();queued_ui=ui_needs_job();
  if(!queued_rank_probe&&!queued_language&&!queued_mcm&&!queued_ui){dispatch_no_work++;return;}
  U search_start=perf_clock();int found=resolve_tick_slot(vt,entry,now,dispatch_verbose,&tick_slot,&original);perf_finish(PERF_TICK_SEARCH,search_start);
  if(!found){
@@ -284,7 +286,7 @@ static void dispatch_start(void){
   str("TICK_ORIGINAL_CHANGED; safe dispatch quarantine\r\n");hook_installed=DISPATCH_QUARANTINED;return;
  }
  static H pinned=0;if(!pinned&&!GetModuleHandleExW(5,(const W*)(U)&rank_tick,&pinned)){str("RANK_PROBE_REJECT module pin\r\n");dispatch_backoff(now);return;}
- sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=queued_rank_probe&&rank_function_ok()&&command_ok();queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();if(!__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))__atomic_store_n(&tick_original,original,__ATOMIC_RELEASE);tick_calls=0;result_code=-1;result_rank=-1;
+ sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=queued_rank_probe&&rank_function_ok()&&command_ok();queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();queued_ui=ui_prepare_job();if(!__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))__atomic_store_n(&tick_original,original,__ATOMIC_RELEASE);tick_calls=0;result_code=-1;result_rank=-1;
  dispatch_install_prepared(original,now);
 }
 static void dispatch_poll(void){
@@ -298,25 +300,30 @@ static void dispatch_poll(void){
  }
  game_log_drain();
  int was_overrun=dispatch_degraded||dispatch_running_warned||(state==TICKET_DONE&&dispatch_finished_at>=dispatch_deadline);
+ int context_stale=state==TICKET_DONE&&!dispatch_context_ready();
+ int stale_result=was_overrun||context_stale;
+ int stale_rank=stale_result||(state==TICKET_DONE&&queued_rank_probe&&!dispatch_rank_context_ready());
  if(action==JOB_CANCEL){
   U expected=observed;if(!__atomic_compare_exchange_n(&request_ticket,&expected,ticket_phase(observed,TICKET_IDLE),0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
-  mcm_cancel_job();tick_cache_clear();
+  mcm_cancel_job();ui_cancel_job();tick_cache_clear();
   str(state==TICKET_ABORTED?"DISPATCH_ABORTED_REQUEUED\r\n":"RANK_PROBE_TIMEOUT no confirmed tick callback\r\n");state=TICKET_QUEUED;
- }else if(state==3&&queued_rank_probe&&was_overrun){str("RANK_RESULT_STALE_AFTER_OVERRUN\r\n");}
+ }else if(state==3&&queued_rank_probe&&stale_rank){str("RANK_RESULT_STALE_AFTER_CALLBACK\r\n");}
  else if(state==3&&queued_rank_probe&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
- if(was_overrun){last_actual_rank=-1;exported=0;}
+ if(stale_rank){last_actual_rank=-1;exported=0;}
+ if(context_stale){hold_xp("player context changed before callback completion");if(queued_ui)ui_mark_stale_completion();}
+ if(stale_result)settings_status_publish(0);
  if(dispatch_degraded){dispatch_degraded=0;str("XP_CALLBACK_OVERRUN_RECOVERED\r\n");}
  if(state==3){
   int jobs[4]={queued_rank_probe,queued_mcm,queued_language,queued_ui};
   if(dispatch_job_timed)for(unsigned i=0;i<4;i++)if(jobs[i])perf_add(&perf_samples[PERF_RANK+i],dispatch_job_us[i]);
-  ui_report();if(was_overrun)mcm_cancel_job();else mcm_report();
+  ui_report();if(stale_result)mcm_cancel_job();else mcm_report();
   if(queued_language)language_next=GetTickCount64()+dispatch_language_delay(locale_generation!=0);
-  int actual=queued_rank_probe?(!was_overrun&&result_code==0?result_rank:-1):last_actual_rank;
-  if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(!was_overrun&&xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}
+  int actual=queued_rank_probe?(!stale_rank&&result_code==0?result_rank:-1):last_actual_rank;
+  if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(!stale_result&&xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}
  }
- if(queued_rank_probe&&(state==1||state==3))dispatch_rank_note(&rank_schedule,GetTickCount64(),rank_pawn.obj,rank_pawn.item,rank_pawn.serial,queued_target,queued_generation,state==3&&!was_overrun&&result_code==0&&result_rank==(int)queued_target);
+ if(queued_rank_probe&&(state==1||state==3))dispatch_rank_note(&rank_schedule,GetTickCount64(),rank_pawn.obj,rank_pawn.item,rank_pawn.serial,queued_target,queued_generation,state==3&&!stale_rank&&result_code==0&&result_rank==(int)queued_target);
  int attempted=queued_rank_allowed&&(state==1||state==3);
- int success=state==3&&!was_overrun&&result_code==0&&result_rank==(int)queued_target;
+ int success=state==3&&!stale_rank&&result_code==0&&result_rank==(int)queued_target;
  int recovering=rank_retry.pending;
  unsigned delay=rank_retry_result(&rank_retry,attempted,success);
  U current_vt=valid_binding(rank_engine)?q(rank_engine.obj):0;

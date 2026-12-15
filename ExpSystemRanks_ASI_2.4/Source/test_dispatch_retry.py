@@ -43,6 +43,12 @@ static void str(const char*s){(void)s;}
 #ifndef BASELINE
 static void game_log_drain(void){}
 static int dispatch_degraded,exported;
+static void ui_cancel_job(void){}
+static void ui_mark_stale_completion(void){}
+static int dispatch_context_ready(void){return 1;}
+static int dispatch_rank_context_ready(void){return 1;}
+static void settings_status_publish(int v){assert(!v);}
+static void hold_xp(const char*s){(void)s;}
 #endif
 static void metric(const char*s,U v){(void)s;(void)v;}
 static void tick_cache_clear(void){}
