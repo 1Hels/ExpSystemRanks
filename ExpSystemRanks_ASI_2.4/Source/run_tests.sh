@@ -30,6 +30,7 @@ python3 test_ui_mount.py
 python3 test_ui_layout_lifecycle.py
 python3 test_ui_page.py
 python3 test_ui_walk.py
+python3 test_ui_anchor.py
 python3 test_active_view.py
 python3 test_manager_scan.py
 python3 test_metadata_scan.py

@@ -50,8 +50,8 @@ static Binding ui_manager;static D ui_manager_matches;static U ui_view_prop;stat
    headers are guarded by SEH; we validate a candidate in GUObjectArray before
    reading its WidgetTree. No full reflection dump on first PDA open. */
 static Binding ui_pending_page,ui_pending_tree,ui_pending_sample,ui_pending_panel,ui_pending_artifact;
-static D ui_anchor_cursor;static int metadata_page_requested,ui_anchor_conflict;
-static void ui_pending_reset(void){ui_pending_page=(Binding){0};ui_pending_tree=(Binding){0};ui_pending_sample=(Binding){0};ui_pending_panel=(Binding){0};ui_pending_artifact=(Binding){0};ui_anchor_cursor=0;ui_anchor_conflict=0;}
+static D ui_anchor_cursor,ui_anchor_limit;static U ui_anchor_chunks,ui_anchor_started,ui_anchor_seen[1024];static int metadata_page_requested,ui_anchor_conflict;
+static void ui_pending_reset(void){ui_pending_page=(Binding){0};ui_pending_tree=(Binding){0};ui_pending_sample=(Binding){0};ui_pending_panel=(Binding){0};ui_pending_artifact=(Binding){0};ui_anchor_cursor=ui_anchor_limit=0;ui_anchor_chunks=ui_anchor_started=0;ui_anchor_conflict=0;}
 static void ui_anchor_accept(Binding *dst,Binding candidate){
  if(!valid_binding(candidate)){ui_anchor_conflict=1;return;}
  if(dst->obj&&!ui_same_binding(*dst,candidate)){ui_anchor_conflict=1;return;}
@@ -59,10 +59,10 @@ static void ui_anchor_accept(Binding *dst,Binding candidate){
 }
 static void ui_anchor(U w){
  if(!object_valid(w)||q(w+0x20)!=ui_pending_tree.obj||(d(w+8)&0x30))return;
- char nm[256];if(!objname(w,nm))return;
+ char nm[256];if(!objname(w,nm)){ui_anchor_conflict=1;return;}
  if(eq(nm,"StatsMoneyEarned"))ui_anchor_accept(&ui_pending_sample,capture_binding(w));
  else if(eq(nm,"StatsArtifactsFound"))ui_anchor_accept(&ui_pending_artifact,capture_binding(w));
- else if(eq(nm,"VerticalBox_556")&&derives(q(w+0x10),"VerticalBox"))ui_anchor_accept(&ui_pending_panel,capture_binding(w));
+ else if(eq(nm,"VerticalBox_556")){if(!derives(q(w+0x10),"VerticalBox")){ui_anchor_conflict=1;return;}ui_anchor_accept(&ui_pending_panel,capture_binding(w));}
 }
 static int ui_commit_page(void){
  if(ui_anchor_conflict||!ui_bindings_valid(ui_pending_page,ui_pending_tree,ui_pending_sample,ui_pending_panel,ui_pending_artifact)||!ui_ptr(ui_pending_sample.obj,"Text")||!ui_ptr(ui_pending_sample.obj,"AdditionalText"))return 0;
@@ -73,7 +73,7 @@ static int ui_commit_page(void){
  upage=ui_pending_page;utree=ui_pending_tree;usample=ui_pending_sample;upanel=ui_pending_panel;uartifact=ui_pending_artifact;
  str("UI_AUTO_BOUND widget tree\r\n");ui_report_page();ui_pending_reset();return 1;
 }
-static int ui_bind_page(U o,D num){Binding pg=capture_binding(o);if(!pg.obj||q(pg.cls+0x110)==o||!ui_page_owner_ok(o))return 0;char nm[256];if(!objname(o,nm)||!eq(nm,"StatisticPage"))return 0;U tree=ui_ptr(o,"WidgetTree");Binding tr=capture_binding(tree);if(!tr.obj)return 0;if(!ui_same_binding(ui_pending_page,pg)||!ui_same_binding(ui_pending_tree,tr)||ui_anchor_conflict){ui_pending_reset();ui_pending_page=pg;ui_pending_tree=tr;ui_anchor_cursor=num;str("UI_AUTO_PAGE_FOUND\r\n");}U nodes[256];int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,256);if(n<0)return 0;for(int i=0;i<n;i++)ui_anchor(nodes[i]);return ui_commit_page();}
+static int ui_bind_page(U o,D num){Binding pg=capture_binding(o);if(!pg.obj||q(pg.cls+0x110)==o||!ui_page_owner_ok(o))return 0;char nm[256];if(!objname(o,nm)||!eq(nm,"StatisticPage"))return 0;U tree=ui_ptr(o,"WidgetTree");Binding tr=capture_binding(tree);if(!tr.obj)return 0;if(!ui_same_binding(ui_pending_page,pg)||!ui_same_binding(ui_pending_tree,tr)||ui_anchor_conflict){ui_pending_reset();ui_pending_page=pg;ui_pending_tree=tr;ui_anchor_cursor=num;str("UI_AUTO_PAGE_FOUND\r\n");}if(ui_anchor_chunks)return 0;U nodes[256];int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,256);if(n<0)return 0;for(int i=0;i<n;i++)ui_anchor(nodes[i]);return ui_commit_page();}
 /* 2.1 uses UIManagerEx.OpenViews to identify the open PDA. The proven
    StatisticPage outer chain is WidgetTree -> W_PDABookView_C instance. */
 /* A stable header alone is not a stable list of open views. Unreadable
@@ -122,14 +122,51 @@ static void ui_check_active_view(void){
  U page=ui_ptr(found.obj,"StatisticPage");
  if(page&&ui_page_owner_ok(page)&&ui_bind_page(page,d(image+(profile->gobj+0x10)+0x14)))str("UI_PDA_ACTIVE_PAGE_BOUND\r\n");
 }
-static int ui_auto_discover(void){if(ui_bound()){metadata_page_requested=0;return 1;}if(ui_active_view_conflict)return 0;U arr=image+(profile->gobj+0x10),chunks=q(arr);D num=d(arr+0x14),max=d(arr+0x10),nc=d(arr+0x1c);if(!chunks||!num||num>max||max>16000000||!nc||nc>1024||(U)nc*65536<num)return 0;
- /* Match the proven F7 ownership scan, but amortize it over worker cycles. */
- if(ui_pending_page.obj&&(!ui_page_owner_ok(ui_pending_page.obj)||!valid_binding(ui_pending_page)||!valid_binding(ui_pending_tree)||ui_ptr(ui_pending_page.obj,"WidgetTree")!=ui_pending_tree.obj))ui_pending_reset();
+/* A fallback pass is only admitted for one observed registry extent.
+   Reset rather than mix candidate identities across changes or unreadable
+   entries. The object registry has no atomic global generation. */
+static int ui_anchor_reject(const char *why){
+ str("UI_AUTO_ANCHOR_REJECT ");str(why);str("\r\n");ui_pending_reset();metadata_page_requested=1;return 0;
+}
+static int ui_anchor_step(U now){
+ U arr=image+profile->gobj+0x10;unsigned char hdr[32];
+ if(!rd(arr,hdr,32))return ui_anchor_reject("array read");
+ U chunks=from(hdr);D max=u32(hdr+16),num=u32(hdr+20),mc=u32(hdr+24),nc=u32(hdr+28);
+ if(!chunks||!num||num>max||max>16000000||!nc||nc>mc||mc>1024||(U)nc*65536<num)return ui_anchor_reject("array layout");
+ if(!ui_anchor_chunks){
+  ui_anchor_chunks=chunks;ui_anchor_limit=ui_anchor_cursor=num;ui_anchor_started=now;
+  for(D i=0;i<1024;i++)ui_anchor_seen[i]=0;
+  ui_pending_sample=ui_pending_panel=ui_pending_artifact=(Binding){0};ui_anchor_conflict=0;
+ }
+ if(chunks!=ui_anchor_chunks||num!=ui_anchor_limit||now-ui_anchor_started>60000||!names_ok)return ui_anchor_reject("registry extent or expiry");
  D budget=4096;U started=perf_clock();
- if(ui_pending_page.obj){if(!ui_anchor_cursor||ui_anchor_cursor>num)ui_anchor_cursor=num;while(ui_anchor_cursor&&budget&&names_ok){D end=ui_anchor_cursor,ci=(end-1)/65536,off=(end-1)%65536+1,n=off<512?off:512;if(n>budget)n=budget;U ch=q(chunks+8ULL*ci);ui_anchor_cursor-=n;budget-=n;if(!ch||!rd(ch+24ULL*(off-n),items,24ULL*n)){ui_pending_reset();metadata_page_requested=1;return 0;}for(D j=n;j>0;j--){U o=from(items+24*(j-1));U outer=0;if(!o)continue;__try{outer=*(volatile U*)(o+0x20);}__except(1){continue;}if(outer==ui_pending_tree.obj)ui_anchor(o);}if(ui_anchor_conflict){str("UI_AUTO_ANCHOR_CONFLICT\r\n");ui_pending_reset();metadata_page_requested=1;return 0;}if(!ui_anchor_cursor&&ui_commit_page())return 1;if(started&&perf_elapsed(started,perf_clock())>=15000)return 0;}if(!ui_anchor_cursor){str("UI_AUTO_ANCHOR_RETRY\r\n");ui_pending_reset();}return 0;}
- if(valid_binding(upage)&&ui_bind_page(upage.obj,num))return 1;if(ui_pending_page.obj)return 0;
- /* Without a proven active view, only a complete metadata pass may
-    identify a unique page. Never bind the first page found in the registry. */
+ while(ui_anchor_cursor&&budget){
+  D end=ui_anchor_cursor,ci=(end-1)/65536,off=(end-1)%65536+1,n=off<64?off:64;if(n>budget)n=budget;
+  U ch=0;
+  if(!rd(chunks+8ULL*ci,&ch,8)||!ch||(ui_anchor_seen[ci]&&ui_anchor_seen[ci]!=ch)||!rd(ch+24ULL*(off-n),items,24ULL*n))return ui_anchor_reject("chunk change/read");
+  ui_anchor_seen[ci]=ch;
+  for(D j=n;j>0;j--){
+   U o=from(items+24*(j-1));if(!o)continue;
+   U outer=0;D idx=0;
+   if(!rd(o+0x20,&outer,8)||!rd(o+0xc,&idx,4)||idx!=end-n+j-1)return ui_anchor_reject("object metadata");
+   if(outer==ui_pending_tree.obj){if(!object_valid(o))return ui_anchor_reject("candidate identity");ui_anchor(o);if(ui_anchor_conflict)return ui_anchor_reject("anchor conflict");}
+  }
+  ui_anchor_cursor-=n;budget-=n;
+  if(started&&perf_elapsed(started,perf_clock())>=15000)return 0;
+ }
+ if(ui_anchor_cursor)return 0;
+ for(D ci=0;ci<=(ui_anchor_limit-1)/65536;ci++){U ch=0;if(!ui_anchor_seen[ci]||!rd(chunks+8ULL*ci,&ch,8)||ch!=ui_anchor_seen[ci])return ui_anchor_reject("chunk replaced before commit");}
+ if(!rd(arr,hdr,32)||from(hdr)!=chunks||u32(hdr+20)!=ui_anchor_limit)return ui_anchor_reject("registry changed before commit");
+ if(ui_commit_page())return 1;
+ return ui_anchor_reject("incomplete or rejected candidates");
+}
+static int ui_auto_discover(void){
+ if(ui_bound()){metadata_page_requested=0;return 1;}if(ui_active_view_conflict)return 0;
+ U arr=image+profile->gobj+0x10;D num=d(arr+0x14);
+ if(ui_pending_page.obj&&(!ui_page_owner_ok(ui_pending_page.obj)||!valid_binding(ui_pending_page)||!valid_binding(ui_pending_tree)||ui_ptr(ui_pending_page.obj,"WidgetTree")!=ui_pending_tree.obj))ui_pending_reset();
+ if(ui_pending_page.obj)return ui_anchor_step(GetTickCount64());
+ if(valid_binding(upage)&&ui_bind_page(upage.obj,num))return 1;
+ if(ui_pending_page.obj)return 0;
  if(valid_binding(ui_active_view)&&!ui_active_view_conflict){
   U page=ui_ptr(ui_active_view.obj,"StatisticPage");
   if(page&&ui_bind_page(page,num))return 1;

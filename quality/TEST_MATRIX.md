@@ -151,3 +151,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-030 F7 `7305f0178c7d` CI 49488592102 PASS incl x64 after unused-helper correction; old/new scheduling and 151/0/0, corpus/AST. ESR-031 traversal completeness candidate: CI pending. No package.
 
 - ESR-039 historical differential first CI 49488840647 FAIL: 218/0/2, current 67 new cases pass; two historical fixtures failed compilation due to extraction of prefix declaration and neighboring definitions. Correct exact extraction; no runtime edit. Retest mandatory.
+
+- ESR-031 staged registry anchor fallback candidate: actual old/new growth/replacement/read/expiry and complete-only replay. CI pending. No package.
