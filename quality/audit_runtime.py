@@ -266,7 +266,7 @@ historical_blobs={
     "mcm_policy.inc":"5db96579b52a7857fb02db8571862448087c9f43",
     "rank_policy.inc":"5d4461cc78dcc098929cf7698a8b1b85e5b0cf96",
     "test_progress_gate_baseline.inc":"d5f7927a68e89a7ae3f6d3448fb2a03653e6ac6e",
-    "death_policy.inc":"ecfcd00b552bc87f742236857bc77cc8b4175fab",
+    "test_death_policy_count_baseline.inc":"ecfcd00b552bc87f742236857bc77cc8b4175fab",
     "named_catalog.inc":"065d0279db2b1957b6f5aa501c96e3f29e41d159",
     "locale_table.inc":"6311b67461451e1b3ca35b8f3b36d9d76cea5263",
 }
@@ -274,6 +274,18 @@ for path,sha in historical_blobs.items():
     data=(src/path).read_bytes()
     if hashlib.sha1(("blob "+str(len(data))+"\0").encode()+data).hexdigest()!=sha:
         raise RuntimeError("Historical differential policy changed: "+path)
+# ESR-058 preserves the historical death-policy blob above. Allow only the
+# documented campaign-count reconfirmation change, not a blanket repin.
+old_death=(src/"test_death_policy_count_baseline.inc").read_bytes()
+old_death_comment=b"/* Selected campaign binding, independently testable. A new pawn/campaign or\n   rollback requires two consecutive successful reads (one for a single slot,\n   like 2.1). Never apply a stale or unknown death count. */"
+new_death_comment=b"/* Selected campaign binding, independently testable. A new pawn/campaign,\n   changed campaign count or rollback requires two consecutive successful\n   reads (one for a single slot, like 2.1). Never apply a stale or unknown\n   death count. */"
+old_death_condition=b"||!death_id_equal(&b->sample,s)"
+new_death_condition=b"||b->sample.count!=s->count||!death_id_equal(&b->sample,s)"
+if old_death.count(old_death_comment)!=1 or old_death.count(old_death_condition)!=1:
+    raise RuntimeError("Historical death policy anchors changed")
+if (src/"death_policy.inc").read_bytes()!=old_death.replace(old_death_comment,new_death_comment,1).replace(old_death_condition,new_death_condition,1):
+    raise RuntimeError("Current death policy changed beyond reviewed ESR-058 reconfirmation")
+print("PASS historical death policy identity and exact ESR-058 change",flush=True)
 # The archived gate retains its exact historical Git blob. The reviewed
 # current change removes only the premature commit diagnostic; all other
 # bytes must remain identical. Do not waive this policy check by repinning.
