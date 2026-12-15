@@ -191,3 +191,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-017/005 CI 49505934583 SUCCESS; actual old/new identity stability tests. ESR-017 menu-visibility gate candidate: old/new reader controls, recheck per live copy. CI pending, actual transaction loop fault replay next.
 
 - ESR-017 exact migration/rollback target revalidation candidate; actual deep-copy fixture now resolves synthetic AllSettings and tests identity change before rollback. Multi-target orchestration replay next. CI pending.
+
+- ESR-017 multi-target old/new migration and rollback orchestration host replay added, including both negative baselines and positive/failure controls. CI pending.
