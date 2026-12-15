@@ -536,7 +536,16 @@ a=progress_mock.index("static void stats(U o,D serial){")
 b=progress_mock.index("static U ui_owner_controller",a)
 progress_mock=progress_mock[:a]+"static void stats(U o,D serial);\n"+progress_mock[b:]
 xp_replace("static D desired_rank(void){return 3;}","static D thresholds[]={0,2000,3000,5000,8000,12000,17000,24000};\n#include \"rank_policy.inc\"\nstatic D desired_rank(void){return rank_for_xp(lastxp);}")
+xp_replace("static void Sleep(unsigned ms){","static void inject_second_mcm(void);\nstatic void Sleep(unsigned ms){")
+xp_replace(" loop_count++;now+=ms;"," loop_count++;now+=ms;\n if(scenario==8&&loop_count==11)inject_second_mcm();")
 progress_mock+=r'''
+static void inject_second_mcm(void){
+ assert(hook_installed==DISPATCH_IN_FLIGHT&&ticket_state(request_ticket)==TICKET_QUEUED);
+ assert(queued_mcm&&mcm_job&&!queued_rank_allowed&&pending_count==3);
+ mcm_candidate_values[42]=4500;
+ mcm_result=1;dispatch_finished_at=now;
+ request_ticket=ticket_phase(request_ticket,TICKET_DONE);
+}
 static U image,death_base,death_total,last_death_base,last_death_total;
 static int last_death_enabled;
 static unsigned char last_death_id[16];
@@ -576,8 +585,24 @@ static void setup_xp(unsigned new_rate,unsigned count){
  lastframe[0]=lastframe[2]=lastxp=last_death_base=6000;lastkills=0;last_death_total=death_total=0;
  last_death_enabled=0;memset(last_death_id,0,16);pending_count=0;committed_pawn=load_pawn.obj;committed_pawn_serial=load_pawn.serial;
  last_actual_rank=queued_target=result_rank=1;file_xp=lastxp;ready_failure=0;ui_job_ready=0;
+ rates[42]=5000;mcm_candidate_values[42]=5000;thresholds[3]=5000;
 }
 int main(void){
+ /* Actual second MCM completion arrives after three matching rebase
+    samples. The unchanged XP cannot confirm a different generation. */
+ setup_xp(10,16);scenario=8;mcm_poll_next=11000;run_integrated();
+#ifdef PRIOR_XP_CONTINUITY
+ assert(settings_generation==2&&committed_generation==2&&!hold&&lastxp==1000&&ready_writes==1);
+ puts("BASELINE NEGATIVE REPRO: integrated rebase confirms across second MCM generation at equal XP");
+ return 0;
+#else
+ assert(settings_generation==2&&!committed_generation&&hold&&pending_count==1&&lastxp==6000&&!ready_writes);
+ assert(file_status==1&&!ui_job_ready&&installs==1&&!queued_rank_allowed);
+ setup_xp(10,31);scenario=8;mcm_poll_next=11000;run_integrated();
+ assert(settings_generation==2&&committed_generation==2&&!hold&&!pending_count&&lastxp==1000&&ready_writes==1);
+ assert(installs==2&&queued_rank_allowed&&queued_generation==2&&ui_job_generation==2&&ui_job_ready);
+ puts("PASS actual integrated rebase restarts four-frame confirmation after second MCM generation");
+#endif
  /* Increased reward needs no artificial four-frame rebase. */
  setup_xp(100,1);run_integrated();
  assert(stats_calls==1&&lastxp==10000&&committed_generation==1&&!hold);
@@ -611,7 +636,8 @@ int main(void){
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:
- c=Path(tmp)/"worker_progress.c";exe=Path(tmp)/"worker_progress"
- c.write_text(progress_mock+helper+context_helper+loop_overrun+actual_context+xp_policy+actual_progress+xp_stats+ui_ready+"\n"+ui_capture+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+install_body+poll_body+worker_body+xp_admit+xp_checks)
- subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
- subprocess.run([str(exe)],check=True)
+ for label,progress,flags in (("prior_xp",(root/"test_progress_continuity_baseline.inc").read_text(),["-DPRIOR_XP_CONTINUITY"]),("worker_progress",actual_progress,[])):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(progress_mock+helper+context_helper+loop_overrun+actual_context+xp_policy+progress+xp_stats+ui_ready+"\n"+ui_capture+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+install_body+poll_body+worker_body+xp_admit+xp_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*flags,str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
