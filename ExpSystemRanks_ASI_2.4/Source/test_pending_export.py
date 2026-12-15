@@ -120,3 +120,90 @@ with tempfile.TemporaryDirectory() as tmp:
   c.write_text(mock+helper+(context_helper if label=="context_candidate" else "")+"\nstatic void step(void){\n"+block+"\n}\n"+context_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR_CONTEXT"] if label=="prior_context" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
+
+
+# Actual ordinary worker tail, from recovery completion through dispatch.
+# External engine/reader calls are mocked to inject a context loss at
+# each boundary. Scheduling uses the production load policy.
+worker_tail=s[s.index("  /* Re-observe context after recovery"):s.index("  Sleep(100);\n }\n return 0;",s.index("  /* Re-observe context after recovery"))]
+tail_mock=mock+r'''
+typedef unsigned D;
+#include "load_schedule.h"
+typedef struct {U obj,cls,item;D serial,index,size;} Binding;
+typedef struct {unsigned attempts;} RecalcSchedule;
+static LoadSchedule load;
+static RecalcSchedule recalc;
+static U bound=17,boundcls=1,bounditem=2,opaque_owner,analytics_layout_obj,analytics_extra_obj;
+static D boundserial=3,boundindex=4;
+static int opaque_done,opaque_confirm,opaque_retry,analytics_layout_done,analytics_layout_mode,analytics_extra_done;
+static int context,game_jobs=1,previous_fast=-1,auto_mode,sync_cooldown,ui_attempted,engine_matches=1;
+static int force_dispatch,diagnostic_verbose;
+static D ui_ticks;
+static U dispatch_queue_limit;
+static Binding rank_engine={42,1,2,1,1,64};
+static struct {int initialized;} rank_schedule;
+static unsigned fault,metadata_calls,mcm_calls,death_calls,stats_calls,ui_calls,dispatch_calls;
+enum {PERF_DEATH,PERF_STATS,PERF_UI_SEARCH};
+static U GetTickCount64(void){return now;}
+static U perf_clock(void){return now;}
+static void perf_finish(int kind,U started){(void)kind;(void)started;}
+static void metric(const char*s,U x){(void)s;(void)x;}
+static void str(const char*s){(void)s;}
+static void load_metadata_poll(void){metadata_calls++;if(fault==2)player=0;}
+static int mcm_poll_scheduled(U time){(void)time;mcm_calls++;if(fault==3)player=0;return 0;}
+static unsigned recalc_interval(RecalcSchedule*r,D a,D b){(void)r;(void)a;(void)b;return 0;}
+static void recalc_attempt(RecalcSchedule*r,D a,D b){(void)r;(void)a;(void)b;}
+static void death_poll_worker(void){death_calls++;if(fault==4)player=0;}
+static int valid_binding(Binding b){return b.obj!=0;}
+static void bp_reset(U o,D serial){(void)o;(void)serial;}
+static void table_reset(void){}
+static void stats(U o,D serial){assert(o==bound&&serial==boundserial&&auto_mode);stats_calls++;if(fault==5)player=0;}
+static U ui_owner_controller(void){return player?1:0;}
+static int ui_creation_ready(void){return 1;}
+static void ui_check_active_view(void){ui_calls++;if(fault==6)player=0;}
+static int ui_bound(void){return 1;}
+static int ui_auto_discover(void){return 1;}
+static void ui_report_page(void){}
+static void perf_report(int x){(void)x;if(fault==7)player=0;}
+static void dispatch_start(void){dispatch_calls++;}
+static void tail_reset(unsigned f){
+ reset();fault=f;now=10000;xp_have=player=context=1;exported=2;last_actual_rank=3;death_binding.ready=1;
+ load=(LoadSchedule){0};recalc=(RecalcSchedule){0};ui_ticks=1;rank_schedule.initialized=1;
+ metadata_calls=mcm_calls=death_calls=stats_calls=ui_calls=dispatch_calls=0;
+ if(f==1)player=0;
+}
+'''
+tail_checks=r'''
+int main(void){
+ tail_reset(0);step();
+ assert(metadata_calls==1&&mcm_calls==1&&death_calls==1&&stats_calls==1&&ui_calls==1&&dispatch_calls==1&&!hold&&!holds);
+ for(unsigned f=1;f<=7;f++){
+  tail_reset(f);step();
+#ifdef PRIOR_TAIL
+  assert(dispatch_calls==1&&!hold&&last_actual_rank==3&&exported==2);
+  assert(stats_calls==1&&death_calls==1);
+#else
+  assert(!dispatch_calls&&hold&&holds==1&&exported==1&&last_actual_rank==-1&&!death_binding.ready&&!context);
+  if(f<=3)assert(!death_calls&&!stats_calls);
+  if(f==4)assert(death_calls==1&&!stats_calls);
+  if(f>=5)assert(death_calls==1&&stats_calls==1);
+  if(f==1)assert(!metadata_calls&&!mcm_calls);
+  if(f==2)assert(metadata_calls==1&&!mcm_calls);
+  if(f<=5)assert(!ui_calls);
+#endif
+  assert(!auto_mode);
+ }
+#ifdef PRIOR_TAIL
+ puts("BASELINE NEGATIVE REPRO: stale ordinary worker context admits stats or dispatch after boundary loss");
+#else
+ puts("PASS actual ordinary worker tail: seven context loss boundaries, healthy path and paced sampling");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,block in (("prior_tail",(root/"test_worker_tail_baseline.inc").read_text()),("tail_candidate",worker_tail)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(tail_mock+context_helper+"\nstatic void step(void){\n"+block+"\n}\n"+tail_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_TAIL"] if label=="prior_tail" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
