@@ -5,6 +5,7 @@ on:
     paths:
       - 'quality/audit_runtime.py'
       - 'quality/audit_ownership.py'
+      - 'quality/audit_distribution.py'
       - 'quality/fixtures/**'
       - 'ExpSystemRanks_ASI_2.4/Source/**'
       - '.github/workflows/esr-quality-audit.yml'
@@ -44,6 +45,9 @@ jobs:
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll
           bash ExpSystemRanks_ASI_2.4/Source/build.sh
           file ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
+      - name: Binary/asset provenance and clean rebuild (no distribution)
+        if: always()
+        run: python3 quality/audit_distribution.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -51,5 +55,6 @@ jobs:
           path: |
             quality/audit-result.json
             quality/ownership-report.json
+            quality/distribution-inventory.json
           if-no-files-found: error
           retention-days: 90

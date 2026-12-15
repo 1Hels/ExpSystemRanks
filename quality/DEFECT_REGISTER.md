@@ -238,3 +238,6 @@ Actual prior fallback starts at initial count, can ignore newly appended object 
 
 ## ESR-005/006/012/013 full MCM and UI host coverage expansion
 Test-only: actual mcm_scan→mcm_execute→mcm_report on complete reversed 47-setting array with foreign row, every missing/duplicate/out-of-range value, six nonascending thresholds, valid min/max batches, unchanged and restored data; cleaner actors intentionally absent in this fixture, real Blueprint ABI not tested. Actual UI update on pending-to-ready, dirty suppression, failed setter/binding recovery and 10k updates with synthetic setter. No runtime change or new game claim. CI pending.
+
+## ESR-037/040 pre-distribution inventory candidate
+Add audit-only actual four-binary PE/export/import check, read-only death-reader import restrictions, version/log markers, nine PNG and cooked package input checks, third-party notices and GPL text inventory, candidate MCM authoring file inventory and two independent clean builds in same CI toolchain with SHA256 comparison. No runtime ZIP, no license assignment, no external malware verdict. Combined-work licensing/permissions and independent security review remain explicit BLOCKED; cooked asset listing does not prove command execution. CI pending; differing binaries fail reproducibility gate.
