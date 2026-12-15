@@ -29,17 +29,20 @@ static int ui_pointer_layout(U p,D size,D *off){
     width!=8||dim!=1||o>size||size-o<8)return 0;
  *off=o;return 1;
 }
-static U ui_ptr(U o,const char*pn){
+/* A stable null is different from failed/contradictory observation. */
+static int ui_pointer_observe(U o,const char*pn,U *out){
+ *out=0;
  Binding owner=capture_binding(o);
  if(!owner.obj)return 0;
  U p=findprop(owner.cls,pn),v=0,v2=0;D off=0,off2=0;
- if(!ui_pointer_layout(p,owner.size,&off)||!rd(o+off,&v,8)||!v)return 0;
- Binding child=capture_binding(v);
- if(!child.obj||!valid_binding(owner)||findprop(owner.cls,pn)!=p||
+ if(!ui_pointer_layout(p,owner.size,&off)||!rd(o+off,&v,8))return 0;
+ Binding child=v?capture_binding(v):(Binding){0};
+ if((v&&!child.obj)||!valid_binding(owner)||findprop(owner.cls,pn)!=p||
     !ui_pointer_layout(p,owner.size,&off2)||off2!=off||!rd(o+off,&v2,8)||v2!=v||
-    !valid_binding(owner)||!valid_binding(child))return 0;
- return v;
+    !valid_binding(owner)||(v&&!valid_binding(child)))return 0;
+ *out=v;return 1;
 }
+static U ui_ptr(U o,const char*pn){U v=0;return ui_pointer_observe(o,pn,&v)?v:0;}
 static U ui_parent(U o){return ui_ptr(ui_ptr(o,"Slot"),"Parent");}
 static int ui_ancestor(U o,U parent){for(int i=0;o&&i<16;i++,o=ui_parent(o))if(o==parent)return 1;return 0;}
 /* Before the PDA is open, reject CDOs/templates and require the proven live
@@ -49,7 +52,7 @@ static int ui_page_owner_ok(U page){
  if(!object_valid(page)||!object_valid(tree)||!object_valid(view)||!cls||
     (d(page+8)&0x30)||(d(view+8)&0x30)||q(cls+0x110)==view||
     !derives(q(tree+0x10),"WidgetTree")||!objname(cls,cn)||!eq(cn,"W_PDABookView_C"))return 0;
- U actual=ui_ptr(view,"WidgetTree");if(actual&&actual!=tree)return 0;
+ U actual=0;if(!ui_pointer_observe(view,"WidgetTree",&actual)||(actual&&actual!=tree))return 0;
  return !ui_active_view_conflict&&(!valid_binding(ui_active_view)||view==ui_active_view.obj);
 }
 static Binding ui_early_pc,ui_early_pawn;static D ui_early_pawn_offset;
