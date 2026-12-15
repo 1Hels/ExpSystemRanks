@@ -125,3 +125,8 @@ Parent f3bc448a0b3a: AST inventory CI 49477758984/job 152313409541 identifies 23
 
 ## ESR-048 P1 — synchronous callback log I/O and fragment interleaving
 Prior `str` directly writes shared log handle from both threads, which would permit mixed records if XP resumes during a callback. Candidate makes worker sole disk writer, game callback producer of bounded 256-line SPSC queue with acquire/release publication, drop accounting, partial-line reset at completion; no game-side waiting or disk I/O. Tests exercise actual queue, fragmentation, full queue, oversize and concurrent producer/consumer. This is a prerequisite to ESR-010, not a claim that disk/engine can never hang. CI pending.
+
+- ESR-048 `066b2b5b8c2a`, CI 49478764000/job 152316758837: actual queue two-thread test PASS after mock-only fix; independent 67/0/0 and x64 PASS. AST conservatively merges thread branches inside str(); logger has explicit ownership and atomic handoff, bounded loss accounting. No actual Unreal concurrency proof.
+
+## ESR-010 candidate — raw XP progress while callback is overdue
+Old actual waiting branch reproduces zero worker samples during running callback. Candidate after execution deadline samples only raw validated stats and death reader under frozen binding/settings generation; rejects missing/changed context, no FName/reflection/rebind/MCM/UE calls, no cancellation, no new game job. Exports game_callback_overrun flag and invalidates rank result; completion discards stale rank/MCM result and requeues MCM, still reconciles UI binding report. New actual overrun tests and ownership gate, CI pending. Game process hang itself cannot be repaired by worker; actual engine performance, cross-source coherence and game thread integration remain open.

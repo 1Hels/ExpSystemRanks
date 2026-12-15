@@ -113,3 +113,15 @@ for var,m in shared.items():
                 print("  ",side,mode,",".join(fs))
 print("WORKER INDIRECT",report["worker_indirect_calls"])
 print("GAME INDIRECT",report["game_indirect_calls"])
+
+# Regression guard for the narrowly scoped overrun path. Thread-dependent str()
+# branches are conservatively merged by this AST analysis; the logger has a
+# separate real host producer/consumer test. Nothing else may be written or
+# address-escaped by either closure except immutable tables/path and the ticket.
+if "worker_overrun_sample" in functions:
+    allowed={"game_log_head","game_log_tail","game_log_dropped","game_log_partial","game_log_oversize","game_log_ring","request_ticket","path","locales"}
+    unexpected={v:m for v,m in shared.items() if v not in allowed and any("write" in modes or "escape" in modes for modes in m.values())}
+    if unexpected or report["worker_indirect_calls"]:
+        print("OWNERSHIP GATE FAIL",unexpected,report["worker_indirect_calls"])
+        sys.exit(1)
+    print("OWNERSHIP GATE PASS: no unreviewed mutable/escaped intersection, no indirect worker calls")

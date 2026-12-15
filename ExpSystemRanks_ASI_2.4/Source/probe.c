@@ -112,6 +112,7 @@ static int valid_binding(Binding b){
         rd(b.item,&obj,8)&&obj==b.obj&&rd(b.item+0x10,&serial,4)&&serial==b.serial;
 }
 static U bound,boundcls,bounditem;static D boundserial,boundindex;static int auto_mode;static U lastxp,lastkills;static int xp_have,hold;static U pending_xp,pending_kills;static D pending_count,reject_count;static int exported; static U lastframe[9], pendingframe[9];
+static int dispatch_degraded;
 static U last_death_base,last_death_total;static unsigned char last_death_id[16];static int last_death_enabled,last_actual_rank=-1;static D last_export_lang;
 /* Export is worker-owned. Never redirect the shared diagnostics handle to
    the temporary state file: a future independent worker must be able to
@@ -125,7 +126,7 @@ static void export_state(const U*f,int ready){
  /* Invalidate the publication status before any write attempt. On failure
     the next unchanged complete frame must retry; last computed XP is separate. */
  exported=0;if(!statepath[0])return;H fh=CreateFileW(temppath,0x40000000,0,0,2,0x80,0);if(fh==(H)-1){str("STATE_EXPORT_REJECT open\r\n");return;}StateWriter writer={fh,0};
- state_str(&writer,"format_version=1\r\n");state_str(&writer,ready?"status=ready\r\n":"status=pending\r\n");state_str(&writer,"edition=ASI\r\nversion=1.0.1\r\nlanguage=");state_str(&writer,locales[locale_index].code);state_str(&writer,"\r\n");state_metric(&writer,"death_penalty_per_death=",rates[39]);state_str(&writer,rates[39]?"death_penalty_enabled=true\r\n":"death_penalty_enabled=false\r\n");
+ state_str(&writer,"format_version=1\r\n");state_str(&writer,ready?"status=ready\r\n":"status=pending\r\n");state_str(&writer,dispatch_degraded?"game_callback_overrun=1\r\n":"game_callback_overrun=0\r\n");state_str(&writer,"edition=ASI\r\nversion=1.0.1\r\nlanguage=");state_str(&writer,locales[locale_index].code);state_str(&writer,"\r\n");state_metric(&writer,"death_penalty_per_death=",rates[39]);state_str(&writer,rates[39]?"death_penalty_enabled=true\r\n":"death_penalty_enabled=false\r\n");
  if(ready){D tier=1;while(tier<8&&f[0]>=thresholds[tier])tier++;state_metric(&writer,"experience=",f[0]);state_metric(&writer,"experience_before_death_penalty=",last_death_base);state_metric(&writer,"death_penalty_total=",last_death_total);state_str(&writer,"death_campaign_id=");if(last_death_enabled){char h[33];for(int i=0;i<16;i++){h[i*2]="0123456789ABCDEF"[last_death_id[i]>>4];h[i*2+1]="0123456789ABCDEF"[last_death_id[i]&15];}h[32]=0;state_str(&writer,h);}else state_str(&writer,"NONE");state_str(&writer,"\r\n");if(tier<8)state_metric(&writer,"next_rank_experience=",thresholds[tier]);else state_str(&writer,"next_rank_experience=MAX\r\n");state_metric(&writer,"experience_to_next_rank=",tier<8?thresholds[tier]-f[0]:0);state_str(&writer,"experience_display=");state_dec(&writer,f[0]);state_str(&writer," / ");if(tier<8)state_dec(&writer,thresholds[tier]);else state_str(&writer,"MAX");state_str(&writer,"\r\n");state_metric(&writer,"gamma_tier=",tier);state_str(&writer,"gamma_title_ru=");state_utf8(&writer,locales[1].tier[tier-1]);state_str(&writer,"\r\ngamma_title_en=");state_utf8(&writer,locales[0].tier[tier-1]);state_str(&writer,"\r\ngamma_title_localized=");state_utf8(&writer,locales[locale_index].tier[tier-1]);state_str(&writer,"\r\n");if(last_actual_rank<0)state_str(&writer,"game_rank=-1\r\n");else state_metric(&writer,"game_rank=",last_actual_rank);state_metric(&writer,"game_rank_target=",rank_for_xp(f[0]));state_metric(&writer,"kills_total=",f[1]);state_metric(&writer,"core_xp=",f[2]);state_metric(&writer,"main_quests=",f[3]);state_metric(&writer,"side_quests=",f[4]);state_metric(&writer,"hours=",f[5]);state_metric(&writer,"locations=",f[6]);state_metric(&writer,"hubs=",f[7]);state_metric(&writer,"regions=",f[8]);}
  int ok=!writer.failed;if(!CloseHandle(fh))ok=0;if(!ok||!MoveFileExW(temppath,statepath,9))str("STATE_EXPORT_REJECT\r\n");else{exported=ready?2:1;last_export_lang=locale_generation;}
 }
@@ -602,6 +603,28 @@ enum {CORE_COLD=0,CORE_STARTING=1,CORE_READY=2,CORE_FAILED=3};
 static volatile long core_started;
 __declspec(dllexport) int ESR_Status(void){return (int)__atomic_load_n(&core_started,__ATOMIC_ACQUIRE);}
 static void core_mark_ready(void){__atomic_store_n(&core_started,CORE_READY,__ATOMIC_RELEASE);}
+/* Only raw, validated sources under frozen bindings/rates. No discovery,
+   FName, engine calls, MCM reads, rank writes or PDA mutations here.
+   A completed callback is still owned by the dispatcher until reaped. */
+static void worker_overrun_sample(LoadSchedule *load,U now){
+ if(hook_installed!=DISPATCH_IN_FLIGHT||
+    ticket_state(__atomic_load_n(&request_ticket,__ATOMIC_ACQUIRE))!=TICKET_RUNNING||
+    now<dispatch_deadline)return;
+ if(!dispatch_degraded){
+  dispatch_degraded=1;last_actual_rank=-1;exported=0;load->next=0;
+  str("XP_CALLBACK_OVERRUN_READ_ONLY\r\n");
+ }
+ int context=load_player_ready();
+ unsigned interval=load_interval(load,now,!xp_have||hold,context&&bound!=0,pending_count!=0,0);
+ if(!load_due(load,now,interval))return;
+ if(!context||!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})){
+  death_binding=(DeathBinding){0};
+  hold_xp("callback overrun: source or context unavailable");return;
+ }
+ U started=perf_clock();death_poll_worker();perf_finish(PERF_DEATH,started);
+ if(!load_player_ready()){death_binding=(DeathBinding){0};hold_xp("callback overrun: context lost");return;}
+ auto_mode=1;started=perf_clock();stats(bound,boundserial);perf_finish(PERF_STATS,started);auto_mode=0;
+}
 static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
  LoadSchedule load={0};RecalcSchedule recalc={0};
  int previous_fast=-1,manual_pending=0,f7_down=0,opaque_diagnosed=0,previous_context=0;
@@ -611,7 +634,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   f7_down=down;
   game_log_drain();
   if(hook_installed==DISPATCH_IN_FLIGHT)dispatch_poll();
-  if(!dispatch_worker_idle(hook_installed)){Sleep(100);continue;}
+  if(!dispatch_worker_idle(hook_installed)){worker_overrun_sample(&load,GetTickCount64());Sleep(100);continue;}
   U now=GetTickCount64();
   if(sync_cooldown)sync_cooldown--;
   if(ui_attempted>0)ui_attempted--;

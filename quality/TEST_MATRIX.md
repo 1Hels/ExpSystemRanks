@@ -96,3 +96,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-047 `e9d551e8eef3` CI 49478264250: actual negative old UI and positive snapshot/locale replay PASS, independent audit 67/0/0, x64 PASS; ownership inventory 18 shared globals, no direct mutable intersection among previous five. ESR-048 bounded callback log queue candidate: CI pending.
 
 - ESR-048 first CI 49478605672: FAIL existing regression suite (baseline test mock had candidate-only unused symbols under -Werror); independent 67/0/0 and ownership inventory ran. Fix baseline fixture conditional, preserve historical function and assertions; rerun required.
+
+- ESR-048 CI 49478764000 PASS (first fail documented above); actual host two-thread queue, independent 67/0/0, x64. ESR-010 raw-only overrun candidate: CI pending; no claim of game recovery. No package.

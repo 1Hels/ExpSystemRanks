@@ -42,6 +42,7 @@ static void rank_tick(void){}
 static void str(const char*s){(void)s;}
 #ifndef BASELINE
 static void game_log_drain(void){}
+static int dispatch_degraded,exported;
 #endif
 static void metric(const char*s,U v){(void)s;(void)v;}
 static void tick_cache_clear(void){}
@@ -110,9 +111,12 @@ int main(void){
  dispatch_poll();
  assert(hook_installed==DISPATCH_IN_FLIGHT&&ticket_state(request_ticket)==TICKET_RUNNING);
  assert(dispatch_running_warned&&cancels==5&&dispatch_failures==4);
+ dispatch_degraded=1;exported=2;last_actual_rank=3;queued_rank_probe=queued_rank_allowed=1;result_rank=queued_target=3;result_code=0;
  __atomic_store_n(&request_ticket,ticket_phase(old,TICKET_DONE),__ATOMIC_RELEASE);
  dispatch_poll();
  assert(hook_installed==DISPATCH_IDLE&&slot_value==17&&dispatch_failures==0&&dispatch_retry_at==0);
+ assert(!dispatch_degraded&&!exported&&last_actual_rank==-1&&rank_retry.pending&&cancels==6);
+ queued_rank_probe=queued_rank_allowed=0;
  assert(timeout()==2000);
  /* After one failed callback, queued timeout must not unnecessarily delay
     the next sampling deadline. Executing callbacks still own shared state. */
