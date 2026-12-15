@@ -6,6 +6,7 @@ on:
       - 'quality/audit_runtime.py'
       - 'quality/summarize_game_log.py'
       - 'quality/summarize_perf_log.py'
+      - 'quality/Measure-ESRProcess.ps1'
       - 'quality/audit_coverage.py'
       - 'quality/audit_legacy_coverage.py'
       - 'quality/legacy_execution_manifest.json'
@@ -88,3 +89,14 @@ jobs:
             quality/legacy-coverage-report.json
           if-no-files-found: error
           retention-days: 90
+
+  windows-perf-capture:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read-only process counter smoke test
+        shell: pwsh
+        run: ./quality/Measure-ESRProcess.ps1 -SelfTest
