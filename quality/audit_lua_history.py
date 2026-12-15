@@ -99,8 +99,9 @@ assert(messages[#messages]=="[MCM] rejected rank 2 threshold 3000: must be >0 an
 for i=1,8 do assert(XP_THRESHOLDS[i]==original[i]) end
 -- The actual archived defaults must still be accepted in their own slots.
 for i=2,8 do
+    local count=#messages
     send("ESRSetRankThreshold",tostring(i),tostring(original[i]))
-    assert(not messages[#messages]:find("rejected",1,true))
+    for j=count+1,#messages do assert(not messages[j]:find("rejected",1,true)) end
     assert(XP_THRESHOLDS[i]==original[i])
 end
 print("PASS ESR-006 exact reported diagnostic; archived default ladder accepted in its own slots")
