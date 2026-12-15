@@ -49,6 +49,7 @@ clang -O1 -g -fsanitize=address,undefined -pthread test_game_log.c -o "$b/test_g
 python3 test_worker_overrun.py
 python3 test_external_snapshot.py
 python3 test_frame_recheck.py
+python3 test_progress_commit.py
 python3 test_native_entry.py
 python3 test_name_state.py
 python3 test_parameter_guard.py

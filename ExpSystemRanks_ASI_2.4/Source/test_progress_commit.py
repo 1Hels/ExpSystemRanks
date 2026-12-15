@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Actual old/current progression and player-commit helper with simulated
+context loss at the final validation. Reuse the independent writer mock;
+no atomic snapshot or actual engine lifetime claim."""
+import ast
+from pathlib import Path
+import tempfile,subprocess
+root=Path(__file__).parent
+repo=root.parent.parent
+s=(root/"probe.c").read_text()
+refl=(root/"reflection.inc").read_text()
+audit=ast.parse((repo/"quality"/"audit_runtime.py").read_text())
+def literal(name):
+ for node in audit.body:
+  if isinstance(node,ast.Assign) and any(isinstance(t,ast.Name) and t.id==name for t in node.targets) and isinstance(node.value,ast.Constant):
+   return ast.literal_eval(node.value)
+ raise RuntimeError(name)
+def section(a,b):
+ i=s.index(a);return s[i:s.index(b,i)]
+def line(a):
+ i=s.index(a);start=s.index("{",i);depth=1
+ for j in range(start+1,len(s)):
+  if s[j]=="{":depth+=1
+  elif s[j]=="}":
+   depth-=1
+   if not depth:return s[i:j+1]
+ raise RuntimeError(a)
+mock=literal("base")+literal("progression_mock")
+mock=mock.replace("/* ACTUAL_EXPORT_INSERT */",'#include "rank_policy.inc"\n'+section("typedef struct {H file;int failed;} StateWriter;","static const char* xp_wait_reason;"))
+mock=mock.replace("static int load_player_ready(void){return valid_context;}","static unsigned context_reads,fail_final_context;static Binding load_pawn={500,1,2,7,0,64};static int load_player_ready(void){context_reads++;return valid_context&&!(fail_final_context&&context_reads>=3);}")
+mock=mock.replace("static int new_player_context(void){return new_context;}\nstatic int commit_player_context(void){return 1;}","/* CONTEXT_INSERT */")
+assert "/* CONTEXT_INSERT */" in mock
+policy="\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"'])
+checks=r'''
+static void sample(void){
+ U g[14]={0},counts[18]={0};g[1]=2;g[10]=2;g[8]=1;g[9]=1;g[12]=1;g[11]=2;g[3]=5000;
+ for(D i=0;i<18;i++)ids[i]=100+i;counts[3]=1;keys[0]=ids[3];keys[1]=999;vals[0]=vals[1]=1;
+ context_reads=0;progression(bound,g,counts,2);
+}
+int main(void){
+ for(int i=0;i<3;i++)sample();assert(!xp_have&&pending_count==3);
+ fail_final_context=1;sample();
+#ifdef PRIOR
+ assert(xp_have&&!hold&&lastxp==615&&exported==2&&!committed_pawn);
+ puts("BASELINE NEGATIVE REPRO: XP published before final context check fails");
+#else
+ assert(!xp_have&&hold&&!lastxp&&exported==1&&!committed_pawn&&!pending_count);
+ fail_final_context=0;
+ for(int i=0;i<3;i++)sample();assert(!xp_have&&pending_count==3);
+ sample();assert(xp_have&&!hold&&lastxp==615&&exported==2&&committed_pawn==500&&committed_pawn_serial==7);
+ artifact_count=3;fail_final_context=1;sample();
+ assert(hold&&lastxp==615&&exported==1&&committed_pawn==500);
+ fail_final_context=0;for(int i=0;i<4;i++)sample();
+ assert(!hold&&lastxp==675&&exported==2);
+ puts("PASS actual XP commit final context gate: reject before publication, retain old XP, four-frame recovery");
+#endif
+ return 0;
+}
+'''
+current=section("static void progression(U o,",'#include "analytics_layout_policy.h"')
+context=refl[refl.index("static U committed_pawn;"):]
+with tempfile.TemporaryDirectory() as tmp:
+ for label,progress,ctx in (("prior",(root/"test_progress_commit_baseline.inc").read_text(),(root/"test_player_commit_baseline.inc").read_text()),("candidate",current,context)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock.replace("/* CONTEXT_INSERT */",ctx)+policy+"\n"+progress+checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR"] if label=="prior" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)

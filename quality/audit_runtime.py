@@ -198,7 +198,7 @@ static int source_failure_note(unsigned x){int c=source_failure!=x;source_failur
 /* ACTUAL_EXPORT_INSERT */
 static void hold_xp(const char*s){xp_wait_reason=s;hold=1;pending_count=0;if(exported!=1)export_state(0,0);}
 static int new_player_context(void){return new_context;}
-static void commit_player_context(void){}
+static int commit_player_context(void){return 1;}
 static int sid(U base,D id,char*s){(void)base;if(id==999){strcpy(s,"Uncatalogued_Test_NPC");return 1;}return 0;}
 static int snapmap(U o,D off,D stride,D*n){(void)o;(void)stride;if(broken_map&&off==table_live.artifacts)return 0;*n=off==table_live.artifacts?artifact_count:off==table_live.anomalies?3:1;return 1;}
 static int extras(U*e){U x[]={1,2,3,4,1,1};memcpy(e,x,sizeof(x));return mask;}
