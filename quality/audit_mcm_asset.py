@@ -39,6 +39,108 @@ rates = [int(x) for x in re.search(r'rates\[\]\s*=\s*\{([^}]+)\}', native).group
 assert len(ids) == len(set(ids)) == len(rates) == 47
 assert dict(zip(ids, rates)) == {row["Setting ID"]: int(row["Default"]) for row in rows}
 print("PASS historical 2.0/2.1 exact graph + CSV; 47 distinct command prefixes, 47 native IDs/defaults agree")
+
+def parse_graph(data):
+    members, pins = {}, {}
+    for block in data.split("Begin Object ")[1:]:
+        node = re.search(r'Name="([^"]+)"', block)[1]
+        assert node not in members
+        members[node] = re.search(r'MemberName="([^"]+)"', block)[1]
+        for line in block.splitlines():
+            if 'CustomProperties Pin (' not in line:
+                continue
+            guid, name = re.search(r'PinId=(\w+),PinName="([^"]+)"', line).groups()
+            value = re.search(r',DefaultValue="([^"]*)"', line)
+            links = re.search(r'LinkedTo=\(([^)]*)\)', line)
+            targets = re.findall(r'(\w+) (\w+),', links[1]) if links else []
+            assert (node, name) not in pins
+            pins[node, name] = (guid, value[1] if value else None, targets)
+    return members, pins
+
+def verify_routes(data, rows):
+    members, pins = parse_graph(data)
+    def literal(node, name):
+        _, value, links = pins[node, name]
+        assert not links, (node, name)
+        return value
+
+    def follow(node, output, kind, input_name):
+        source, _, links = pins[node, output]
+        assert len(links) == 1, (node, output)
+        target, guid = links[0]
+        assert members[target] == kind, (node, kind, target)
+        actual, _, back = pins[target, input_name]
+        assert actual == guid and back == [(node, source)], (node, output, target)
+        return target
+
+    for event, operation in [
+        ("RegisterMCMSettings", "RegisterModSetting"),
+        ("RegisterMCMDefaultSettings", "RegisterDefaultModSetting"),
+        ("ApplyMCMSettings", "GetModSetting"),
+    ]:
+        current, = [name for name, kind in members.items() if kind == event]
+        if event == "RegisterMCMSettings":
+            current = follow(current, "then", "AddUniqueModID", "execute")
+            assert literal(current, "ModID") == "ExpSystemRanks"
+        for row in rows:
+            current = follow(current, "then", operation, "execute")
+            sid = row["Setting ID"]
+            assert literal(current, "ModID") == "ExpSystemRanks"
+            assert literal(current, "SettingID") == sid, (operation, sid, current)
+            if operation != "GetModSetting":
+                assert literal(current, "IntValue") == row["Default"], (operation, sid)
+                continue
+            clamp = follow(current, "IntegerValue", "Max", "A")
+            assert literal(clamp, "B") == "0", sid
+            convert = follow(clamp, "ReturnValue", "Conv_IntToString", "InInt")
+            concat = follow(convert, "ReturnValue", "Concat_StrStr", "B")
+            assert literal(concat, "A") == row["Command prefix"], (sid, literal(concat, "A"))
+            command = follow(concat, "ReturnValue", "ExecuteConsoleCommand", "Command")
+            assert follow(current, "then", "ExecuteConsoleCommand", "execute") == command, sid
+            current = command
+        assert not pins[current, "then"][2], event
+
+verify_routes(text, rows)
+
+# These controls bypass the file hash deliberately. All keep the prefix set.
+def require_rejection(data, reason):
+    assert data != text
+    try:
+        verify_routes(data, rows)
+    except AssertionError as exc:
+        expected = (("RegisterModSetting", "Trainee") if reason == "wrong registration default"
+                    else ("Trainee", "ESRSetRankThreshold 3 "))
+        assert exc.args == (expected,), (reason, exc.args)
+        return
+    raise AssertionError("Undetected MCM route error: " + reason)
+
+def swap_values(data, first, second):
+    assert data.count(first) == data.count(second) == 1
+    marker = "__ESR_SWAP__"
+    assert marker not in data
+    return data.replace(first, marker).replace(second, first).replace(marker, second)
+
+require_rejection(swap_values(text, 'DefaultValue="ESRSetRankThreshold 2 "',
+                              'DefaultValue="ESRSetRankThreshold 3 "'), "prefix swap")
+require_rejection(text.replace(',DefaultValue="2000"', ',DefaultValue="3000"', 1),
+                  "wrong registration default")
+
+# Exchange the two getter-to-Max edges in both directions. Each individual
+# edge is still reciprocal, but the values now reach the wrong commands.
+def crossed_ranks(data):
+    members, pins = parse_graph(data)
+    def endpoints(sid):
+        getter, = [n for n, kind in members.items()
+                   if kind == "GetModSetting" and pins[n, "SettingID"][1] == sid]
+        guid, _, ((clamp, target),) = pins[getter, "IntegerValue"]
+        return getter + " " + guid, clamp + " " + target
+    for first, second in zip(endpoints("Trainee"), endpoints("Experienced")):
+        data = swap_values(data, first, second)
+    return data
+
+require_rejection(crossed_ranks(text), "crossed rank values")
+print("PASS ESR-006/007: 94 registrations and 47 full MCM command routes; 3 negative controls")
+
 assets = {
     "NewContent.pak": "9fd40d7de1bdf862ea81743d66ab443ab793a8a1",
     "NewContent.ucas": "8313eba7abc7e41eedaa7000ddec8edc5f33b596",
