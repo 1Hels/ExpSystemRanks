@@ -649,11 +649,15 @@ static ManagerScan manager_scan;
 static int manager_scan_reject(const char *why){
  manager_scan.active=0;scan_incomplete=1;str("MANAGER_SCAN_INCOMPLETE ");str(why);str("\r\n");return 0;
 }
+static int manager_header_valid(const unsigned char *h){
+ D max=u32(h+16),num=u32(h+20),mc=u32(h+24),nc=u32(h+28);
+ return from(h)&&num&&num<=max&&max<=16000000&&nc&&nc<=mc&&mc<=1024&&(U)nc*65536>=num;
+}
 static int scan(U base){
  U arr=base+profile->gobj+0x10;unsigned char hdr[32];
  if(!rd(arr,hdr,32))return manager_scan_reject("array read");
  U chunks=from(hdr);D max=u32(hdr+16),num=u32(hdr+20),mc=u32(hdr+24),nc=u32(hdr+28);
- if(!chunks||!num||num>max||max>16000000||!nc||nc>mc||mc>1024||(U)nc*65536<num){
+ if(!manager_header_valid(hdr)){
   hold_xp("invalid object array");return manager_scan_reject("array layout");
  }
  ManagerScan *s=&manager_scan;
@@ -693,11 +697,11 @@ static int scan(U base){
   s->cursor+=n;budget-=n;
   if(started&&perf_elapsed(started,perf_clock())>=MANAGER_SCAN_US)break;
  }
- if(!rd(arr,hdr,32)||from(hdr)!=chunks||u32(hdr+20)<s->limit)return manager_scan_reject("registry changed during slice");
+ if(!rd(arr,hdr,32)||!manager_header_valid(hdr)||from(hdr)!=chunks||u32(hdr+20)<s->limit)return manager_scan_reject("registry changed during slice");
  if(s->cursor<s->limit||u32(hdr+20)>s->limit)return 0;
  D last=(s->limit-1)/65536;
  for(D ci=0;ci<=last;ci++)if(!s->seen_chunks[ci]||q(chunks+8ULL*ci)!=s->seen_chunks[ci])return manager_scan_reject("registry chunk replaced before commit");
- if(!rd(arr,hdr,32)||from(hdr)!=chunks||u32(hdr+20)!=s->limit)return manager_scan_reject("registry changed before commit");
+ if(!rd(arr,hdr,32)||!manager_header_valid(hdr)||from(hdr)!=chunks||u32(hdr+20)!=s->limit)return manager_scan_reject("registry changed before commit");
  for(int k=0;k<3;k++)if(s->matches[k]==1&&!valid_binding(s->found[k]))return manager_scan_reject("manager invalid before commit");
  if(s->identified==1&&!valid_binding(s->analytics))return manager_scan_reject("analytics invalid before commit");
  field("validObjects=",s->valid);field("size830Candidates=",s->candidates);field("identified_live=",s->identified);for(int k=0;k<3;k++){str("MANAGER ");str(manager_names[k]);metric(" matches=",s->matches[k]);}

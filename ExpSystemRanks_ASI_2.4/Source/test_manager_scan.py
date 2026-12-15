@@ -22,6 +22,7 @@ static U bound,boundcls,bounditem;static D boundserial,boundindex,reject_count;
 static int scan_incomplete,names_ok=1;
 static unsigned count=8192,chunk_reads,objects_read,holds,clock_mode,fail_name,fail_read,duplicate,clock_calls;
 static U chunk=0x200000,clock_ms=1000;
+static unsigned header_reads,bad_header_at,bad_header_mode;
 static void field(const char*s,U x){(void)s;(void)x;}
 static void metric(const char*s,U x){(void)s;(void)x;}
 static void hex(U x){(void)x;}
@@ -53,7 +54,7 @@ static int name(U id,char*out){if(fail_name&&id==4)return 0;strcpy(out,id>=4?"An
 static int valid_binding(Binding b){return b.obj&&b.item>=chunk&&b.item<chunk+24ULL*count;}
 static int rd(U a,void*out,U n){
  memset(out,0,n);
- if(a==0x11010&&n==32){w64(out,0x12000);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);return 1;}
+ if(a==0x11010&&n==32){w64(out,0x12000);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);header_reads++;if(header_reads==bad_header_at){if(bad_header_mode==1)w32((char*)out+16,count-1);if(bad_header_mode==2)w32((char*)out+28,0);if(bad_header_mode==3)w32((char*)out+24,1025);if(bad_header_mode==4)w32((char*)out+28,2);if(bad_header_mode==5)w32((char*)out+16,16000001);if(bad_header_mode==6){w32((char*)out+16,131072);w32((char*)out+20,65537);}}return 1;}
  if(a>=chunk&&a<chunk+24ULL*count&&n%24==0){chunk_reads++;objects_read+=n/24;if(fail_read)return 0;D first=(D)((a-chunk)/24);
   for(unsigned k=0;k<(duplicate?5:4);k++)if(ix(k)>=first&&ix(k)<first+n/24)w64((char*)out+24ULL*(ix(k)-first),obj(k));
   return 1;}
@@ -65,7 +66,7 @@ int main(void){assert(scan(0x10000)&&bound==obj(3)&&objects_read==8192);
  puts("BASELINE NEGATIVE REPRO: actual source scan reads full 8192-item registry in one worker iteration");}
 '''
 new=mock+body+r'''
-static void reset(void){manager_scan=(ManagerScan){0};bound=0;for(int i=0;i<3;i++)managers[i]=(Binding){0};objects_read=chunk_reads=holds=clock_mode=fail_name=fail_read=duplicate=clock_calls=0;scan_incomplete=0;count=8192;chunk=0x200000;}
+static void reset(void){manager_scan=(ManagerScan){0};bound=0;for(int i=0;i<3;i++)managers[i]=(Binding){0};objects_read=chunk_reads=holds=clock_mode=fail_name=fail_read=duplicate=clock_calls=0;scan_incomplete=0;count=8192;chunk=0x200000;header_reads=bad_header_at=bad_header_mode=0;}
 int main(void){
  reset();assert(!scan(0x10000)&&manager_scan.active&&objects_read==4096&&!bound&&!managers[0].obj);
  assert(scan(0x10000)&&!manager_scan.active&&bound==obj(3)&&managers[0].obj==obj(0)&&objects_read==8192);
@@ -78,8 +79,46 @@ int main(void){
  puts("PASS actual sliced manager discovery: item/time budget, no partial publish, duplicate/replaced chunk/name/read failure rejected, registry growth");
 }
 '''
+
+# The immediate parent already slices discovery, but incompletely validates
+# its header at both post-slice and final publication boundaries.
+reset=new[new.index("static void reset(void)"):new.index("int main(void)",new.index("static void reset(void)"))]
+checks=r'''
+int main(void){
+ for(unsigned phase=4;phase<=5;phase++){
+  for(unsigned mode=1;mode<=5;mode++){
+   reset();bound=0xdead;managers[0].obj=0xbeef;
+   bad_header_at=phase;bad_header_mode=mode;
+   assert(!scan(0x10000)&&manager_scan.active);
+#ifdef PRIOR_HEADER
+   assert(scan(0x10000)&&bound==obj(3)&&!scan_incomplete);
+#else
+   assert(!scan(0x10000)&&scan_incomplete&&!manager_scan.active);
+   assert(bound==0xdead&&managers[0].obj==0xbeef);
+   bad_header_at=0;assert(!scan(0x10000));assert(scan(0x10000)&&bound==obj(3));
+#endif
+  }
+ }
+ reset();bad_header_at=4;bad_header_mode=6;
+ assert(!scan(0x10000));
+#ifdef PRIOR_HEADER
+ assert(!scan(0x10000)&&manager_scan.active&&!scan_incomplete);
+#else
+ assert(!scan(0x10000)&&!manager_scan.active&&scan_incomplete&&!bound);
+ bad_header_at=0;assert(!scan(0x10000));assert(scan(0x10000)&&bound==obj(3));
+#endif
+#ifdef PRIOR_HEADER
+ puts("BASELINE NEGATIVE REPRO: staged manager scan admits malformed post-slice/final header and defers invalid growth");
+#else
+ puts("PASS actual manager scan header validation: post-slice/final extent, retained binding and valid recovery");
+#endif
+}
+'''
+prior_header="#define PRIOR_HEADER 1\n"+mock+(root/"test_manager_header_baseline.inc").read_text()+reset+checks
+checked_header=mock+body+reset+checks
+
 with tempfile.TemporaryDirectory() as tmp:
- for label,code in (("baseline",old),("candidate",new)):
+ for label,code in (("baseline",old),("candidate",new),("prior_header",prior_header),("checked_header",checked_header)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label;c.write_text(code)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
