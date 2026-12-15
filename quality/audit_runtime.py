@@ -164,6 +164,7 @@ static struct {struct {unsigned char id[16];} sample;} death_binding;
 static unsigned char last_death_id[16];
 static D settings_generation,committed_generation,pending_count;
 #include "settings_status.h"
+#include "adapter_state.inc"
 static SettingsStatus settings_status;
 static int dispatch_degraded;
 static int xp_have,hold,exported,last_death_enabled,last_actual_rank=-1;
@@ -226,6 +227,9 @@ int main(void){
  before=exports;artifact_count=5;fail_write=1;sample();fail_write=0;sample();
  check("EXP-02",exports>=before+2&&emitted==595,"failed actual state WriteFile retries unchanged candidate");
  check("EXP-03",strstr(temp_text,"concurrent callback diagnostic")==0,"diagnostic writes never enter state payload");
+ check("META-01",strstr(temp_text,"edition=unknown\r\nversion=2.6.1\r\nbuild_stage=audit\r\n")!=0&&strstr(temp_text,"format_version=1\r\n"),"export explicitly distinguishes unknown adapter and audit version without changing format");
+ check("META-02",adapter_claim(ESR_ADAPTER_UE4SS)&&!adapter_claim(ESR_ADAPTER_ASI),"adapter provenance cannot change after first admission");export_state(lastframe,1);
+ check("META-03",strstr(temp_text,"edition=UE4SS\r\nversion=2.6.1\r\n")!=0,"actual export reports UE4SS instead of hardcoded ASI");
  unsigned prior_checks=frame_checks;sample();check("FRAME-01",frame_checks==prior_checks,"unchanged committed XP avoids second frame-wide read");
  artifact_count=6;frame_match=0;sample();check("FRAME-02",hold&&lastxp==595&&source_failure==0x400,"changed frame cannot commit when cross-source recheck rejects");
  frame_match=1;for(int i=0;i<4;i++)sample();check("FRAME-03",!hold&&lastxp==655,"four stable frames restore correct XP after incoherent read");

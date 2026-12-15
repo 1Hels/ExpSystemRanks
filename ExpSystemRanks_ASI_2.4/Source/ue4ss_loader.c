@@ -3,6 +3,7 @@
 typedef void *H;typedef unsigned long D;typedef unsigned short W;
 #define IMP __declspec(dllimport)
 #include "bootstrap_log.h"
+#include "adapter_provenance.h"
 IMP H LoadLibraryExW(const W*,H,D);
 IMP void *GetProcAddress(H,const char*);
 IMP int FreeLibrary(H);
@@ -16,10 +17,10 @@ __declspec(dllexport) int luaopen_ESRBootstrap(void *lua){
  for(unsigned i=0;i<sizeof(tail)/sizeof(W);i++)path[n+i]=tail[i];
  H core=LoadLibraryExW(path,0,0x1100);
  if(!core){bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_LOAD\r\n");return 0;}
- int (*start)(void)=(int(*)(void))GetProcAddress(core,"ESR_Start");
+ int (*start)(unsigned)=(int(*)(unsigned))GetProcAddress(core,"ESR_StartWithEdition");
  int (*status)(void)=(int(*)(void))GetProcAddress(core,"ESR_Status");
  if(!start||!status){FreeLibrary(core);bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_EXPORTS\r\n");return 0;}
- int ok=start();
+ int ok=start(ESR_ADAPTER_UE4SS);
  int state=status();
  FreeLibrary(core);
  if(!ok||state==3)bootstrap_failure("ESR_BOOTSTRAP_FAILURE UE4SS CORE_START\r\n");

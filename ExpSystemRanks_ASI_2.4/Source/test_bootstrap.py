@@ -32,7 +32,18 @@ int WriteFile(H file,const void*buf,D len,D*written,void*ov){
  memcpy(appended,buf,len);appended[len]=0;*written=len;write_calls++;return 1;
 }
 int CloseHandle(H h){assert(h==(H)2||h==(H)3);close_calls++;return 1;}
+#ifdef BASELINE
 int ESR_Start(void){start_calls++;return scenario!=4&&scenario!=6;}
+#else
+int ESR_StartWithEdition(unsigned edition){
+#ifdef TEST_ASI
+ assert(edition==ESR_ADAPTER_ASI);
+#else
+ assert(edition==ESR_ADAPTER_UE4SS);
+#endif
+ start_calls++;return scenario!=4&&scenario!=6;
+}
+#endif
 static void reset(unsigned n){
  scenario=n;debug_calls=open_calls=write_calls=close_calls=free_calls=start_calls=0;appended[0]=0;
 }
@@ -45,7 +56,11 @@ H LoadLibraryExW(const W*path,H h,D flags){
 }
 void *GetProcAddress(H h,const char*name){
  assert(h==(H)1);
+#ifdef BASELINE
  if(!strcmp(name,"ESR_Start"))return scenario==3?0:(void*)&ESR_Start;
+#else
+ if(!strcmp(name,"ESR_StartWithEdition"))return scenario==3?0:(void*)&ESR_StartWithEdition;
+#endif
  assert(!strcmp(name,"ESR_Status"));
  return scenario==7?0:(void*)&core_status;
 }
@@ -93,6 +108,6 @@ with tempfile.TemporaryDirectory() as tmp:
         c=Path(tmp)/(label+".c")
         exe=Path(tmp)/label
         c.write_text(mock+src+win+check)
-        flags=["-DBASELINE"] if label=="baseline" else []
+        flags=["-DBASELINE"] if label=="baseline" else ["-DTEST_ASI"] if label=="asi" else []
         subprocess.run(["clang","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","-I",str(root.resolve()),*flags,str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)

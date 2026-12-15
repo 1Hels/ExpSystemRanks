@@ -11,7 +11,7 @@ source = (root / "probe.c").read_text()
 state = source[source.index("enum {CORE_COLD"):source.index("/* Only raw, validated sources under frozen bindings/rates.")]
 start = source.index("static D worker(void*p){")
 end = source.index("\nint DllMain(", start)
-body = (state + source[start:end]).replace("__declspec(dllexport) ", "")
+body = ((root / "adapter_state.inc").read_text() + state + source[start:end]).replace("__declspec(dllexport) ", "")
 assert "if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;" in source
 mock = r'''
 #include <assert.h>
@@ -70,19 +70,23 @@ static D worker_body(void *p){
 }
 static void reset(void){
  /* Isolated mocked process scenarios, not a production restart path. */
- core_started=CORE_COLD;core_module=(H)1;thread_calls=failure=immediate=body_ready=0;pending=0;
+ core_started=CORE_COLD;core_adapter=-1;core_module=(H)1;thread_calls=failure=immediate=body_ready=0;pending=0;
 }
 int main(void){
  const W expected[]=L"C:\\Games\\Stalker2\\Binaries\\Win64\\ExpSystemRanks.log";
  reset();assert(ESR_Status()==CORE_COLD);
- assert(ESR_Start()==1 && ESR_Status()==CORE_STARTING);
+ assert(ESR_StartWithEdition(99)==0&&ESR_Status()==CORE_COLD&&!thread_calls);
+ assert(ESR_StartWithEdition(ESR_ADAPTER_ASI)==1&&ESR_Status()==CORE_STARTING);
+ assert(adapter_name()[0]=='A'&&ESR_StartWithEdition(ESR_ADAPTER_UE4SS)==0&&ESR_Start()==0);
  for(unsigned i=0;i<sizeof(expected)/sizeof(W);i++)assert(path[i]==expected[i]);
- assert(thread_calls==1 && ESR_Start()==1 && thread_calls==1);
+ assert(thread_calls==1&&ESR_StartWithEdition(ESR_ADAPTER_ASI)==1&&thread_calls==1);
  pending(0);
- assert(ESR_Status()==CORE_FAILED && ESR_Start()==0 && thread_calls==1);
- puts("PASS deferred worker rejection; duplicate start does not recreate worker");
+ assert(ESR_Status()==CORE_FAILED&&ESR_StartWithEdition(ESR_ADAPTER_ASI)==0&&thread_calls==1);
+ puts("PASS deferred worker rejection; duplicate start does not recreate worker; mixed adapters rejected");
+ reset();assert(ESR_StartWithEdition(ESR_ADAPTER_UE4SS)==1&&adapter_name()[0]=='U');
+ assert(ESR_StartWithEdition(ESR_ADAPTER_ASI)==0&&thread_calls==1);
  reset();body_ready=1;
- assert(ESR_Start()==1 && ESR_Status()==CORE_STARTING);
+ assert(ESR_Start()==1 && ESR_Status()==CORE_STARTING&&adapter_name()[0]=='u');
  pending(0);
  assert(ESR_Status()==CORE_FAILED && ESR_Start()==0 && thread_calls==1);
  puts("PASS initial discovery readiness publication and terminal exit");
@@ -104,5 +108,5 @@ with tempfile.TemporaryDirectory() as tmp:
         c = Path(tmp) / (label + ".c")
         exe = Path(tmp) / label
         c.write_text(code)
-        subprocess.run(["clang","-std=c11","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
+        subprocess.run(["clang","-std=c11","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)

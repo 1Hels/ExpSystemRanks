@@ -11,6 +11,7 @@ IMP int WriteFile(H,const void*,D,D*,void*); IMP int CloseHandle(H); IMP H Creat
 IMP D GetEnvironmentVariableW(const W*,W*,D); IMP int MoveFileExW(const W*,const W*,D);
 static H logf, self; static W statepath[1024], temppath[1024]; static U image; static int names_ok=1; static W path[1024]; static unsigned char items[24*512];
 #include "game_profiles.h"
+#include "adapter_state.inc"
 static const GameProfile *profile;
 static const GameProfile *layout_profile;
 static int diagnostic_verbose;
@@ -138,7 +139,7 @@ static void export_state(const U*f,int ready){
  /* Invalidate the publication status before any write attempt. On failure
     the next unchanged complete frame must retry; last computed XP is separate. */
  exported=0;if(!statepath[0])return;H fh=CreateFileW(temppath,0x40000000,0,0,2,0x80,0);if(fh==(H)-1){str("STATE_EXPORT_REJECT open\r\n");return;}StateWriter writer={fh,0};
- state_str(&writer,"format_version=1\r\n");state_str(&writer,ready?"status=ready\r\n":"status=pending\r\n");state_str(&writer,dispatch_degraded?"game_callback_overrun=1\r\n":"game_callback_overrun=0\r\n");state_str(&writer,"settings_source=");state_str(&writer,settings_source_name(&settings_status));state_str(&writer,"\r\n");state_metric(&writer,"settings_generation=",settings_generation);state_str(&writer,"edition=ASI\r\nversion=1.0.1\r\nlanguage=");state_str(&writer,locales[locale_index].code);state_str(&writer,"\r\n");state_metric(&writer,"death_penalty_per_death=",rates[39]);state_str(&writer,rates[39]?"death_penalty_enabled=true\r\n":"death_penalty_enabled=false\r\n");
+ state_str(&writer,"format_version=1\r\n");state_str(&writer,ready?"status=ready\r\n":"status=pending\r\n");state_str(&writer,dispatch_degraded?"game_callback_overrun=1\r\n":"game_callback_overrun=0\r\n");state_str(&writer,"settings_source=");state_str(&writer,settings_source_name(&settings_status));state_str(&writer,"\r\n");state_metric(&writer,"settings_generation=",settings_generation);state_str(&writer,"edition=");state_str(&writer,adapter_name());state_str(&writer,"\r\nversion=" ESR_RUNTIME_VERSION "\r\nbuild_stage=" ESR_BUILD_STAGE "\r\nlanguage=");state_str(&writer,locales[locale_index].code);state_str(&writer,"\r\n");state_metric(&writer,"death_penalty_per_death=",rates[39]);state_str(&writer,rates[39]?"death_penalty_enabled=true\r\n":"death_penalty_enabled=false\r\n");
  if(ready){D tier=1;while(tier<8&&f[0]>=thresholds[tier])tier++;state_metric(&writer,"experience=",f[0]);state_metric(&writer,"experience_before_death_penalty=",last_death_base);state_metric(&writer,"death_penalty_total=",last_death_total);state_str(&writer,"death_campaign_id=");if(last_death_enabled){char h[33];for(int i=0;i<16;i++){h[i*2]="0123456789ABCDEF"[last_death_id[i]>>4];h[i*2+1]="0123456789ABCDEF"[last_death_id[i]&15];}h[32]=0;state_str(&writer,h);}else state_str(&writer,"NONE");state_str(&writer,"\r\n");if(tier<8)state_metric(&writer,"next_rank_experience=",thresholds[tier]);else state_str(&writer,"next_rank_experience=MAX\r\n");state_metric(&writer,"experience_to_next_rank=",tier<8?thresholds[tier]-f[0]:0);state_str(&writer,"experience_display=");state_dec(&writer,f[0]);state_str(&writer," / ");if(tier<8)state_dec(&writer,thresholds[tier]);else state_str(&writer,"MAX");state_str(&writer,"\r\n");state_metric(&writer,"gamma_tier=",tier);state_str(&writer,"gamma_title_ru=");state_utf8(&writer,locales[1].tier[tier-1]);state_str(&writer,"\r\ngamma_title_en=");state_utf8(&writer,locales[0].tier[tier-1]);state_str(&writer,"\r\ngamma_title_localized=");state_utf8(&writer,locales[locale_index].tier[tier-1]);state_str(&writer,"\r\n");if(last_actual_rank<0)state_str(&writer,"game_rank=-1\r\n");else state_metric(&writer,"game_rank=",last_actual_rank);state_metric(&writer,"game_rank_target=",rank_for_xp(f[0]));state_metric(&writer,"kills_total=",f[1]);state_metric(&writer,"core_xp=",f[2]);state_metric(&writer,"main_quests=",f[3]);state_metric(&writer,"side_quests=",f[4]);state_metric(&writer,"hours=",f[5]);state_metric(&writer,"locations=",f[6]);state_metric(&writer,"hubs=",f[7]);state_metric(&writer,"regions=",f[8]);}
  int ok=!writer.failed;if(!CloseHandle(fh))ok=0;if(!ok||!MoveFileExW(temppath,statepath,9))str("STATE_EXPORT_REJECT\r\n");else{exported=ready?2:1;last_export_lang=locale_generation;}
 }
@@ -727,7 +728,7 @@ static int scan(U base){
 /* Invalidate the prior session's exported snapshot before discovery may
    reject an otherwise valid executable. Preserve the existing pending format. */
 static void state_path_init(void){D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;}
-static int worker_initialize(U *base_out,D *pe_out){worker_log_thread=GetCurrentThreadId();self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");goto failed;}state_path_init();const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");goto failed;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");goto failed;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");goto failed;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");*base_out=base;*pe_out=pe;return 1;
+static int worker_initialize(U *base_out,D *pe_out){worker_log_thread=GetCurrentThreadId();self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core " ESR_RUNTIME_VERSION " " ESR_BUILD_STAGE "\r\n");str("ESR_ADAPTER=");str(adapter_name());str("\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");goto failed;}state_path_init();const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");goto failed;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");goto failed;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");goto failed;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");*base_out=base;*pe_out=pe;return 1;
  failed:if(logf!=(H)-1)CloseHandle(logf);return 0;
 }
 enum {CORE_COLD=0,CORE_STARTING=1,CORE_READY=2,CORE_FAILED=3};
@@ -864,7 +865,8 @@ static D worker(void*p){
 static H core_module;
 /* Both loaders call this entry. Once started, core remains resident until
    process exit. Hot-reload of the Lua wrapper cannot create another worker. */
-__declspec(dllexport) int ESR_Start(void){
+__declspec(dllexport) int ESR_StartWithEdition(unsigned edition){
+ if(!adapter_claim(edition))return 0;
  long expected=CORE_COLD;
  if(!__atomic_compare_exchange_n(&core_started,&expected,CORE_STARTING,0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))
   return expected==CORE_STARTING||expected==CORE_READY;
@@ -875,10 +877,12 @@ __declspec(dllexport) int ESR_Start(void){
  const W suffix[]=L"ExpSystemRanks.log";
  for(unsigned i=0;i<sizeof(suffix)/sizeof(W);i++)path[n+i]=suffix[i];
  H pinned=0;
- if(!GetModuleHandleExW(5,(const W*)(U)&ESR_Start,&pinned))goto failed;
+ if(!GetModuleHandleExW(5,(const W*)(U)&ESR_StartWithEdition,&pinned))goto failed;
  H t=CreateThread(0,0,worker,0,0,0);
  if(!t)goto failed;
  CloseHandle(t);return ESR_Status()!=CORE_FAILED;
  failed:__atomic_store_n(&core_started,CORE_FAILED,__ATOMIC_RELEASE);return 0;
 }
+/* Legacy adapter compatibility, with honest unknown provenance. */
+__declspec(dllexport) int ESR_Start(void){return ESR_StartWithEdition(ESR_ADAPTER_UNKNOWN);}
 int DllMain(H m,D reason,void*r){(void)r;if(reason==1)core_module=m;return 1;}

@@ -19,8 +19,8 @@ static unsigned char last_death_id[16];
 static W statepath[2]={1},temppath[2]={2};
 static const W dummy[]={0};
 static struct{const char*code;const W*tier[8];}locales[2]={{"en",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy}},{"ru",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy}}};
-static int wrong_log;
-static void str(const char*s){(void)s;if(logf==(H)2)wrong_log=1;}
+static int wrong_log,old_metadata;
+static void str(const char*s){if(strstr(s,"edition=ASI\r\nversion=1.0.1\r\n"))old_metadata=1;if(logf==(H)2)wrong_log=1;}
 static void dec(U x){(void)x;}
 static void metric(const char*s,U x){(void)s;(void)x;}
 static D rank_for_xp(U xp){(void)xp;return 0;}
@@ -31,7 +31,8 @@ static int MoveFileExW(const W*a,const W*b,D flags){(void)a;(void)b;(void)flags;
 check=r'''
 int main(void){
  U f[9]={0};export_state(f,1);
- assert(wrong_log&&logf==(H)1&&exported==2);
+ assert(wrong_log&&old_metadata&&logf==(H)1&&exported==2);
+ puts("BASELINE NEGATIVE REPRO: export hardcodes ASI and version 1.0.1 without adapter evidence");
  puts("BASELINE NEGATIVE REPRO: state export temporarily redirects global diagnostic handle");
  return 0;
 }

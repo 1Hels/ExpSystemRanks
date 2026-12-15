@@ -120,3 +120,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-029 parameter guard `93d2e59378d8` CI 49482605392 PASS, 72/0/0, corpus/AST/x64. ESR-030 automatic metadata slices candidate pending; no claim of F7/performance closure.
 
 - ESR-030 metadata first CI 49483013381 FAIL baseline fixture (synthetic Pawn overlapped ClassPrivate). Fix mock offset, not old function or assertions. Independent audit/corpus/ownership/x64 passed; full gate still red pending rerun.
+
+- ESR-034 provenance candidate: actual adapter admission, loader edition handoff, export metadata tests added; preserve format 1. No package; CI pending.

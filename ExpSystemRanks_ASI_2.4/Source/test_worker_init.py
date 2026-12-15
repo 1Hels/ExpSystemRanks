@@ -19,6 +19,8 @@ static H self,logf;
 #ifndef BASELINE
 static D worker_log_thread;
 static D GetCurrentThreadId(void){return 123;}
+#include "adapter_provenance.h"
+static const char*adapter_name(void){return "unknown";}
 #endif
 static U image;
 static W path[1024],statepath[1024],temppath[1024];
@@ -117,5 +119,5 @@ with tempfile.TemporaryDirectory() as tmp:
         exe=Path(tmp)/label
         c.write_text(mock+src+check)
         flags=["-DBASELINE"] if label=="baseline" else []
-        subprocess.run(["clang","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",*flags,str(c),"-o",str(exe)],check=True)
+        subprocess.run(["clang","-fshort-wchar","-Wall","-Wextra","-Werror","-fsanitize=address,undefined",*flags,"-I",str(root),str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
