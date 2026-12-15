@@ -6,6 +6,7 @@ on:
       - 'quality/audit_runtime.py'
       - 'quality/audit_ownership.py'
       - 'quality/audit_distribution.py'
+      - 'quality/audit_static.py'
       - 'quality/audit_mcm_asset.py'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Blueprint.txt'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Settings.csv'
@@ -50,6 +51,9 @@ jobs:
       - name: Inventory actual callback and worker global ownership
         if: always()
         run: python3 quality/audit_ownership.py
+      - name: Compiler static diagnostics (own C translation units)
+        if: always()
+        run: python3 quality/audit_static.py
       - name: Compile native binaries for audit only (no runtime distribution)
         if: always()
         run: |
@@ -68,5 +72,6 @@ jobs:
             quality/audit-result.json
             quality/ownership-report.json
             quality/distribution-inventory.json
+            quality/static-analysis-report.json
           if-no-files-found: error
           retention-days: 90
