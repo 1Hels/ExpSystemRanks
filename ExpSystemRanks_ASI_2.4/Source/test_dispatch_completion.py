@@ -39,7 +39,7 @@ static int last_actual_rank=-1,xp_have,hold,dispatch_job_timed;
 static U lastframe[9],language_next,dispatch_job_us[4];
 enum {PERF_RANK=0};
 static PerfSample perf_samples[4];
-static int context_ok,rank_ok,ui_job,ui_result,ui_rebind_requested,mcm_job,mcm_result,loss_stage;
+static int context_ok,rank_ok,ui_job,ui_result,ui_rebind_requested,mcm_job,mcm_result,loss_stage;static unsigned rank_checks;
 static D mcm_candidate_values[47];
 static unsigned mcm_cancels,ui_cancels,ui_reports,settings_verified,settings_invalid,ready_exports,pending_exports;
 static void rank_tick(void){}
@@ -56,7 +56,7 @@ static U q(U a){return a;}
 static int executable(U a){return a==tick_slot;}
 static U GetTickCount64(void){return clock_ms;}
 static int dispatch_context_ready(void){return context_ok;}
-static int dispatch_rank_context_ready(void){return context_ok&&rank_ok;}
+static int dispatch_rank_context_ready(void){rank_checks++;if(loss_stage==4&&rank_checks==2)context_ok=0;return context_ok&&rank_ok;}
 static void settings_status_publish(int v){if(v){settings_verified++;if(loss_stage==2)context_ok=0;}else settings_invalid++;}
 static void export_state(const U*f,int ready){(void)f;if(ready){ready_exports++;exported=2;}else{pending_exports++;exported=1;}}
 static void hold_xp(const char*s){(void)s;hold=1;export_state(0,0);}
@@ -72,7 +72,7 @@ static void reset(void){
  dispatch_running_warned=dispatch_degraded=0;exported=2;last_actual_rank=1;xp_have=1;hold=0;
  queued_rank_probe=queued_rank_allowed=queued_mcm=queued_ui=1;queued_language=0;queued_target=result_rank=3;result_code=0;
  queued_generation=committed_generation=settings_generation=0;rank_retry=(RankRetry){0};rank_schedule=(DispatchRankSchedule){0};
- context_ok=rank_ok=ui_job=mcm_job=mcm_result=1;ui_result=ui_rebind_requested=loss_stage=0;
+ context_ok=rank_ok=ui_job=mcm_job=mcm_result=1;ui_result=ui_rebind_requested=loss_stage=0;rank_checks=0;
  mcm_cancels=ui_cancels=ui_reports=settings_verified=settings_invalid=ready_exports=pending_exports=0;
 }
 '''
@@ -127,6 +127,8 @@ int main(void){
  puts("BASELINE NEGATIVE REPRO: context/rank lost during UI or MCM reporting still publishes completed result");
 #else
  assert(last_actual_rank==-1&&settings_verified==1&&!hold&&!ready_exports);
+ reset();loss_stage=4;dispatch_poll();
+ assert(rank_checks==2&&last_actual_rank==-1&&settings_invalid==1&&hold&&!ready_exports);
  reset();memcpy(mcm_candidate_values,rates,sizeof(rates));dispatch_poll();
  assert(last_actual_rank==3&&settings_verified==1&&!hold&&ready_exports==1);
  puts("PASS actual completion publication boundaries: context loss before MCM or after report holds XP, rank-only loss isolated, healthy ready export");

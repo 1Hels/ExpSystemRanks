@@ -324,20 +324,20 @@ static void dispatch_poll(void){
    settings_status_publish(0);hold_xp("player context changed before settings publication");
   }
   if(stale_result)mcm_cancel_job();else mcm_report();
-  if(!context_stale&&!dispatch_context_ready()){
-   context_stale=stale_result=stale_rank=1;last_actual_rank=-1;exported=0;
-   settings_status_publish(0);hold_xp("player context changed before rank publication");
-  }
+  if(queued_language)language_next=GetTickCount64()+dispatch_language_delay(locale_generation!=0);
   if(!stale_rank&&queued_rank_probe&&!dispatch_rank_context_ready()){
    stale_rank=1;last_actual_rank=-1;exported=0;
   }
-  if(state==3&&queued_rank_probe&&stale_rank){str("RANK_RESULT_STALE_AFTER_CALLBACK\r\n");}
- else if(state==3&&queued_rank_probe&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
-
-
-  if(queued_language)language_next=GetTickCount64()+dispatch_language_delay(locale_generation!=0);
+  /* A failed rank-context observation can also mean the player changed.
+     Check the general context last, before publishing any ready frame. */
+  if(!context_stale&&!dispatch_context_ready()){
+   stale_result=stale_rank=1;last_actual_rank=-1;exported=0;
+   settings_status_publish(0);hold_xp("player context changed before rank publication");
+  }
   int actual=queued_rank_probe?(!stale_rank&&result_code==0?result_rank:-1):last_actual_rank;
   if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(!stale_result&&xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}
+  if(queued_rank_probe&&stale_rank){str("RANK_RESULT_STALE_AFTER_CALLBACK\r\n");}
+ else if(queued_rank_probe&&(dispatch_verbose||result_command||result_code||result_rank!=(int)queued_target||(rank_retry.pending&&queued_rank_allowed))){metric("game_tick_calls=",tick_calls);metric("game_thread_id=",result_thread);metric("rank_probe_result=",(D)result_code);if(!result_code){metric("rank_before=",(D)result_before);metric("actual_game_rank=",(D)result_rank);metric("target_game_rank=",queued_target);metric("rank_command_sent=",result_command);str(result_rank==(int)queued_target?"RANK_SYNC_OK\r\n":"RANK_SYNC_PENDING\r\n");}else str("RANK_SYNC_REJECT invalid object/result or exception\r\n");}
  }
  if(queued_rank_probe&&(state==1||state==3))dispatch_rank_note(&rank_schedule,GetTickCount64(),rank_pawn.obj,rank_pawn.item,rank_pawn.serial,queued_target,queued_generation,state==3&&!stale_rank&&result_code==0&&result_rank==(int)queued_target);
  int attempted=queued_rank_allowed&&(state==1||state==3);
