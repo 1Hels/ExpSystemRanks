@@ -132,7 +132,11 @@ int WriteFile(H f,const void*p,D n,D*w,void*o){(void)f;(void)p;(void)n;(void)w;(
 int CloseHandle(H f){(void)f;assert(0);return 0;}
 void OutputDebugStringW(const W*p){assert(p[0]=='x'&&p[expected-1]=='x'&&!p[expected]);logged++;}
 static char message[159];
-int main(void){memset(message,'x',sizeof(message));CALL_BOUND(message);assert(logged==1);\n#ifndef PRIOR_BOUND\n char short_message[3]={'x','x','x'};expected=3;CALL_BOUND(short_message);assert(logged==2);\n#endif\n return 0;}
+int main(void){memset(message,'x',sizeof(message));CALL_BOUND(message);assert(logged==1);
+#ifndef PRIOR_BOUND
+ char short_message[3]={'x','x','x'};expected=3;CALL_BOUND(short_message);assert(logged==2);
+#endif
+ return 0;}
 '''
 with tempfile.TemporaryDirectory() as tmp:
  for label,source in (("prior_bound",(root/"test_bootstrap_log_bound_baseline.inc").read_text()),("bound_candidate",(root/"bootstrap_log.h").read_text())):
