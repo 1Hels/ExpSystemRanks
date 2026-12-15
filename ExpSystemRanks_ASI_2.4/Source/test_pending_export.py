@@ -297,3 +297,171 @@ with tempfile.TemporaryDirectory() as tmp:
  c.write_text(loop_mock+helper+context_helper+loop_overrun+worker_body+loop_checks)
  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
  subprocess.run([str(exe)],check=True)
+
+
+# Actual dispatcher completion and admission integrated into the worker loop.
+# UE calls, slot memory, writer and confirmed XP read are explicit boundaries.
+# Reuse the previously tested worker mocks, not the mocked dispatch decisions.
+d=(root/"dispatch.inc").read_text()
+m=(root/"mcm.inc").read_text()
+reflection=(root/"reflection.inc").read_text()
+poll_body=d[d.index("static void dispatch_poll(void){"):]
+install_body=d[d.index("static void dispatch_backoff("):d.index("static void dispatch_start(void){")]
+rank_due_body=d[d.index("static int rank_poll_due("):d.index("/* A claimed job")]
+mcm_poll_body=m[m.index("static int mcm_poll(void){"):m.index("static void mcm_execute(void){")]
+mcm_report_body=next(l for l in m.splitlines() if l.startswith("static void mcm_report("))
+ui_cancel_body=next(l for l in reflection.splitlines() if l.startswith("static void ui_cancel_job("))
+ui_stale_body=next(l for l in reflection.splitlines() if l.startswith("static void ui_mark_stale_completion("))
+integrated=loop_mock
+def replace_once(a,b):
+ global integrated
+ assert integrated.count(a)==1,a
+ integrated=integrated.replace(a,b)
+replace_once("static struct {int initialized;} rank_schedule;",'#include "dispatch_schedule.h"\nstatic DispatchRankSchedule rank_schedule;')
+replace_once("static void settings_status_publish(int v){assert(!v);invalidations++;}",'''
+static unsigned verified,ready_writes,pending_writes,failed_writes,file_generation,write_failures_left;
+static int file_status,file_rank;
+static void settings_status_publish(int v);
+''')
+replace_once("static void export_state(const U*f,int ready){assert(!f&&!ready);attempts++;exported=fail?0:1;}",'''
+static void export_state(const U*f,int ready){
+ attempts++;exported=0;
+ if(write_failures_left){write_failures_left--;failed_writes++;return;}
+ assert(!ready||f);if(ready)ready_writes++;else pending_writes++;
+ exported=file_status=ready?2:1;file_generation=settings_generation;
+}
+''')
+replace_once("static int mcm_poll_scheduled(U time){(void)time;mcm_calls++;if(fault==3)player=0;return 0;}","static int mcm_poll_scheduled(U time);")
+replace_once("static void stats(U o,D serial){assert(o==bound&&serial==boundserial&&auto_mode);stats_calls++;if(fault==5)player=0;}",'''
+static unsigned commit_on_sample;
+static U lastframe[9];
+static void stats(U o,D serial){
+ assert(o==bound&&serial==boundserial&&auto_mode);stats_calls++;
+ if(commit_on_sample&&stats_calls==commit_on_sample){
+  committed_generation=settings_generation;hold=0;export_state(lastframe,1);
+ }
+}
+''')
+replace_once("static void dispatch_start(void){dispatch_calls++;}","static void dispatch_start(void);")
+replace_once("static void dispatch_poll(void){polls++;}","static void dispatch_poll(void);")
+replace_once("static U q(U a){assert(a==rank_pc.obj+rank_pawn_offset);return rank_pawn.obj;}","static U q(U a){if(a==rank_pc.obj+rank_pawn_offset)return rank_pawn.obj;assert(a==rank_engine.obj);return 64;}")
+replace_once("static void settings_status_tick(U time){(void)time;}","static void settings_status_tick(U time);")
+replace_once(" if((scenario==3||scenario==6)&&loop_count==3){hook_installed=DISPATCH_QUARANTINED;request_ticket=TICKET_IDLE;dispatch_degraded=0;}"," if(scenario==6&&loop_count==3){request_ticket=ticket_phase(request_ticket,TICKET_DONE);}")
+replace_once(" if(scenario==7&&loop_count==1){settings_generation=1;exported=0;}","")
+integrated+=r'''
+#include <string.h>
+#include "rank_retry_policy.h"
+#include "perf_policy.h"
+#include "mcm_policy.inc"
+#include "settings_status.h"
+static SettingsStatus settings_status;
+static U dispatch_queue_deadline,dispatch_finished_at,dispatch_retry_at;
+static unsigned dispatch_failures,dispatch_queued;
+static int dispatch_running_warned,dispatch_verbose,dispatch_job_timed;
+static U tick_slot=64,tick_original=17,slot_value;
+static int queued_rank_probe,queued_rank_allowed,queued_mcm,queued_language,queued_ui;
+static D queued_target,queued_generation,tick_calls,result_thread;
+static int result_code,result_rank,result_before,result_command;
+static RankRetry rank_retry;
+static unsigned locale_generation,last_export_lang;
+static U language_next,dispatch_job_us[4];
+enum {PERF_RANK=0};static PerfSample perf_samples[4];
+static int ui_job,ui_result,ui_rebind_requested,mcm_job,mcm_result,mcm_requested;
+static D mcm_candidate_values[47];
+static unsigned installs,ui_reports,restore_conflict;
+static void rank_tick(void){}
+static void dec(U x){(void)x;}
+static void tick_cache_clear(void){}
+static void ui_report(void){if(ui_job)ui_reports++;ui_job=0;}
+static int executable(U a){return a==tick_slot;}
+static int change_slot(U expected,U replacement){
+ if(slot_value!=expected||restore_conflict)return 0;
+ slot_value=replacement;return 1;
+}
+static int dispatch_context_ready(void){return player;}
+static int dispatch_rank_context_ready(void){return player;}
+static D desired_rank(void){return 3;}
+static void settings_status_publish(int v){
+ if(v)verified++;else invalidations++;
+ if(settings_note(&settings_status,v,now))exported=0;
+}
+static void settings_status_tick(U time){if(settings_expire(&settings_status,time))exported=0;}
+static void mcm_status(int n,const char*s){(void)n;(void)s;}
+'''
+# Keep the real poll, backoff, install, rank gate and MCM request/report.
+integration_admit=r'''
+static void dispatch_start(void){
+ dispatch_calls++;
+ if(!dispatch_can_install(hook_installed)||now<dispatch_retry_at)return;
+ queued_rank_probe=rank_poll_due(now,0);
+ queued_mcm=mcm_job_pending();
+ if(!queued_rank_probe&&!queued_mcm)return;
+ queued_target=desired_rank();queued_generation=committed_generation;
+ queued_mcm=mcm_prepare_job();queued_rank_allowed=queued_rank_probe&&!queued_mcm;
+ queued_ui=queued_language=0;result_code=-1;
+ if(dispatch_install_prepared(tick_original,now))installs++;
+}
+static void init_dispatch(int mode,int phase,unsigned count){
+ loop_reset(mode,DISPATCH_IN_FLIGHT,count);
+ settings_status=(SettingsStatus){0};settings_note(&settings_status,1,now);
+ verified=ready_writes=pending_writes=failed_writes=write_failures_left=0;
+ file_status=2;file_generation=0;file_rank=1;commit_on_sample=0;
+ request_ticket=ticket_phase(ticket_next(0),phase);
+ dispatch_deadline=now+3000;dispatch_queue_deadline=now;dispatch_finished_at=now;
+ dispatch_retry_at=0;dispatch_failures=dispatch_queued=0;
+ dispatch_running_warned=dispatch_verbose=dispatch_job_timed=0;dispatch_degraded=0;
+ slot_value=(U)&rank_tick;restore_conflict=installs=ui_reports=0;
+ queued_rank_probe=queued_mcm=queued_ui=1;queued_rank_allowed=queued_language=0;
+ queued_target=result_rank=3;queued_generation=0;result_code=0;
+ ui_job=mcm_job=mcm_result=1;ui_result=ui_rebind_requested=mcm_requested=0;
+ locale_generation=last_export_lang=0;rank_retry=(RankRetry){0};rank_schedule=(DispatchRankSchedule){0};
+ rates[0]=1;memcpy(mcm_candidate_values,rates,sizeof(rates));mcm_candidate_values[0]=2;
+ mcm_poll_owner=mcm_manager;mcm_poll_next=now+10000;
+}
+static void run_integrated(void){
+ if(!setjmp(finish)){worker_body(0);assert(!"worker unexpectedly returned");}
+ assert(loop_count==limit&&ready_calls==1);
+}
+int main(void){
+ /* Healthy completion changes the settings, failed pending write is retried
+    before sampling; old generation cannot launch a rank command. */
+ init_dispatch(0,TICKET_DONE,1);write_failures_left=1;run_integrated();
+ assert(settings_generation==1&&!committed_generation&&rates[0]==2&&verified==1);
+ assert(failed_writes==1&&pending_writes==1&&!ready_writes&&file_status==1&&file_generation==1);
+ assert(!installs&&!mcm_job&&!ui_job&&ui_reports==1&&hook_installed==DISPATCH_IDLE);
+ init_dispatch(0,TICKET_DONE,10);commit_on_sample=4;run_integrated();
+ assert(settings_generation==1&&committed_generation==1&&ready_writes==1&&file_status==2&&file_generation==1);
+ assert(installs==1&&queued_rank_allowed&&queued_generation==1&&request_ticket==ticket_phase(ticket_next(ticket_next(0)),TICKET_QUEUED));
+ /* Expired queued job must requeue MCM, not publish or immediately reinstall. */
+ init_dispatch(0,TICKET_QUEUED,1);run_integrated();
+ assert(mcm_requested&&!mcm_job&&!ui_job&&!verified&&!ready_writes&&!pending_writes);
+ assert(dispatch_failures==1&&dispatch_retry_at==12000&&!installs&&hook_installed==DISPATCH_IDLE);
+ init_dispatch(0,TICKET_QUEUED,21);run_integrated();
+ assert(installs==1&&queued_mcm&&!queued_rank_allowed&&hook_installed==DISPATCH_IN_FLIGHT);
+ assert(ticket_state(request_ticket)==TICKET_QUEUED&&(request_ticket&~7ULL)==16);
+ /* ABORTED uses cancellation too. */
+ init_dispatch(0,TICKET_ABORTED,1);run_integrated();
+ assert(mcm_requested&&!mcm_job&&!ui_job&&dispatch_failures==1&&!installs);
+ /* A stale completion cannot publish or apply the candidate settings. */
+ init_dispatch(0,TICKET_DONE,1);player=0;run_integrated();
+ assert(hold&&file_status==1&&!ready_writes&&!settings_generation&&rates[0]==1);
+ assert(mcm_requested&&ui_rebind_requested&&last_actual_rank==-1&&!installs);
+ /* Restore conflict quarantines the dispatcher while raw XP remains active. */
+ init_dispatch(0,TICKET_QUEUED,25);restore_conflict=1;run_integrated();
+ assert(hook_installed==DISPATCH_QUARANTINED&&ticket_state(request_ticket)==TICKET_IDLE);
+ assert(stats_calls==2&&death_calls==2&&!installs&&mcm_requested&&!mcm_job);
+ /* Running callback cannot be cancelled even at the deadline. */
+ init_dispatch(0,TICKET_RUNNING,25);dispatch_deadline=now;run_integrated();
+ assert(hook_installed==DISPATCH_IN_FLIGHT&&ticket_state(request_ticket)==TICKET_RUNNING&&dispatch_degraded);
+ assert(mcm_job&&!mcm_requested&&!installs&&stats_calls==2&&!verified);
+ puts("PASS actual worker/dispatch/MCM integration: generation gate, failed pending retry, cancellation/requeue, stale completion, restore quarantine and running ownership");
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ c=Path(tmp)/"worker_dispatch.c";exe=Path(tmp)/"worker_dispatch"
+ # Place the actual worker before the finite-run entry point.
+ code=integrated+helper+context_helper+loop_overrun+ui_cancel_body+"\n"+ui_stale_body+"\n"+mcm_poll_body+mcm_report_body+"\n"+rank_due_body+install_body+poll_body+worker_body+integration_admit
+ c.write_text(code)
+ subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
+ subprocess.run([str(exe)],check=True)
