@@ -5,21 +5,26 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 s=(root/"probe.c").read_text()
-body=s[s.index("  int context=load_player_ready();if(!context)settings_status_publish(0);"):s.index("  int force_dispatch=0;")]
+body=s[s.index("  int context=load_player_ready();if(!context)worker_context_unavailable();"):s.index("  int force_dispatch=0;")]
 helper=s[s.index("static void pending_export_retry("):s.index("static int new_player_context(void);")]
+context_helper=s[s.index("static void worker_context_unavailable("):s.index("/* Only raw, validated sources")]
 mock=r'''
 #include <assert.h>
 #include <stdio.h>
 typedef unsigned long long U;
 static U pending_export_next,now;
-static unsigned attempts,fail,invalidations;
+static unsigned attempts,fail,invalidations,pending_count,holds;
+typedef struct {int ready;} DeathBinding;
+static DeathBinding death_binding;
+static int last_actual_rank=-1;
 static int xp_have,hold,exported,player;
 static unsigned settings_generation,committed_generation;
 static unsigned short statepath[2]={1};
 static int load_player_ready(void){return player;}
 static void settings_status_publish(int v){assert(!v);invalidations++;}
 static void export_state(const U*f,int ready){assert(!f&&!ready);attempts++;exported=fail?0:1;}
-static void reset(void){pending_export_next=now=attempts=invalidations=fail=0;xp_have=hold=player=0;exported=0;statepath[0]=1;}
+static void hold_xp(const char*s){(void)s;holds++;hold=1;pending_count=0;if(exported!=1)export_state(0,0);}
+static void reset(void){pending_export_next=now=attempts=invalidations=fail=pending_count=holds=0;xp_have=hold=player=settings_generation=committed_generation=0;exported=0;statepath[0]=1;death_binding.ready=0;last_actual_rank=-1;}
 '''
 checks=r'''
 int main(void){
@@ -46,7 +51,7 @@ int main(void){
 with tempfile.TemporaryDirectory() as tmp:
  for label,block in (("prior",(root/"test_pending_export_baseline.inc").read_text()),("candidate",body)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
-  c.write_text(mock+(helper if label=="candidate" else "")+"\nstatic void step(void){\n"+block+"\n}\n"+checks)
+  c.write_text(mock+((helper+context_helper) if label=="candidate" else "")+"\nstatic void step(void){\n"+block+"\n}\n"+checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR"] if label=="prior" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
 
@@ -79,6 +84,39 @@ int main(void){
 with tempfile.TemporaryDirectory() as tmp:
  for label,source in (("prior_generation",(root/"test_pending_generation_baseline.inc").read_text()),("generation_candidate",helper)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label
-  c.write_text(mock+source+"\nstatic void step(void){\n"+body+"\n}\n"+generation_checks)
+  c.write_text(mock+source+context_helper+"\nstatic void step(void){\n"+body+"\n}\n"+generation_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR_GENERATION"] if label=="prior_generation" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
+
+
+# Actual initial ordinary-worker observation. A prior load_context_poll
+# can have succeeded, then a later readiness observation can fail.
+context_checks=r'''
+int main(void){
+ reset();xp_have=1;last_actual_rank=3;exported=2;death_binding.ready=1;
+ step();
+#ifdef PRIOR_CONTEXT
+ assert(!hold&&exported==2&&last_actual_rank==3&&death_binding.ready&&!attempts);
+#else
+ assert(hold&&exported==1&&last_actual_rank==-1&&!death_binding.ready&&holds==1&&attempts==1);
+ now=100;step();assert(holds==1&&attempts==1);
+ player=1;now=200;step();assert(holds==1&&hold);
+#endif
+ reset();xp_have=hold=1;pending_count=2;exported=1;death_binding.ready=1;
+ step();
+#ifdef PRIOR_CONTEXT
+ assert(pending_count==2&&death_binding.ready&&!holds);
+ puts("BASELINE NEGATIVE REPRO: ordinary worker ignores failed readiness observation after earlier selection");
+#else
+ assert(!pending_count&&!death_binding.ready&&holds==1&&hold);
+ puts("PASS actual ordinary worker context invalidation: ready rank/XP and partial confirmation, no repeated hold");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,block in (("prior_context",(root/"test_worker_context_baseline.inc").read_text()),("context_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+helper+(context_helper if label=="context_candidate" else "")+"\nstatic void step(void){\n"+block+"\n}\n"+context_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR_CONTEXT"] if label=="prior_context" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

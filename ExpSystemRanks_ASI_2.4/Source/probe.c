@@ -781,6 +781,14 @@ enum {CORE_COLD=0,CORE_STARTING=1,CORE_READY=2,CORE_FAILED=3};
 static volatile long core_started;
 __declspec(dllexport) int ESR_Status(void){return (int)__atomic_load_n(&core_started,__ATOMIC_ACQUIRE);}
 static void core_mark_ready(void){__atomic_store_n(&core_started,CORE_READY,__ATOMIC_RELEASE);}
+/* A failed context observation cannot be ignored merely because a
+   preceding selection succeeded or the next observation recovers. */
+static void worker_context_unavailable(void){
+ if(last_actual_rank!=-1){last_actual_rank=-1;exported=0;}
+ settings_status_publish(0);
+ death_binding=(DeathBinding){0};
+ if((xp_have&&!hold)||pending_count)hold_xp("worker observed unavailable context");
+}
 /* Only raw, validated sources under frozen bindings/rates. No discovery,
    FName, engine calls, MCM reads, rank writes or PDA mutations here.
    A completed callback is still owned by the dispatcher until reaped. */
@@ -833,7 +841,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   if(ui_attempted>0)ui_attempted--;
   if(layout_cooldown)layout_cooldown--;
   load_context_poll();
-  int context=load_player_ready();if(!context)settings_status_publish(0);
+  int context=load_player_ready();if(!context)worker_context_unavailable();
   pending_export_retry(&pending_export_next,now);
   int force_dispatch=0;
   int game_jobs=dispatch_can_install(hook_installed);
@@ -866,6 +874,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
     if(done>0)force_dispatch=1;
    }
    load_context_poll();context=load_player_ready();
+   if(!context)worker_context_unavailable();
   }else if(!names_ok){
    metadata_scan.active=0;
    if(manual_audit){manual_audit=0;str("F7_METADATA_NAME_UNAVAILABLE\r\n");}

@@ -18,7 +18,7 @@ static int manual_pending=1,manual_audit,context=1,names_ok=1,rank_due,force_dis
 static int ui_attempted,icon_attempts,icon_tier,icon_xp_done,layout_attempts,layout_cooldown,sync_cooldown;
 static U now=100,base=1,bound,boundcls,bounditem,metadata_auto_next;
 static D pe,boundserial,boundindex,metadata_cause;
-static unsigned staged,old_calls,legacy_mutations,force_result,mode,reports;
+static unsigned staged,old_calls,legacy_mutations,force_result,mode,reports,context_invalidations;
 enum {PERF_REFLECTION,PERF_UI_SEARCH};
 static void str(const char*s){(void)s;}static void metric(const char*s,U x){(void)s;(void)x;}
 static void perf_report(int x){(void)x;reports++;}
@@ -34,9 +34,10 @@ static void opaque_set_probe(U b,D s){(void)b;(void)s;}
 static void external_layout_probe(void){}
 static void time_layout_probe(void){}
 static int recovery_due(RecoverySchedule*s,U n,unsigned c,int ctx){(void)s;(void)n;(void)c;(void)ctx;return 0;}
-static int metadata_scan_step(U n){(void)n;staged++;if(mode==1){metadata_scan.active=0;return -1;}if(staged%3==0){metadata_scan.active=0;return 1;}metadata_scan.active=1;return 0;}
+static int metadata_scan_step(U n){(void)n;staged++;if(mode==2)context=0;if(mode==1){metadata_scan.active=0;return -1;}if(staged%3==0){metadata_scan.active=0;return 1;}metadata_scan.active=1;return 0;}
 static void load_context_poll(void){}
 static int load_player_ready(void){return context;}
+static void worker_context_unavailable(void){assert(!context);context_invalidations++;}
 '''
 old=mock+"static void step(void){\n"+(root/"test_f7_baseline.inc").read_text()+"\n}\n"+r'''
 int main(void){
@@ -54,6 +55,8 @@ int main(void){
  mode=0;manual_pending=1;context=0;step();assert(manual_pending&&!manual_audit&&staged==4);
  context=1;step();assert(!manual_pending&&manual_audit&&staged==5);
  names_ok=0;step();assert(!manual_audit&&!metadata_scan.active&&staged==5&&!force_dispatch);
+ names_ok=1;context=1;manual_pending=1;mode=2;step();
+ assert(context_invalidations==1&&!context); /* post-discovery readiness loss */
  puts("PASS actual F7 scheduling: staged pass continuation, no separate live-mutating walk, complete/reject/name loss and delayed context");
 }
 '''
