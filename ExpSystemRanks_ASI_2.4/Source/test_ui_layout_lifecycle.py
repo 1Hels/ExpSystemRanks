@@ -6,7 +6,7 @@ import tempfile,subprocess
 root=Path(__file__).parent
 ui=(root/"ui.inc").read_text()
 refl=(root/"reflection.inc").read_text()
-newstate=ui[ui.index("static Binding layout_pair[2]"):ui.index("static U ui_named_child")]
+newstate=ui[ui.index("static Binding layout_pair[2]"):ui.index("static int ui_selection_class(")]
 newlayout=ui[ui.index("static int layout_same_override("):ui.index("static void ui_execute")]
 newpage=refl[refl.index("static int ui_commit_page(void)"):refl.index("static int ui_bind_page(")]
 mock=r'''
