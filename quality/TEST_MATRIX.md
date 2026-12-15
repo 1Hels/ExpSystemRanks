@@ -197,3 +197,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-017 CI 49506370454 and 49506725161 SUCCESS (visibility reader and exact rollback target, full gates). ESR-005/017 checked metadata/live-layout revalidation candidate: actual old/new resolver, valid zero offset and read faults; existing full setting publication fixture checks lost metadata and recovery. CI pending.
 
 - ESR-017 CI 49506894177 PASS actual old/new three-array orchestration; added final whole-transaction confirmation, late changes and exact save-array resolver replay. CI pending.
+
+- Audit checkpoint `ea711e55827726c70dff9e1adc030fa38b8afbeb`, CI 49507632055/job 152413793892 SUCCESS: 382/0/0, historical Lua 80/80, actual MCM identity/visibility/metadata/save-storage/three-array apply and rollback old/new replays, full 47-setting failure recovery, corpus/AST/x64/provenance/rebuild PASS. Vortex skipped. Exact hashes, intermediate successful CI and remaining gates in quality/results/2026-12-15-mcm-transaction-integrity.md. No game acceptance or package.
