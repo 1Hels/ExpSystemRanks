@@ -207,3 +207,80 @@ with tempfile.TemporaryDirectory() as tmp:
   c.write_text(tail_mock+context_helper+"\nstatic void step(void){\n"+block+"\n}\n"+tail_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_TAIL"] if label=="prior_tail" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
+
+
+# Entire actual ordinary worker loop, with a finite mocked process lifetime.
+# Individual engine calls, dispatcher completion and XP source reads are
+# injected boundaries; the real load/recovery/recalc policy is included.
+worker_body=s[s.index("static D worker_body(void*p){"):s.index("/* Every exit, including permanent",s.index("static D worker_body(void*p){"))]
+loop_mock=tail_mock.replace("typedef struct {unsigned attempts;} RecalcSchedule;",'#include "recalc_schedule.h"').replace("static unsigned recalc_interval(RecalcSchedule*r,D a,D b){(void)r;(void)a;(void)b;return 0;}","").replace("static void recalc_attempt(RecalcSchedule*r,D a,D b){(void)r;(void)a;(void)b;}","")+r'''
+#include <setjmp.h>
+#include "dispatch_recovery.h"
+#include "recovery_schedule.h"
+static int hook_installed,init_ok,ready_calls,loop_count,limit,scenario;
+static unsigned logs_drained,polls,overrun_calls,scans,meta_slices;
+static jmp_buf finish;
+static int names_ok=1,pc_matches=1,fn_matches=1,ui_manager_matches=1,mcm_matches=1,mcm_sub_matches=1,mcm_actor_matches=1;
+static int metadata_page_requested,ui_active_view_conflict,scan_incomplete,icon_attempts,layout_cooldown;
+static unsigned reject_count,xp_source_failure;
+static D rank_pawn_offset=16;
+static Binding rank_pc={21,1,2,1,1,64},rank_pawn={22,1,2,1,1,64};
+static Binding ui_manager={31,1,2,1,1,64},mcm_manager={32,1,2,1,1,64},mcm_subsystem={33,1,2,1,1,64},mcm_actor={34,1,2,1,1,64};
+static Binding managers[3]={{1,1,2,1,1,64},{2,1,2,1,1,64},{3,1,2,1,1,64}};
+static struct {int active;} metadata_scan,manager_scan;
+static int worker_initialize(U*b,D*p){*b=1;*p=2;return init_ok;}
+static void core_mark_ready(void){ready_calls++;}
+static int GetAsyncKeyState(int key){assert(key==0x76);return 0;}
+static void game_log_drain(void){logs_drained++;}
+static void dispatch_poll(void){polls++;}
+static void worker_overrun_sample(LoadSchedule*l,U*n,U time){(void)l;(void)n;(void)time;overrun_calls++;}
+static void settings_status_tick(U time){(void)time;}
+static void load_context_poll(void){}
+static U q(U a){assert(a==rank_pc.obj+rank_pawn_offset);return rank_pawn.obj;}
+static int rank_function_ok(void){return 1;}
+static int command_ok(void){return 1;}
+static int rebind_pawn_ready(void){return 0;}
+static int metadata_scan_step(U time){(void)time;meta_slices++;return 1;}
+static int scan(U b){assert(b==1);scans++;return 0;}
+static void Sleep(unsigned ms){
+ assert(ms==100);
+ loop_count++;now+=ms;
+ if(scenario==3&&loop_count==3)hook_installed=DISPATCH_QUARANTINED;
+ if(scenario==4&&loop_count==1)player=0;
+ if(scenario==4&&loop_count==4)player=1;
+ if(loop_count>=limit)longjmp(finish,1);
+}
+static void loop_reset(int mode,int phase,int count){
+ tail_reset(0);scenario=mode;hook_installed=phase;limit=count;
+ init_ok=1;ready_calls=loop_count=0;logs_drained=polls=overrun_calls=scans=meta_slices=0;
+ metadata_scan.active=manager_scan.active=0;sync_cooldown=ui_attempted=layout_cooldown=0;
+}
+'''
+loop_checks=r'''
+static void run(void){
+ if(!setjmp(finish)){worker_body(0);assert(!"worker unexpectedly returned");}
+ assert(loop_count==limit&&ready_calls==1&&logs_drained==(unsigned)limit);
+}
+int main(void){
+ loop_reset(0,DISPATCH_IDLE,25);init_ok=0;
+ assert(worker_body(0)==0&&!ready_calls&&!logs_drained&&!stats_calls);
+ loop_reset(0,DISPATCH_IDLE,25);run();
+ assert(stats_calls==2&&death_calls==2&&dispatch_calls==25&&!overrun_calls&&!polls&&!scans&&!meta_slices);
+ loop_reset(1,DISPATCH_IN_FLIGHT,25);run();
+ assert(polls==25&&overrun_calls==25&&!stats_calls&&!metadata_calls&&!mcm_calls&&!dispatch_calls);
+ loop_reset(2,DISPATCH_QUARANTINED,25);run();
+ assert(stats_calls==2&&death_calls==2&&!dispatch_calls&&!mcm_calls&&!ui_calls&&!overrun_calls);
+ loop_reset(3,DISPATCH_IN_FLIGHT,25);run();
+ assert(polls==3&&overrun_calls==3&&stats_calls==2&&death_calls==2&&!dispatch_calls&&!mcm_calls);
+ loop_reset(4,DISPATCH_IDLE,8);run();
+ assert(hold&&holds==1&&exported==1&&last_actual_rank==-1&&!death_binding.ready);
+ assert(dispatch_calls==5&&stats_calls==1&&death_calls==1);
+ puts("PASS actual worker_body orchestration: startup failure, idle, in-flight, quarantine, completion handoff and context recovery");
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ c=Path(tmp)/"worker_loop.c";exe=Path(tmp)/"worker_loop"
+ c.write_text(loop_mock+helper+context_helper+worker_body+loop_checks)
+ subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
+ subprocess.run([str(exe)],check=True)
