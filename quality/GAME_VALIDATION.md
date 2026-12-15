@@ -28,3 +28,6 @@ Use same copied save, hardware/driver, graphics, mod composition, route and dura
 
 ## Missing evidence before the private candidate can be admitted
 Original failing Steam configuration (complete existing local logs and exact game build/adapter/mod list); trusted live local-player/campaign evidence rather than guessed engine layout; owner decision for absent/unverified MCM and legacy mapping if unavailable; independent security/license/permission prerequisites per acceptance. No implication that game-only tests must already pass before private test packaging. Current test-only revision 06c5952, CI 49575192334; no playable package or game execution in this environment.
+
+## Local log comparison helper
+Run `python quality/summarize_game_log.py --self-test` from a source checkout. Then `python quality/summarize_game_log.py "old.log" "candidate.log"` on local copies. Input indices follow argument order; output does not include raw lines or file paths. Profile blocks are not independent launches; no automatic PASS inference. Pair with actual observed game stats, version/hash and configuration. Keep original logs private. See [historical comparison](results/2026-12-15-platform-incident-evidence.md).
