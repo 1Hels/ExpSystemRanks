@@ -63,3 +63,6 @@ Test installed-but-late MCM, missing MCM, valid settings, lost/expired verificat
 
 ## T11 alternate baseline evidence when original log is unavailable
 Use the existing release only (not the withdrawn or unapproved candidate) following [D01 experiment](results/2026-12-15-a09-followup-and-d01-reproduction.md). The starting XP need not be exactly 551. Compare qualifying in-game statistics and XP after each of six kills, capture full private journal and configuration, and classify the outcome. A successful baseline run does not demonstrate equivalence or resolve the original failure. No new game candidate is authorized by this experiment.
+
+### T07 — additional ESR-058 scenario
+On disposable backed-up test campaigns, verify the penalty with one campaign, then create another campaign and return to the original. If the count of stored campaigns changes, observe a renewed confirmation before multi-campaign penalty application. Test return to one campaign only with disposable test data; never delete the user's actual saves. Confirm penalty-off behavior and normal death increments on an unchanged campaign configuration. Record the exact configuration, XP and observed death count. Host results do not prove live campaign identity.

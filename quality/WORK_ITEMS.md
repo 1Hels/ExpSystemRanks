@@ -4,7 +4,7 @@
 
 | ID задачи | Блок | Вес | Зачтено | Статус | Результат / задача | Доказательство или требование | Критерий остатка и ответственный |
 |---|---|---:|---:|---|---|---|---|
-| H01 | История и реестр | 10 | 10 | Выполнено | 57 ID, исторические версии и сверка признаков отказов | 2026-12-15-priority-reconciliation.md | Новых баллов нет; сохранять всю историю |
+| H01 | История и реестр | 10 | 10 | Выполнено | 57 исторических ID + ESR-058, сверка версий и признаков отказов | 2026-12-15-priority-reconciliation.md | Новых баллов нет; сохранять всю историю |
 | A01 | Архитектура | 8 | 8 | HOST-PASS (объём ревизии) | Начисление XP, реальные функции чтения статистики, нулевая карта, восстановление | 2026-12-15-full-progression-integration.md; 2026-12-15-priority-reconciliation.md | Реальные игровые проверки учитываются отдельно |
 | A02 | Архитектура | 6 | 6 | HOST-PASS (объём ревизии) | Планировщик, очереди, сохранение контекста при отказах, публикация | 2026-12-15-worker-orchestration.md; 2026-12-15-dispatch-integration-and-protection.md | Работа движка не доказана |
 | A03 | Архитектура | 5 | 5 | HOST-PASS (объём ревизии) | КПК, жизненный цикл текста и виджетов, владение и обновление | 2026-12-15-ftext-static.md; 2026-12-15-row-lifecycle-and-binding.md | Фактическое отображение и память в игре отдельно |
@@ -79,3 +79,6 @@ Source review confirmed separate XP/UI readiness under A09. No new defect or new
 
 ## 2026-12-15 — public tracking of outstanding Steam XP report
 [GitHub Issue #1 (ESR-004)](https://github.com/1Hels/ExpSystemRanks/issues/1) created and verified open. Existing report from 2026-12-12, Steam 2.1.0 / ESR 2.6, fresh game reportedly starts at 551 XP and stops increasing after six kills; PDA fails to update. REPORT/BLOCKED for this particular incident; no new observation, no confirmed cause. Related ESR-002/029/039 remain separate; no duplicate ESR-ID assigned. Original journal unavailable, alternate baseline reproduction documented. No private attachments published. No code change, tests, closure or new credited points. Last tested runtime 93394478821a51b9aea73dab87ddcb7c8b856eef / CI 49600949197; overall 68/100, pretest 66/75 (88%).
+
+## 2026-12-15 — ESR-058: campaign-count confirmation
+New source-level defect, [Issue #2](https://github.com/1Hels/ExpSystemRanks/issues/2), fixed-source revision 848bfb3b2cadb4485b18527657ec2b7b9d1f1343. Exact previous policy locally reproduced the premature confirmation and failed the expected hold assertion; corrected policy passed under ASan/UBSan. Prior single-slot or differently sized campaign collection must not count as confirmation of a new multi-slot configuration. Ordinary death increments and single-slot behavior preserved. Full audit 49610984880 and additional screen 49610985052 pending at this checkpoint. No live campaign authority claim, no game test, no release or package. Added regression under existing A05/T07 scope, no new weighted points and no change to A08/D02. Current score 68/100, 66/75 (88%) pretest; stage 4/7. Total historical IDs 57 + new ESR-058. Last fully verified prior runtime 93394478821a51b9aea73dab87ddcb7c8b856eef until new CI evidence is inspected.
