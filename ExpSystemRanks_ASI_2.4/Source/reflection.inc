@@ -101,7 +101,7 @@ static int ui_auto_discover(void){if(ui_bound())return 1;U arr=image+(profile->g
    already verified engine dispatch target, but keeps its controller/pawn
    candidates separate from rank and death bookkeeping. Bounded by the
    validated object array; worker thread only, never on a game Tick. */
-static U ui_bootstrap_next;static Binding load_pc_hint;static D load_pc_offset;
+static U ui_bootstrap_next;static Binding load_pc_hint;static D load_pc_offset;static int load_early_conflict;
 static void ui_bootstrap_probe(U now){
  if(now<ui_bootstrap_next)return;
  ui_bootstrap_next=now+5000;
@@ -132,6 +132,7 @@ static void ui_bootstrap_probe(U now){
   }
  }
  if(!early_complete||!names_ok||q(arr)!=chunks||d(arr+0x14)<num){ui_reset_functions();str("UI_EARLY_DISCOVERY_INCOMPLETE; retry\r\n");return;}
+  load_early_conflict=pcs>1;
   ui_early_pc=pcs==1?pc:(Binding){0};ui_early_pawn=pcs==1?pawn:(Binding){0};ui_early_pawn_offset=pcs==1?poff:0;load_pc_hint=hints==1?hint:(Binding){0};load_pc_offset=hints==1?hoff:0;
  /* AllSettings reads need one unique manager; migration still needs all actors. */
  if(early_complete&&names_ok&&early_mcm_count[0]==1&&valid_binding(early_mcm[0])){
@@ -156,34 +157,43 @@ static Binding load_candidate(Binding pc,D off){
  if(!valid_binding(pc)||off>pc.size||pc.size-off<8)return (Binding){0};
  Binding b=capture_binding(q(pc.obj+off));return ui_controller_valid(pc,b,off)?b:(Binding){0};
 }
-static int load_player_ready(void){return ui_controller_valid(load_controller,load_pawn,load_pawn_offset);}
-/* Recheck worker-selected context against all currently readable hints on
-   the claimed callback. This is not a new local-player authority resolver. */
 static int dispatch_same_owner(Binding a,Binding b){return a.obj==b.obj&&a.item==b.item&&a.serial==b.serial;}
-static int dispatch_context_ready(void){
- if(!load_player_ready())return 0;
- Binding p=pc_matches==1?load_candidate(rank_pc,rank_pawn_offset):(Binding){0};
- if(p.obj&&(!dispatch_same_owner(rank_pc,load_controller)||!dispatch_same_owner(p,load_pawn)))return 0;
- p=load_candidate(load_pc_hint,load_pc_offset);
- if(p.obj&&(!dispatch_same_owner(load_pc_hint,load_controller)||!dispatch_same_owner(p,load_pawn)))return 0;
- p=load_candidate(ui_early_pc,ui_early_pawn_offset);
- if(p.obj&&(!dispatch_same_owner(ui_early_pc,load_controller)||!dispatch_same_owner(p,load_pawn)))return 0;
- return 1;
+/* A conflict is sticky for this selection, not a reason to fall back to a
+   third hint. Check current pawn backlinks, not the cached early pawn. */
+static int load_select_context(Binding *pc,Binding *pawn,D *off){
+ *pc=(Binding){0};*pawn=(Binding){0};*off=0;
+ if(pc_matches>1||load_early_conflict)return 0;
+ Binding candidates[3]={pc_matches==1?rank_pc:(Binding){0},load_pc_hint,ui_early_pc};
+ D offsets[3]={rank_pawn_offset,load_pc_offset,ui_early_pawn_offset};
+ for(unsigned i=0;i<3;i++){
+  Binding current=load_candidate(candidates[i],offsets[i]);
+  if(!current.obj)continue;
+  if(pawn->obj&&(!dispatch_same_owner(*pc,candidates[i])||!dispatch_same_owner(*pawn,current)||*off!=offsets[i])){
+   *pc=(Binding){0};*pawn=(Binding){0};*off=0;return 0;
+  }
+  *pc=candidates[i];*pawn=current;*off=offsets[i];
+ }
+ return pawn->obj&&ui_controller_valid(*pc,*pawn,*off);
 }
+/* Both the worker's XP commit and the game-thread admission must reject
+   contradictory readable hints. This is not a local-player authority proof. */
+static int load_player_ready(void){
+ Binding pc,pawn;D off;
+ return ui_controller_valid(load_controller,load_pawn,load_pawn_offset)&&load_select_context(&pc,&pawn,&off)&&
+        dispatch_same_owner(pc,load_controller)&&dispatch_same_owner(pawn,load_pawn)&&off==load_pawn_offset;
+}
+static int dispatch_context_ready(void){return load_player_ready();}
 static int dispatch_rank_context_ready(void){return dispatch_context_ready()&&dispatch_same_owner(rank_pc,load_controller)&&dispatch_same_owner(rank_pawn,load_pawn);}
 static void load_context_poll(void){
- Binding pc={0},pawn={0};D off=0;
- if(pc_matches==1){pawn=load_candidate(rank_pc,rank_pawn_offset);if(pawn.obj){pc=rank_pc;off=rank_pawn_offset;}}
- Binding alt=load_candidate(load_pc_hint,load_pc_offset);
- if(alt.obj&&(!pawn.obj||(pc.obj==load_pc_hint.obj&&pc.serial==load_pc_hint.serial))){pc=load_pc_hint;pawn=alt;off=load_pc_offset;}
- else if(alt.obj&&pawn.obj&&(pc.obj!=load_pc_hint.obj||pc.serial!=load_pc_hint.serial)){pc=(Binding){0};pawn=(Binding){0};off=0;}
- else if(!pawn.obj&&ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset)){pc=ui_early_pc;pawn=ui_early_pawn;off=ui_early_pawn_offset;}
- int old=load_pawn.obj!=0,changed=old&&(pawn.obj!=load_pawn.obj||pawn.serial!=load_pawn.serial);
+ Binding pc,pawn;D off;
+ if(!load_select_context(&pc,&pawn,&off)){pc=(Binding){0};pawn=(Binding){0};off=0;}
+ int old=load_pawn.obj!=0,changed=old&&(!dispatch_same_owner(pawn,load_pawn)||!dispatch_same_owner(pc,load_controller)||off!=load_pawn_offset);
  if(changed){hold_xp("player context changed or unavailable");death_binding=(DeathBinding){0};metric("XP_LOAD_CONTEXT_LOST_AT_MS=",GetTickCount64());}
  if(pawn.obj&&(!old||changed)){metric("XP_LOAD_CONTEXT_READY_AT_MS=",GetTickCount64());if(xp_have&&!hold)hold_xp("player context acquired");}
  load_controller=pc;load_pawn=pawn;load_pawn_offset=off;
  if(pawn.obj&&(!ui_controller_valid(ui_early_pc,ui_early_pawn,ui_early_pawn_offset))){ui_early_pc=pc;ui_early_pawn=pawn;ui_early_pawn_offset=off;}
 }
+
 static Binding load_metadata_owner;
 static void load_metadata_poll(void){
  Binding b=managers[0];if(!valid_binding(b))return;

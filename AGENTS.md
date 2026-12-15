@@ -40,3 +40,8 @@ Read this file before any change, build, packaging or delivery. These are owner 
 - Current audit baseline: `0ae54017c2b0f5265f32f8571d9ccd3a8f77f71e`.
   Alpha 2 is not accepted. Do not publish a new runtime artifact merely for
   changing documentation or to silence a failing audit test.
+
+## Continuous audit gate clarification (owner directive, 2026-12-15)
+- The instruction to continue without intermediate confirmation is a work-depth/cycle instruction, NOT permission to lower the acceptance gate or jump to packaging. Repeat review, negative reproduction, source correction, regression, independent re-review and coverage review until every available pre-game check is complete. A passing subset or a green CI is not sufficient. Record explicit blockers separately and do not classify unfinished offline work as game-only.
+- Battle Test 1 (1d25bce672cd) was prematurely prepared and is WITHDRAWN from recommended game testing. Preserve its evidence, do not distribute/recommend it. No new runtime candidate while reproducible offline P0/P1 defects, unresolved offline architectural review or incomplete pre-game coverage remain. No automatic packaging from this audit branch. Release gate remains unchanged.
+- End each execution report with exact verified results, outstanding blockers, next audit focus and recommended reasoning level (medium/high). Do not promise unbounded or background execution.
