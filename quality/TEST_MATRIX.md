@@ -538,3 +538,19 @@ Exact tested revision dcdce42d7eb58762efd49166155d194997f3ffd3, [CI 49629536077]
 
 ## T05 final evidence reconciliation — 2026-12-15
 Exact test revision `2c84ea47a556cb5a9d4c856d290feac79d4ff629`, [audit 49631633302](https://github.com/1Hels/ExpSystemRanks/actions/runs/49631633302), job 152854029769. Actual CI output at 19:48:50.9974632Z: `PASS T05 all-setting boundaries: 149 valid/invalid batch cases; input unchanged`. Legacy test inventory 99, independent inventory 672/0/0; the 149 boundary cases are nested test assertions, not 149 additional independent inventory entries. Windows smoke and additional screening 49631633336 completed successfully; identical four binary hash pairs. T05 HOST-PASS for isolated policy boundaries only, all four real-game combinations NOT RUN. The previous checkpoint is superseded by this verified result, not erased. No new runtime or packaging. See [final verification](https://github.com/1Hels/ExpSystemRanks/commit/cc6ab3ed617bf50c0c9330cc0e3ed725695a11f9).
+
+## T11/T01 — comparative Nexus report and post-update compatibility (2026-12-15)
+Source: [registered screenshots and issues](https://github.com/1Hels/ExpSystemRanks/commit/f62d3970b19f8fc17f6160bab99e891ce9e30000). These are separate observations, not accepted test runs.
+
+| Case | Exact scenario to verify | Reported reference outcome | Current evidence/status |
+|---|---|---|---|
+| T11-NX-A1 | ESR 2.4 UE4SS, Steam before reported update | Ready, XP 2421, localized PDA; threshold editing rejected | REPORT; full logs not inspected |
+| T11-NX-A2 | ESR 2.5 ASI, same earlier installation | Managers found; MCM pending; no progress | REPORT; native log overwritten; game-side log reportedly survives |
+| T11-NX-A3 | ESR 2.6 ASI, same earlier installation | Initial manager discovery empty; persistent invalid source | REPORT; native log overwritten; game-side log reportedly survives |
+| T11-NX-A4 | ESR 2.6 UE4SS, same earlier installation | Broken; do not infer ASI-identical root cause | REPORT; native log overwritten; game-side log reportedly survives |
+| T01-NX-A5 / ESR-059 | ESR 2.4 UE4SS, Steam build 27328483 after update, fresh prologue | Native build/layout rejected; pending; no XP/rank/PDA | REPORT; verify exact identity, supported startup or explicit safe refusal |
+| T01-NX-A6 | ESR 2.5/2.6 and eventual candidate, each adapter on updated Steam build | Unknown; not tested in submitted report | NOT RUN; compatibility verification needed before candidate game acceptance |
+| T11-NX-B | ESR 2.6, Steam 2.1.0, fresh game, adapter unspecified | 551 XP freezes after six kills | REPORT/BLOCKED; reporter lost logs after reinstall; require fresh equivalent reproduction, not the other reporter's archive |
+| T11-NX-C | ESR 2.4 vs 2.5/2.6, Steam, exact build/adapter unknown | 2.4 works, newer versions fail | REPORT; configuration and failure stage needed |
+
+Archive acquisition attempt: exact external share reference transcribed from private screenshot; browser retrieval reports inaccessible, direct download attempt failed DNS resolution in execution environment. Project/library search for new build and five-configuration manifest did not locate the archive. No conclusion that the share itself is broken; no archive bytes, manifest, executable or additional log content inspected. Owner must attach the existing approximately 174 KB archive directly (or supply its files). No personal identifiers or share URL published. Keep original files private and record anonymized evidence only after actual inspection. No runtime edits or new CI, no waiver. Last verified test SHA 2c84ea47a556cb5a9d4c856d290feac79d4ff629, CI 49631633302. Existing progress 68/100, 66/75 (88%) pretest; stage 4/7; reasoning high. The new compatibility report is explicitly unverified; weighted estimate not revised until scope and actual work are assessed. No release or package.
