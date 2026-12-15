@@ -6,6 +6,10 @@ on:
       - 'quality/audit_runtime.py'
       - 'quality/audit_ownership.py'
       - 'quality/audit_distribution.py'
+      - 'quality/audit_mcm_asset.py'
+      - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Blueprint.txt'
+      - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Settings.csv'
+      - 'ExpSystemRanks_2.0_and_2.1/**/Stalker2/Content/Paks/**'
       - 'quality/audit_lua_history.py'
       - 'ExpSystemRanks_UE4SS_2.4/**'
       - 'quality/fixtures/**'
@@ -37,6 +41,9 @@ jobs:
       - name: Historical UE4SS 2.4 actual Lua progression replay
         if: always()
         run: python3 quality/audit_lua_history.py
+      - name: Historical MCM graph, defaults and cooked asset provenance
+        if: always()
+        run: python3 quality/audit_mcm_asset.py
       - name: Read-only save parser and pinned compressed corpus (sanitizers)
         if: always()
         run: bash ExpSystemRanks_ASI_2.4/Source/run_save_audit.sh
