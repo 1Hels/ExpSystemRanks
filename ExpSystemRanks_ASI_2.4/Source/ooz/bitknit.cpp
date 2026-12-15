@@ -330,7 +330,7 @@ size_t Bitknit_Decode(const byte *src, const byte *src_end, byte *dst, byte *dst
     bits = (bits << 16) | *(uint16*)src, src += 2;
   a = (a << 16) | *(uint16*)src, src += 2;
   
-  bits2 = (1 << (n + 16)) | (a & ((1 << (n + 16)) - 1));
+  bits2 = (1u << (n + 16)) | (a & ((1u << (n + 16)) - 1u));
   
   if (dst == dst_start) {
     *dst++ = bits;
