@@ -241,3 +241,8 @@ Test-only: actual mcm_scan→mcm_execute→mcm_report on complete reversed 47-se
 
 ## ESR-037/040 pre-distribution inventory candidate
 Add audit-only actual four-binary PE/export/import check, read-only death-reader import restrictions, version/log markers, nine PNG and cooked package input checks, third-party notices and GPL text inventory, candidate MCM authoring file inventory and two independent clean builds in same CI toolchain with SHA256 comparison. No runtime ZIP, no license assignment, no external malware verdict. Combined-work licensing/permissions and independent security review remain explicit BLOCKED; cooked asset listing does not prove command execution. CI pending; differing binaries fail reproducibility gate.
+
+- ESR-005/006/012/013 `1d319fcb59b5` CI 49489945755/job 152353891590 SUCCESS: actual full 47-setting scan/execute/report, 141 missing/duplicate/invalid cases + six nonascending, min/max and restoration; actual UI pending/ready, failed setter/binding and 10k updates under synthetic setter; independent 352/0/0, corpus/AST/x64 PASS. No game acceptance.
+
+## ESR-039 cross-component MCM→analytics→PDA replay candidate
+Actual MCM report, sparse-map stats/progression/export, UI capture/update on same synthetic card identities. Both adapter identities, 15 cases each: pending startup, MCM rate and threshold generation change, coupon/blueprint increment, invalid source recovery, penalty and rollback, no identity churn. External game memory and UI setter mocked; actual MCM scan separately tested. No runtime edits; CI pending. This is not a full real worker/engine integration or measured game performance.

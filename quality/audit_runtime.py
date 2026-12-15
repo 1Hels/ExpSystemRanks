@@ -454,6 +454,67 @@ for edition,name in ((1,"stats-asi"),(2,"stats-ue4ss")):
     run(name,stats_code+"\n#define TEST_EDITION "+str(edition)+"\n"+stats_main)
 
 
+
+# Cross-component host replay: actual MCM report, actual raw analytics
+# progression/state publication, and actual UI snapshot/update functions.
+# Unreal setter, reflected MCM scan (covered separately), and game-memory
+# discovery remain synthetic boundaries.
+ui_src=(src/"ui.inc").read_text()
+mcm_src=(src/"mcm.inc").read_text()
+def ui_slice(a,b):
+    return ui_src[ui_src.index(a):ui_src.index(b,ui_src.index(a))]
+def source_line(src_text,anchor):
+    rows=[l for l in src_text.splitlines() if l.startswith(anchor)]
+    if len(rows)!=1: raise RuntimeError(anchor)
+    return rows[0]
+integration=stats_code.replace(
+    'static const W dummy[]={0};static struct {const char*code;const W*tier[8];} locales[2]={{"en",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy}},{"ru",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy}}};',
+    'static const W dummy[]={65,0};static struct {const char*code;const W*tier[8];const W*rank,*xp;} locales[2]={{"en",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy},dummy,dummy},{"ru",{dummy,dummy,dummy,dummy,dummy,dummy,dummy,dummy},dummy,dummy}};')
+integration+=r'''
+static Binding mcm_manager={1},utext[4]={{1},{2},{3},{4}};
+static int mcm_job,mcm_result;
+static D mcm_candidate_values[47],sync_cooldown;
+static D ui_job_thresholds[8],ui_job_generation,ui_locale_index,ui_locale_generation,ui_lasttier,ui_lastgen,ui_lastlang;
+static U ui_lastxp,ui_jobxp;
+static int ui_job_ready,ui_last_ready=-1;
+static W text[4][64];
+static int ui_set(int index,U o,const W*s){(void)o;unsigned i=0;while(s[i]&&i<63){text[index][i]=s[i];i++;}text[index][i]=0;return 1;}
+static int eqascii(const W*s,const char*t){while(*s&&*t)if(*s++!=(unsigned char)*t++)return 0;return !*s&&!*t;}
+'''
+integration+="\n"+line("static void settings_status_publish(")+"\n"+source_line(mcm_src,"static void mcm_report(")+"\n"
+integration+='#include "ui_policy.h"\n'+source_line(ui_src,"static int ui_data_ready(")+"\n"+ui_slice("static void ui_capture_job_data(","static int ui_bound(")+source_line(ui_src,"static void ui_num(")+"\n"+ui_slice("static int ui_update(","/* Walk the native WidgetTree")
+integration_main=r'''
+static void sample(void){fixture();stats(bound,boundserial);}
+static void recover(void){for(int i=0;i<4;i++)sample();}
+static void show(void){ui_capture_job_data();assert(ui_update(ui_jobxp,0));}
+static void setting(unsigned index,D value){
+ memcpy(mcm_candidate_values,rates,sizeof(rates));mcm_candidate_values[index]=value;mcm_job=mcm_result=1;mcm_report();
+}
+int main(void){
+ assert(adapter_claim(TEST_EDITION));
+ values[1]=2;values[10]=2;values[8]=1;values[9]=1;values[12]=1;values[11]=2;values[3]=5000;
+ show();check("PIPE-01",!ui_last_ready&&text[3][0]==0x2014,"same PDA card starts pending before XP commit");
+ recover();show();check("PIPE-02",ui_last_ready&&lastxp==615&&eqascii(text[3],"615 / 2000"),"actual analytics commit refreshes existing text bindings");
+ setting(30,70);show();check("PIPE-03",settings_generation==1&&committed_generation==0&&!ui_last_ready&&text[3][0]==0x2014,"new MCM generation blocks old confirmed display until recalculation");
+ sample();show();check("PIPE-04",committed_generation==1&&ui_lastgen==1&&lastxp==635&&eqascii(text[3],"635 / 2000"),"actual MCM rate applies to cumulative analytics without double counting");
+ setting(40,600);show();check("PIPE-05",!ui_last_ready&&lastxp==635,"threshold-only change also invalidates old display generation");
+ sample();show();check("PIPE-06",ui_last_ready&&ui_lasttier==2&&lastxp==635&&eqascii(text[3],"635 / 3000"),"new rank threshold updates PDA at constant XP");
+ values[3]+=2500;sample();show();check("PIPE-07",lastxp==636&&eqascii(text[3],"636 / 3000"),"coupon update on same open card");
+ blueprint_count++;sample();show();check("PIPE-08",lastxp==676&&eqascii(text[3],"676 / 3000"),"blueprint update on same open card");
+ fault=6;sample();show();check("PIPE-09",hold&&lastxp==676&&!ui_last_ready&&text[3][0]==0x2014,"invalid source hides stale XP, not card");
+ fault=0;recover();show();check("PIPE-10",!hold&&lastxp==676&&ui_last_ready&&eqascii(text[3],"676 / 3000"),"restored source refreshes same bindings");
+ setting(39,25);deaths=2;sample();show();check("PIPE-11",hold&&!ui_last_ready&&lastxp==676,"penalty decrease requires stable rebase");
+ for(int i=0;i<3;i++)sample();show();check("PIPE-12",!hold&&lastxp==626&&eqascii(text[3],"626 / 3000"),"confirmed death penalty reflected on existing card");
+ blueprint_count--;sample();show();check("PIPE-13",hold&&!ui_last_ready&&lastxp==626,"rollback cannot flash unconfirmed XP");
+ for(int i=0;i<3;i++)sample();show();check("PIPE-14",!hold&&lastxp==586&&ui_lasttier==1&&eqascii(text[3],"586 / 600"),"confirmed rollback updates XP and tier without new widget");
+ check("PIPE-15",utext[0].obj==1&&utext[1].obj==2&&utext[2].obj==3&&utext[3].obj==4,"text identities preserved throughout model boundary");
+ return 0;
+}
+'''
+for edition,name in ((1,"pipeline-asi"),(2,"pipeline-ue4ss")):
+    run(name,integration+"\n#define TEST_EDITION "+str(edition)+"\n"+integration_main)
+
+
 # Production species/weight validation against archived live map.
 ref=json.loads((root/"quality/fixtures/mutant_sid_weights.json").read_text())["rows"]
 species_line=next(line for line in p.splitlines() if line.startswith("static const char* species[]="))
