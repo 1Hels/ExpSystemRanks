@@ -135,3 +135,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-031 mount replay candidate: actual prior/current ui_execute fault injection and recovery added; CI pending. No package.
 
 - ESR-014/031 layout lifecycle: old/current actual layout_apply and ui_commit_page test, replaced box/page and partial setter failure. CI pending. No package.
+
+- ESR-031 mount `96d41bf7d974` CI 49486019690 PASS: 19 injected stages and old/new failure replay, 151/0/0, corpus/AST/x64. Candidate page/anchor replay pending; no package.

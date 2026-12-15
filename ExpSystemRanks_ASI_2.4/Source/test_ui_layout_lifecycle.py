@@ -8,7 +8,7 @@ ui=(root/"ui.inc").read_text()
 refl=(root/"reflection.inc").read_text()
 newstate=ui[ui.index("static Binding layout_pair[2]"):ui.index("static U ui_named_child")]
 newlayout=ui[ui.index("static void layout_apply(int fresh)"):ui.index("static void ui_execute")]
-newpage=next(x for x in refl.splitlines() if x.startswith("static int ui_commit_page(void)"))
+newpage=refl[refl.index("static int ui_commit_page(void)"):refl.index("static int ui_bind_page(")]
 mock=r'''
 #include <assert.h>
 #include <stdio.h>
@@ -27,6 +27,8 @@ static int writes[64],fail_write,fail_read,prepasses,remember_calls,remember_fai
 static Binding capture_binding(U o){return (Binding){o,1,o+100,1,(D)o,128};}
 static int valid_binding(Binding b){return b.obj&&b.obj!=dead;}
 static int ui_bound(void){return 1;}
+static int ui_anchor_conflict;
+static int ui_bindings_valid(Binding a,Binding b,Binding c,Binding d,Binding e){return a.obj&&b.obj&&c.obj&&d.obj&&e.obj;}
 static int ui_mounted(void){return umounted.obj!=0;}
 static int ui_fn_ok(int i){(void)i;return 1;}
 static unsigned short r16(U a){(void)a;return 4;}

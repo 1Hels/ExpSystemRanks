@@ -54,6 +54,10 @@ static int ui_values_dirty(int ready){
  return esr_ui_values_dirty(ui_last_ready,ready,ui_lastxp,lastxp,ui_lastgen,committed_generation,ui_lastlang,locale_generation);
 }
 
+static int ui_bindings_valid(Binding page,Binding tree,Binding sample,Binding panel,Binding artifact){
+ return valid_binding(page)&&ui_page_owner_ok(page.obj)&&valid_binding(tree)&&ui_ptr(page.obj,"WidgetTree")==tree.obj&&valid_binding(sample)&&valid_binding(panel)&&valid_binding(artifact)&&q(sample.obj+0x20)==tree.obj&&q(panel.obj+0x20)==tree.obj&&q(artifact.obj+0x20)==tree.obj&&ui_ancestor(sample.obj,panel.obj)&&ui_ancestor(artifact.obj,panel.obj);
+}
+
 static void ui_capture_job_data(void){
  ui_jobxp=lastxp;ui_job_ready=ui_data_ready();ui_job_generation=committed_generation;
  for(unsigned i=0;i<8;i++)ui_job_thresholds[i]=thresholds[i];
@@ -65,7 +69,7 @@ static void ui_publish_locale(void){
  locale_index=ui_locale_index;locale_generation=ui_locale_generation;
 }
 
-static int ui_bound(void){return valid_binding(upage)&&ui_page_owner_ok(upage.obj)&&valid_binding(utree)&&ui_ptr(upage.obj,"WidgetTree")==utree.obj&&valid_binding(usample)&&valid_binding(upanel)&&valid_binding(uartifact)&&q(usample.obj+0x20)==utree.obj&&q(upanel.obj+0x20)==utree.obj&&ui_ancestor(usample.obj,upanel.obj)&&ui_ancestor(uartifact.obj,upanel.obj);}
+static int ui_bound(void){return ui_bindings_valid(upage,utree,usample,upanel,uartifact);}
 static int ui_mounted(void){return valid_binding(umounted)&&valid_binding(upanel)&&ui_parent(umounted.obj)==upanel.obj&&valid_binding(urank)&&valid_binding(uxp)&&ui_parent(urank.obj)==umounted.obj&&ui_parent(uxp.obj)==umounted.obj;}
 static int ui_text_stale(void){if(!ui_mounted())return 0;for(int i=0;i<4;i++)if(!valid_binding(utext[i]))return 1;return 0;}
 static U ui_add(int i,U parent,U child){U p[2]={child,0};if(!ui_call(i,parent,p)||!object_valid(p[1]))return 0;return p[1];}
