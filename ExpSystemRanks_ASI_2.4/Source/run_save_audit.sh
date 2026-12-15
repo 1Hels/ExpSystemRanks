@@ -9,7 +9,10 @@ ref=05038060aa68f9187ae9923b2388ca8db40e58d1
 for row in \
  'xml.kraken 84216f1080de28d530c528330ae85f9662ff0fa3' \
  'xml.mermaid b21ad2857ad6491a3d16b72c57bd5ebb4e472c07' \
- 'xml.selkie 60363fa5896d7f00361fb77525f2c7e1276cd04d'; do
+ 'xml.selkie 60363fa5896d7f00361fb77525f2c7e1276cd04d' \
+ 'xml.bitknit 0698885c974223f07a47d544c4fdeacef170e270' \
+ 'xml.lzna 2197914171d04b614f3dcdf35b296cbf79652217' \
+ 'xml.leviathan 62f03849a575e47a63de8d70304ce354e3c45ebf'; do
  read -r n sha <<< "$row"
  curl --fail --location --silent --show-error --retry 3 "https://raw.githubusercontent.com/powzix/ooz/$ref/testdata/$n" -o "$b/$n"
  test "$(git hash-object "$b/$n")" = "$sha"
@@ -47,5 +50,8 @@ for n in xml.kraken xml.mermaid xml.selkie; do
  done
 done
 echo "PASS compressed vectors and 96 bounded malformed-stream cases ($pass; not fuzz-safety certification)"
+# Additional ordinary upstream vectors, independent of the existing malformed corpus.
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1 "$b/vectors" "$b/xml.kraken" "$b/xml.mermaid" "$b/xml.selkie" "$b/xml.bitknit" "$b/xml.lzna" "$b/xml.leviathan"
+echo "PASS six ordinary upstream format vectors ($pass)"
 done
 
