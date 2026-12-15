@@ -73,7 +73,7 @@ static int ui_commit_page(void){
  upage=ui_pending_page;utree=ui_pending_tree;usample=ui_pending_sample;upanel=ui_pending_panel;uartifact=ui_pending_artifact;
  str("UI_AUTO_BOUND widget tree\r\n");ui_report_page();ui_pending_reset();return 1;
 }
-static int ui_bind_page(U o,D num){Binding pg=capture_binding(o);if(!pg.obj||q(pg.cls+0x110)==o||!ui_page_owner_ok(o))return 0;char nm[256];if(!objname(o,nm)||!eq(nm,"StatisticPage"))return 0;U tree=ui_ptr(o,"WidgetTree");Binding tr=capture_binding(tree);if(!tr.obj)return 0;if(!ui_same_binding(ui_pending_page,pg)||!ui_same_binding(ui_pending_tree,tr)||ui_anchor_conflict){ui_pending_reset();ui_pending_page=pg;ui_pending_tree=tr;ui_anchor_cursor=num;str("UI_AUTO_PAGE_FOUND\r\n");}U nodes[256];int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,256);for(int i=0;i<n;i++)ui_anchor(nodes[i]);return ui_commit_page();}
+static int ui_bind_page(U o,D num){Binding pg=capture_binding(o);if(!pg.obj||q(pg.cls+0x110)==o||!ui_page_owner_ok(o))return 0;char nm[256];if(!objname(o,nm)||!eq(nm,"StatisticPage"))return 0;U tree=ui_ptr(o,"WidgetTree");Binding tr=capture_binding(tree);if(!tr.obj)return 0;if(!ui_same_binding(ui_pending_page,pg)||!ui_same_binding(ui_pending_tree,tr)||ui_anchor_conflict){ui_pending_reset();ui_pending_page=pg;ui_pending_tree=tr;ui_anchor_cursor=num;str("UI_AUTO_PAGE_FOUND\r\n");}U nodes[256];int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,256);if(n<0)return 0;for(int i=0;i<n;i++)ui_anchor(nodes[i]);return ui_commit_page();}
 /* 2.1 uses UIManagerEx.OpenViews to identify the open PDA. The proven
    StatisticPage outer chain is WidgetTree -> W_PDABookView_C instance. */
 /* A stable header alone is not a stable list of open views. Unreadable

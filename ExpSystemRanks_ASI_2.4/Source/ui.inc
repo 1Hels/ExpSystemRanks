@@ -128,8 +128,50 @@ static int ui_update(U xp,int fresh){
  ui_last_ready=ready;ui_lastlang=ui_locale_generation;ui_lasttier=tier;ui_lastxp=xp;ui_lastgen=ui_job_generation;return 1;
 }
 /* Walk the native WidgetTree without scanning GUObjectArray for each card. */
-static int ui_children(U o,U*out,int cap){U cls=q(o+0x10),p=findprop(cls,"Slots");if(!p||d(p+0x34)!=16||d(p+0x30)!=1||d(p+0x44)+16>d(cls+0x58))return 0;U a=o+d(p+0x44),data=q(a);D count=d(a+8);if(count>64||count>d(a+12))return 0;int n=0;for(D i=0;i<count&&n<cap;i++){U child=ui_ptr(q(data+8ULL*i),"Content");if(child)out[n++]=child;}return n;}
-static int ui_walk(U root,U*out,int cap){if(!root)return 0;int n=1;out[0]=root;for(int i=0;i<n&&n<cap;i++){U kids[64];int k=ui_children(out[i],kids,64);for(int j=0;j<k&&n<cap;j++){int seen=0;for(int z=0;z<n;z++)if(out[z]==kids[j]){seen=1;break;}if(!seen)out[n++]=kids[j];}}return n;}
+/* Negative means incomplete, not an empty leaf. Do not select or paint
+   from a partially traversed tree. */
+static int ui_panel_class(U cls){
+ for(unsigned i=0;cls&&i<32;i++){
+  char nm[256];U next=0;
+  if(!objname(cls,nm)||!rd(cls+0x40,&next,8)||next==cls)return -1;
+  if(eq(nm,"PanelWidget"))return 1;
+  cls=next;
+ }
+ return cls?-1:0;
+}
+static int ui_children(U o,U*out,int cap){
+ Binding owner=capture_binding(o);if(!valid_binding(owner)||cap<0||cap>64)return -1;
+ int panel=ui_panel_class(owner.cls);if(panel<0)return -1;
+ if(!panel)return 0;
+ U p=findprop(owner.cls,"Slots");D sz=0,dim=0,off=0;
+ if(!p||!rd(p+0x34,&sz,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||sz!=16||dim!=1||off>owner.size||owner.size-off<16)return -1;
+ unsigned char a[16],b[16];U slots[64],verify[64];
+ if(!rd(o+off,a,16))return -1;
+ D n=u32(a+8),capacity=u32(a+12);U data=from(a);
+ if(n>64||n>(D)cap||n>capacity||capacity>4096||(n&&(!data||!rd(data,slots,n*8))))return -1;
+ for(D i=0;i<n;i++){
+  Binding slot=capture_binding(slots[i]);if(!valid_binding(slot))return -1;
+  U child=ui_ptr(slot.obj,"Content");Binding cb=capture_binding(child);
+  if(!valid_binding(cb)||ui_parent(child)!=o||!valid_binding(slot))return -1;
+  out[i]=child;
+ }
+ if(n&&(!rd(data,verify,n*8)||!samebytes((unsigned char*)slots,(unsigned char*)verify,n*8)))return -1;
+ if(!rd(o+off,b,16)||!samebytes(a,b,16)||!valid_binding(owner))return -1;
+ return (int)n;
+}
+static int ui_walk(U root,U*out,int cap){
+ if(!root||cap<1||!object_valid(root))return -1;
+ int n=1;out[0]=root;
+ for(int i=0;i<n;i++){
+  U kids[64];int k=ui_children(out[i],kids,64);if(k<0)return -1;
+  for(int j=0;j<k;j++){
+   for(int z=0;z<n;z++)if(out[z]==kids[j])return -1;
+   if(n==cap)return -1;
+   out[n++]=kids[j];
+  }
+ }
+ return n;
+}
 static D style_brushes,style_colors,style_fallbacks;
 static Binding pending_mount,pending_parent;
 /* Keep the exact row/parent identities until removal is verified.

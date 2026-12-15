@@ -221,3 +221,8 @@ Prior actual worker F7 path cancels an active staged metadata pass, invokes lega
 
 ## ESR-039 historical actual progression differential candidate
 Exact production functions from ASI 2.4 f9e913747cbe7f27c4b27032cb879544f0838eb3 and 2.6 shared a9f0da6be046a8157eb8a7d290d21840abbcdd0d extracted into pinned fixtures. Six shared policy blobs verified identical across historical refs and current source, verified again by CI. Same valid synthetic inputs run on historical/current actual progression and reward functions, fixed oracle for 18 mutants, 13 NPC cases, six general counters, artifact/anomaly/blueprint, six external sources, 16 rank boundaries, changed rate, death, missing source and recovery. No claim historical UE4SS Lua runtime or full historical engine reader equivalence; mocked source/death/context and current state writer used. CI pending.
+
+- ESR-030 F7 `7305f0178c7d` CI 49488592102/job 152349353262 SUCCESS after explicit retained helper annotations: old/new scheduling, 151/0/0, corpus/AST/x64 PASS. F7 detailed dump intentionally no longer invoked; actual performance remains game-only evidence.
+
+## ESR-031 widget traversal completeness candidate
+Prior ui_walk silently stopped at cap and ui_children treated unavailable Slots/Content as empty, allowing selection from truncated traversal. Candidate distinguishes incomplete (-1), checks panel lineage, read/header/payload consistency, child parent, duplicates and exact capacity. Cosmetic callers do not mutate or select from incomplete walk; page discovery falls back rather than commits from partial tree. Old/current actual traversal under synthetic boundary controls added. Registry fallback still needs separate complete pass identity review. CI pending.
