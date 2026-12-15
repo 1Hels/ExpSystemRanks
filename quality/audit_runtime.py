@@ -494,6 +494,82 @@ int main(void){
 for edition,name in ((1,"stats-asi"),(2,"stats-ue4ss")):
     run(name,stats_code+"\n#define TEST_EDITION "+str(edition)+"\n"+stats_main)
 
+# ESR-002/011: use the actual table-selection functions in the existing raw
+# statistics fixture. Model the historical symptom (two coherent pairs)
+# without copying a user's memory dump, log or actual runtime addresses.
+# The historical probe is from release 2.6, not a reconstruction.
+layout_mock=stats_mock
+def layout_replace(a,b):
+    global layout_mock
+    if layout_mock.count(a)!=1:
+        raise RuntimeError("layout replay fixture anchor: "+a)
+    layout_mock=layout_mock.replace(a,b)
+layout_replace("static struct {D weight,species,general,kills,artifacts,anomalies,blueprints;} table_live={0x100,0x180,0x200,0x280,0x300,0x380,0x400};",
+               '#include "table_activation.h"\n#include "partial_layout_policy.h"\nstatic ESRTableLayout table_live;')
+layout_replace("headers[7][80],rows[7][4096]","headers[9][80],rows[9][4096]")
+layout_replace("static const D offsets[]={0x100,0x180,0x200,0x280,0x300,0x380,0x400};",
+               "static const D offsets[]={0x280,0x190,0x2f0,0x340,0x4e0,0x588,0x5d8,0x648,0x698};")
+layout_replace("static const D strides[]={16,12,16,16,12,12,12};","static const D strides[]={16,12,16,16,12,12,12,16,16};")
+layout_replace("static int rd(U address,void*out,U n){\n for(unsigned m=0;m<7;m++){",
+               "static unsigned layout_reads;\nstatic int rd(U address,void*out,U n){\n layout_reads++;for(unsigned m=0;m<9;m++){")
+layout_replace(" if(fault==1)row(0,1,100,10);",
+               " map_init(7,14);for(D i=0;i<14;i++)row(7,i,i,i==1?51:0);\n map_init(8,2);row(8,0,103,50);row(8,1,999,1);\n if(fault==1)row(0,1,100,10);")
+layout_replace('static int sid(U base,D id,char*s){(void)base;if(id==999){strcpy(s,"Uncatalogued_Test_NPC");return 1;}return 0;}',
+               'static int sid(U base,D id,char*s){(void)base;if(id>=100&&id<118){strcpy(s,"Fixture_Mutant");return 1;}if(id==999){strcpy(s,"Uncatalogued_Test_NPC");return 1;}return 0;}')
+layout_replace("static U GetTickCount64(void){return 1;}","static U layout_clock=1;static U GetTickCount64(void){return layout_clock;}")
+layout_replace('static void str(const char*s){(void)s;if(logf!=(H)1)log_isolation=1;}',
+               r'''static unsigned ambiguous,pinned;
+static void str(const char*s){if(!strcmp(s,"ANALYTICS_LAYOUT_AMBIGUOUS\r\n"))ambiguous++;if(!strcmp(s,"ANALYTICS_KNOWN_REFERENCE_PINNED\r\n"))pinned++;if(logf!=(H)1)log_isolation=1;}''')
+layout_replace("static void metric(const char*s,U x){(void)s;(void)x;}",
+               'static U last_pairs;static void metric(const char*s,U x){if(!strcmp(s,"ANALYTICS_KILL_PAIR_COUNT="))last_pairs=x;}')
+layout_replace("static int have,auto_mode=1,analytics_layout_mode,analytics_layout_done,analytics_confirmations,analytics_retry,analytics_misses;",
+               "static int have,auto_mode=1;")
+layout_replace("static void analytics_layout_probe(U o,D serial){(void)o;(void)serial;}\nstatic void table_select(U o,D serial){(void)o;(void)serial;table_mode=1;}\nstatic void table_reset(void){table_mode=0;}",
+               r'''
+#include "analytics_layout_policy.h"
+#include "analytics_probe_schedule.h"
+static U opaque_owner,table_owner;
+static D opaque_serial,table_serial,opaque_pending_a,opaque_pending_b,bp_live=0x5d8,bp_catalog;
+static int bp_active;
+static int sid_anchors(D a,D b,D c){return a==103&&b==104&&c==107;}
+static void hex(U x){(void)x;}
+'''+line("static void table_reset(")+section("static U analytics_layout_obj;","static void analytics_layout_probe("))
+layout_main=r'''
+static void sample_layout(void){fixture();stats(bound,boundserial);layout_clock+=30001;}
+int main(void){
+ assert(adapter_claim(1));
+ mutants=35;npcs=1;values[1]=36;values[10]=2;values[8]=1;values[9]=1;values[12]=1;values[11]=2;values[3]=5000;
+ fixture();layout_reads=0;analytics_layout_probe(bound,boundserial);unsigned first_reads=layout_reads;
+#ifdef OLD_LAYOUT
+ check("LAYOUT-REFERENCE-AMBIGUOUS",ambiguous==1&&last_pairs==2&&first_reads>0&&analytics_layout_mode==2&&!analytics_layout_done,
+       "actual historical probe scans and reports ambiguity before using known reference");
+#else
+ check("LAYOUT-REFERENCE-AMBIGUOUS",!ambiguous&&pinned==1&&!first_reads&&analytics_layout_mode==2&&analytics_layout_done,
+       "actual current known reference needs no candidate scan, refuses relocation by equal totals");
+#endif
+ for(int i=0;i<4;i++)sample_layout();
+ check("LAYOUT-REFERENCE-COMMIT",!hold&&xp_have&&lastxp==717&&emitted==717&&lastkills==36&&table_mode==2,
+       "actual raw statistics commit the reference pair, not the unrelated 51-kill fixture");
+ mutants++;values[1]++;sample_layout();
+ check("LAYOUT-REFERENCE-DELTA",!hold&&lastxp==720&&emitted==720&&lastkills==37,
+       "reference kills advance XP despite a second valid historical pair");
+ fault=5;sample_layout();
+ check("LAYOUT-REFERENCE-INVALID",hold&&lastxp==720&&exported==1,
+       "mismatched reference counters hold XP instead of substituting an unrelated pair");
+ fault=0;for(int i=0;i<4;i++)sample_layout();
+ check("LAYOUT-REFERENCE-RECOVERY",!hold&&lastxp==720&&emitted==720&&table_mode==2,
+       "restored reference pair resumes correct XP without losing the previous total");
+ return 0;
+}
+'''
+for label,probe,flag in (
+    ("2.6",(root/"quality/fixtures/analytics_probe_2.6.inc").read_text(),"#define OLD_LAYOUT 1\n"),
+    ("2.6.1",line("static void analytics_layout_probe("),""),
+):
+    run("layout-reference-"+label,layout_mock+"\n"+probe+"\n"+line("static void table_select(")+
+        stats_code[len(stats_mock):]+"\n"+flag+layout_main)
+
+
 
 
 # Cross-component host replay: actual MCM report, actual raw analytics
