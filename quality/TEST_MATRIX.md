@@ -102,3 +102,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-010 initial CI 49479099306/job 152317882839 FAIL: startup fixture's extraction boundary accidentally included new overrun function; independent audit 67/0/0, AST ownership gate PASS, x64 cross-build PASS. Narrow fixture back to lifecycle functions; retain original baseline. Re-review also found completion may occur after deadline between worker polls: add actual callback completion timestamp and stale-result replay, rerun.
 
 - ESR-010 `f37e19942956` CI 49479316067 PASS: old starvation reproduced, actual overrun/late completion and AST ownership gate PASS, independent 67/0/0, x64 PASS. ESR-021 external readers candidate: CI pending; no live performance or atomic frame claim.
+
+- ESR-021 external `e7ca90ffdc90` CI 49479561063 PASS; old/new payload replay, 67/0/0, ownership and x64 PASS. Frame-wide changed-candidate recheck: CI pending; no runtime package, performance unverified.

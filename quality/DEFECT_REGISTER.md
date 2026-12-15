@@ -137,3 +137,8 @@ Old actual waiting branch reproduces zero worker samples during running callback
 
 ## ESR-021 follow-up — external quest/map snapshot coherence
 Parent `f37e19942956`: quests_at checked only header after one payload/bitmap read; map_probe_at checked header before traversing live pointed-to markers. Header stability cannot authorize in-place changes. Candidate repeats XP-relevant fields and membership (quest key/state + bitmap, map row vtable/pointer + marker vtable/state/type/ID) and source header/owner validation; ignores irrelevant bytes, preserves count semantics. Actual old/new reader replay added, CI pending. This is not a globally atomic multi-manager snapshot; frame-level coherence and performance remain separate gates.
+
+- ESR-021 external readers `e7ca90ffdc90`, CI 49479561063/job 152319433938: actual old readers accept unchanged header/changed content, new readers reject relevant changes and accept irrelevant-only changes. Independent 67/0/0, ownership gate and x64 PASS. No live performance claim.
+
+## ESR-021 frame-wide candidate
+Changed/new/pending XP frames now revalidate all XP-contributing raw sources before committing, with exact weight/species mapping, general and kill counts/IDs, auxiliary set counts, external counters, current owners/context. Unchanged committed frames skip extra pass; no changes to XP formula. Actual old progression negative replay, actual frame recheck with 11 injected mismatches, candidate integration checks and recovery tests added. This is repeated observation rather than atomicity; equal-valued ABA and engine-wide consistency cannot be proven without engine cooperation. Added extra reads require real performance measurements. CI pending.

@@ -172,7 +172,8 @@ static const W dummy[]={0};static struct {const char*code;const W*tier[8];} loca
 static const char*xp_wait_reason;
 static unsigned source_failure;
 static unsigned exports,export_ready,fail_export,artifact_count=2;
-static int valid_context=1,mask=7,broken_map=0,new_context=0,death_ready=1;
+static int valid_context=1,mask=7,broken_map=0,new_context=0,death_ready=1,frame_match=1;
+static unsigned frame_checks;
 static U deaths=0,emitted,temp_xp;static int temp_ready;static char temp_text[4096];static unsigned temp_len,fail_write,log_isolation;
 static int samebytes(const unsigned char*a,const unsigned char*b,D n){return !memcmp(a,b,n);}
 static void str(const char*s){(void)s;if(logf!=(H)1)log_isolation=1;}
@@ -194,6 +195,7 @@ static void commit_player_context(void){}
 static int sid(U base,D id,char*s){(void)base;if(id==999){strcpy(s,"Uncatalogued_Test_NPC");return 1;}return 0;}
 static int snapmap(U o,D off,D stride,D*n){(void)o;(void)stride;if(broken_map&&off==table_live.artifacts)return 0;*n=off==table_live.artifacts?artifact_count:off==table_live.anomalies?3:1;return 1;}
 static int extras(U*e){U x[]={1,2,3,4,1,1};memcpy(e,x,sizeof(x));return mask;}
+static int frame_recheck(U o,const U*g,D n,D a,D b,D c,const U*e){(void)o;(void)g;(void)n;(void)a;(void)b;(void)c;(void)e;frame_checks++;return frame_match;}
 static int death_adjust(U base,D rate,U*out){if(rate&&!death_ready)return 0;death_total=deaths*rate;*out=base>death_total?base-death_total:0;return 1;}
 '''
 progression_mock=progression_mock.replace("/* ACTUAL_EXPORT_INSERT */",'#include "rank_policy.inc"\n'+export_fn)
@@ -222,7 +224,25 @@ int main(void){
  before=exports;artifact_count=5;fail_write=1;sample();fail_write=0;sample();
  check("EXP-02",exports>=before+2&&emitted==595,"failed actual state WriteFile retries unchanged candidate");
  check("EXP-03",strstr(temp_text,"concurrent callback diagnostic")==0,"diagnostic writes never enter state payload");
+ unsigned prior_checks=frame_checks;sample();check("FRAME-01",frame_checks==prior_checks,"unchanged committed XP avoids second frame-wide read");
+ artifact_count=6;frame_match=0;sample();check("FRAME-02",hold&&lastxp==595&&source_failure==0x400,"changed frame cannot commit when cross-source recheck rejects");
+ frame_match=1;for(int i=0;i<4;i++)sample();check("FRAME-03",!hold&&lastxp==655,"four stable frames restore correct XP after incoherent read");
  return 0;
+}
+''')
+
+
+# Actual pre-recheck progression under a frame mismatch; no candidate helper substituted.
+old_progression=(root/"quality/fixtures/progression_before_frame_recheck.c").read_text()
+run("progression-frame-baseline",progression_mock+"\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',old_progression])+r'''
+static void sample(void){
+ U g[14]={0},counts[18]={0};g[1]=2;g[10]=2;g[8]=1;g[9]=1;g[12]=1;g[11]=2;g[3]=5000;
+ for(D i=0;i<18;i++)ids[i]=100+i;counts[3]=1;keys[0]=ids[3];keys[1]=999;vals[0]=vals[1]=1;
+ progression(bound,g,counts,2);
+}
+int main(void){
+ for(int i=0;i<4;i++)sample();artifact_count=3;frame_match=0;sample();
+ check("FRAME-BASELINE",lastxp==675&&!hold,"actual old progression commits changed frame without cross-source recheck (expected historical defect)");return 0;
 }
 ''')
 
