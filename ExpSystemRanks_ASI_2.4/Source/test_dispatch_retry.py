@@ -120,17 +120,20 @@ int main(void){
  dispatch_degraded=1;exported=2;last_actual_rank=3;queued_rank_probe=queued_rank_allowed=1;result_rank=queued_target=3;result_code=0;
  __atomic_store_n(&request_ticket,ticket_phase(old,TICKET_DONE),__ATOMIC_RELEASE);
  dispatch_poll();
- assert(hook_installed==DISPATCH_IDLE&&slot_value==17&&dispatch_failures==0&&dispatch_retry_at==0);
+ assert(hook_installed==DISPATCH_IDLE&&slot_value==17&&dispatch_failures==4&&dispatch_retry_at==clock_ms+16000);
  assert(!dispatch_degraded&&!exported&&last_actual_rank==-1&&rank_retry.pending&&cancels==6);
  queued_rank_probe=queued_rank_allowed=0;
+ clock_ms=dispatch_retry_at;
  queue();U late=request_ticket;assert(ticket_claim(&request_ticket,late));
  /* Worker never observed running: the completion timestamp still rejects stale results. */
  last_actual_rank=3;exported=2;queued_rank_probe=queued_rank_allowed=1;result_rank=queued_target=3;result_code=0;
  dispatch_finished_at=dispatch_deadline+1;clock_ms=dispatch_finished_at;
  assert(!dispatch_running_warned);__atomic_store_n(&request_ticket,ticket_phase(late,TICKET_DONE),__ATOMIC_RELEASE);dispatch_poll();
  assert(last_actual_rank==-1&&!exported&&rank_retry.pending&&cancels==7);
+ assert(dispatch_failures==4&&dispatch_retry_at==clock_ms+16000);
  queued_rank_probe=queued_rank_allowed=0;
- assert(timeout()==2000);
+ clock_ms=dispatch_retry_at;
+ assert(timeout()==16000);
  /* After one failed callback, queued timeout must not unnecessarily delay
     the next sampling deadline. Executing callbacks still own shared state. */
  dispatch_queue_limit=clock_ms+500;
@@ -166,4 +169,40 @@ with tempfile.TemporaryDirectory() as tmp:
         c.write_text(mock+src+check)
         flags=["-DBASELINE"] if label=="baseline" else []
         subprocess.run(["clang","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","-I",str(root.resolve()),*flags,str(c),"-o",str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)
+
+late_checks=check[:check.index("int main(void){")]+r'''
+static void complete(int late){
+ queue();U old=request_ticket;assert(ticket_claim(&request_ticket,old));
+ clock_ms=late?dispatch_deadline+1:clock_ms+10;
+ dispatch_finished_at=clock_ms;
+ __atomic_store_n(&request_ticket,ticket_phase(old,TICKET_DONE),__ATOMIC_RELEASE);dispatch_poll();
+ assert(hook_installed==DISPATCH_IDLE&&slot_value==17&&ticket_state(request_ticket)==TICKET_IDLE);
+}
+int main(void){
+ clock_ms=100;const U expected[]={2000,4000,8000,16000,16000};
+ for(unsigned i=0;i<5;i++){
+  complete(1);
+#ifdef PRIOR_LATE
+  assert(!dispatch_failures&&!dispatch_retry_at);
+#else
+  assert(dispatch_retry_at==clock_ms+expected[i]);
+  clock_ms=dispatch_retry_at;
+#endif
+ }
+ complete(0);assert(!dispatch_failures&&!dispatch_retry_at);
+ assert(timeout()==2000);
+#ifdef PRIOR_LATE
+ puts("BASELINE NEGATIVE REPRO: every late rejected callback resets dispatch backoff");
+#else
+ puts("PASS actual late completion backoff: 2/4/8/16/16 seconds; timely completion restores normal retry");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    for label, src in (("prior_late",(root/"test_dispatch_late_baseline.inc").read_text()),("late_candidate",body)):
+        c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+        c.write_text(mock+src+late_checks)
+        subprocess.run(["clang","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_LATE"] if label=="prior_late" else []),str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)

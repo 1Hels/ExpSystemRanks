@@ -330,7 +330,10 @@ static void dispatch_poll(void){
  U current_vt=valid_binding(rank_engine)?q(rank_engine.obj):0;
  int restore_allowed=executable(tick_slot)||(current_vt&&tick_slot>=current_vt&&tick_slot-current_vt<2048);
  if(restore_allowed&&change_slot((U)&rank_tick,__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))){hook_installed=DISPATCH_IDLE;
-  if(state==TICKET_QUEUED)dispatch_backoff(now);
+  /* Completion alone does not establish a healthy callback. A result
+     already rejected for an overrun or stale context must retain failure
+     pacing. Only a timely, current-context completion resets the streak. */
+  if(state==TICKET_QUEUED||stale_result)dispatch_backoff(now);
   else if(state==TICKET_DONE){dispatch_failures=0;dispatch_retry_at=0;}
   if(delay&&sync_cooldown>delay){sync_cooldown=delay;str("RANK_SYNC_RETRY_SCHEDULED\r\n");}
   if(recovering&&attempted&&success)str("RANK_SYNC_RECOVERED\r\n");
