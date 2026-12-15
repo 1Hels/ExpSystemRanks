@@ -43,6 +43,7 @@ python3 test_mcm_status.py
 python3 test_mcm_string.py
 python3 test_mcm_hidden.py
 python3 test_mcm_resolve.py
+python3 test_mcm_save_array.py
 python3 test_mcm_tx_target.py
 clang -O1 -g -fsanitize=address,undefined test_mcm_legacy_baseline.c -o "$b/test_mcm_legacy_baseline"
 "$b/test_mcm_legacy_baseline"

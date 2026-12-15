@@ -184,6 +184,9 @@ static int mcm_tx_apply(void){
  metric("MCM_CLEAN_SCRATCH_OK=",i);}
  if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_defaults_valid()||!mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup))return 0;
  for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;t->attempted=1;if(!mcm_copy(t->a.prop,t->a.addr,(U)&t->clean)||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean))return 0;metric("MCM_CLEAN_REMOVED=",t->before.old);}
+ /* Verify the whole transaction again after the final live copy. */
+ if(!mcm_tx_owners_valid()||!mcm_hidden())return 0;
+ for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(t->attempted&&(!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean)))return 0;}
  return mcm_tx_defaults_valid()&&mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup);
 }
 static int mcm_rollback(void){
@@ -195,6 +198,13 @@ static int mcm_rollback(void){
                   mcm_tx_target_valid(i)&&mcm_ident(t->a.prop,t->a.addr,(U)&t->backup);}
   __except(1){restored=0;}
   if(!restored)ok=0;metric("MCM_CLEAN_ROLLBACK=",restored);
+ }
+ for(int i=0;i<3;i++){
+  McmTx*t=&mcm_tx[i];if(!t->attempted)continue;
+  int confirmed=0;
+  __try {confirmed=mcm_tx_target_valid(i)&&mcm_ident(t->a.prop,t->a.addr,(U)&t->backup);}
+  __except(1){confirmed=0;}
+  if(!confirmed)ok=0;
  }
  return ok;
 }

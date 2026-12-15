@@ -58,11 +58,14 @@ static int mcm_copy(U p,U dst,U src){
     if(mode==6)current[0].prop++;
     if(mode==7)return 0;
    }
+   if(live_writes==3&&mode==9)current[0].prop++;
+   if(live_writes==3&&mode==10)visible=1;
    return 1;
   }
   assert(src==(U)&mcm_tx[i].backup);
   assert(rollback_writes<3);order[rollback_writes++]=i;
   if(mode==8)current[i].prop++;
+  if(mode==11&&rollback_writes==3)current[2].prop++;
   return 1;
  }
  return 1;
@@ -100,6 +103,9 @@ int main(void){
  reset();mode=6;assert(!mcm_tx_apply()&&live_writes==1);assert(!mcm_rollback()&&!rollback_writes&&!mcm_tx_releasable());
  reset();mode=7;assert(!mcm_tx_apply()&&live_writes==1);assert(mcm_rollback()&&rollback_writes==1);
  reset();assert(mcm_tx_apply());mode=8;assert(!mcm_rollback()&&rollback_writes==3&&!mcm_tx_releasable());
+ reset();mode=9;assert(!mcm_tx_apply()&&live_writes==3);assert(!mcm_rollback()&&rollback_writes==2&&!mcm_tx_releasable());
+ reset();mode=10;assert(!mcm_tx_apply()&&live_writes==3);assert(mcm_rollback()&&rollback_writes==3);
+ reset();assert(mcm_tx_apply());mode=11;assert(!mcm_rollback()&&rollback_writes==3&&!mcm_tx_releasable());
  reset();current[2].inner++;assert(!mcm_tx_apply()&&!live_writes&&!clones);
  reset();assert(mcm_tx_target_valid(2));storage.serial++;assert(!mcm_tx_target_valid(2));
  reset();current[3].vo++;assert(!mcm_tx_apply()&&!live_writes&&!clones);
