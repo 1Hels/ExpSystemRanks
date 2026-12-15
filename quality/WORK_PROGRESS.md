@@ -22,3 +22,6 @@
 
 ## Final CI update
 Exact test/inventory revision c7dfcf42f18d8c5aa36451829f073d4c598ef827: CI 49593367588 both jobs SUCCESS, audit 152716587969 logs inspected, 553/0/0, 99 legacy, 80 Lua, Vortex fixture and support-file provenance inventory PASS, four unchanged binary hashes and clean rebuild byte identity. Windows smoke 152716588349 SUCCESS. No actual playable archive created or verified; license/security external gates remain BLOCKED. Weighted estimate stays 67/100 overall, 65/75 pre-test, stage 4/7. No new runtime source change or new CLOSED ID.
+
+## Детализация
+[WORK_ITEMS.md](WORK_ITEMS.md) — пооперационный реестр с фиксированными весами, остатком, ответственными, доказательствами и журналом изменения оценок. Начальная детализация не повышает 67/100 и 65/75.
