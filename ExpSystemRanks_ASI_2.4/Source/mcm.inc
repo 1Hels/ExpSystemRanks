@@ -182,12 +182,15 @@ static int mcm_tx_apply(void){
  t->have_probe=1;
  if(!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup)||!mcm_verify_retained(t))return 0;
  metric("MCM_CLEAN_SCRATCH_OK=",i);}
- if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_defaults_valid()||!mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup))return 0;
- for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;t->attempted=1;if(!mcm_copy(t->a.prop,t->a.addr,(U)&t->clean)||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean))return 0;metric("MCM_CLEAN_REMOVED=",t->before.old);}
+ /* Do not begin a new live mutation after the callback lease or
+    current context has expired. Rollback deliberately has no lease gate:
+    an already-attempted copy must still be restored against exact identity. */
+ if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_defaults_valid()||!mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup)||!dispatch_followup_ready())return 0;
+ for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup)||!dispatch_followup_ready())return 0;t->attempted=1;if(!mcm_copy(t->a.prop,t->a.addr,(U)&t->clean)||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean))return 0;metric("MCM_CLEAN_REMOVED=",t->before.old);}
  /* Verify the whole transaction again after the final live copy. */
  if(!mcm_tx_owners_valid()||!mcm_hidden())return 0;
  for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(t->attempted&&(!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean)))return 0;}
- return mcm_tx_defaults_valid()&&mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup);
+ return mcm_tx_defaults_valid()&&mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup)&&dispatch_followup_ready();
 }
 static int mcm_rollback(void){
  int ok=1;

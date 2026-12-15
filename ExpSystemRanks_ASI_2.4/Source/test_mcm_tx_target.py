@@ -25,7 +25,8 @@ static McmArray mcm_defaults,current[4];
 static int mcm_defaults_ready;
 static Binding mcm_manager,mcm_subsystem,mcm_actor,mcm_clean_manager,mcm_clean_sub,mcm_clean_actor,storage;
 static unsigned mcm_matches=1,mcm_sub_matches=1,mcm_actor_matches=1;
-static unsigned mode,visible,actor_lost,live_writes,rollback_writes,order[3],clones;
+static unsigned mode,visible,actor_lost,live_writes,rollback_writes,order[3],clones,lease_lost;
+static int dispatch_followup_ready(void){return !lease_lost;}
 static U next_data;
 static int valid_binding(Binding b){return b.obj&&!(actor_lost&&b.obj==300);}
 static int mcm_same_binding(Binding a,Binding b){return a.obj==b.obj&&a.cls==b.cls&&a.item==b.item&&a.serial==b.serial&&a.index==b.index&&a.size==b.size;}
@@ -39,7 +40,7 @@ static int mcm_hidden(void){return !visible;}
 static int mcm_scan(McmArray a,McmSample*s,int diag){(void)a;(void)diag;s->old=1;return 1;}
 static int mcm_legacy_safe(const McmSample*s){return s->old==1;}
 static McmArray mcm_at(McmArray a,U addr){a.addr=addr;return a;}
-static int mcm_clone(McmArray a,McmHeader*out,int*ready){(void)a;clones++;*out=(McmHeader){++next_data,1,1};*ready=1;return 1;}
+static int mcm_clone(McmArray a,McmHeader*out,int*ready){(void)a;clones++;*out=(McmHeader){++next_data,1,1};*ready=1;if(mode==12)lease_lost=1;return 1;}
 static int mcm_compact(McmTx*t){(void)t;return 1;}
 static int mcm_verify_retained(McmTx*t){(void)t;return 1;}
 static int mcm_ident(U p,U a,U b){(void)p;(void)a;(void)b;return 1;}
@@ -57,9 +58,11 @@ static int mcm_copy(U p,U dst,U src){
     if(mode==5)actor_lost=1;
     if(mode==6)current[0].prop++;
     if(mode==7)return 0;
+    if(mode==13)lease_lost=1;
    }
    if(live_writes==3&&mode==9)current[0].prop++;
    if(live_writes==3&&mode==10)visible=1;
+   if(live_writes==3&&mode==14)lease_lost=1;
    return 1;
   }
   assert(src==(U)&mcm_tx[i].backup);
@@ -84,7 +87,7 @@ static void reset(void){
  for(int i=0;i<4;i++){current[i]=(McmArray){10000+1000*i,100+i,200+i,300,64,0,16,32};if(i<3){mcm_tx[i].a=current[i];mcm_tx[i].before.old=1;}}
  mcm_defaults=current[3];
  mcm_matches=mcm_sub_matches=mcm_actor_matches=1;
- mode=visible=actor_lost=live_writes=rollback_writes=clones=0;next_data=100000;
+ mode=visible=actor_lost=live_writes=rollback_writes=clones=lease_lost=0;next_data=100000;
 }
 int main(void){
  reset();assert(mcm_tx_apply()&&live_writes==3);assert(mcm_rollback()&&rollback_writes==3&&order[0]==2&&order[1]==1&&order[2]==0);
@@ -124,4 +127,33 @@ with tempfile.TemporaryDirectory() as tmp:
         c=Path(tmp)/(label+".c");exe=Path(tmp)/label
         c.write_text(mock+source+"\n"+setup)
         subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*flags,str(c),"-o",str(exe)],check=True)
+        subprocess.run([str(exe)],check=True)
+
+lease_checks=setup[:setup.index("int main(void){")]+r'''
+int main(void){
+ for(unsigned m=12;m<=14;m++){
+  reset();mode=m;
+#ifdef PRIOR_LEASE
+  assert(mcm_tx_apply()&&live_writes==3&&lease_lost);
+  assert(mcm_rollback()&&rollback_writes==3);
+#else
+  assert(!mcm_tx_apply()&&lease_lost&&live_writes==(m==12?0:m==13?1:3));
+  assert(mcm_rollback()&&rollback_writes==live_writes&&mcm_tx_releasable());
+  for(unsigned i=0;i<rollback_writes;i++)assert(order[i]==live_writes-i-1);
+#endif
+ }
+ reset();assert(mcm_tx_apply()&&live_writes==3);
+#ifdef PRIOR_LEASE
+ puts("BASELINE NEGATIVE REPRO: MCM live copies continue after expired lease during preparation or mutation");
+#else
+ puts("PASS actual MCM lease boundary: no new live mutation after expiry, verified reverse rollback remains allowed, healthy transaction preserved");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+    for label,source in (("prior_lease",(root/"test_mcm_tx_lease_baseline.inc").read_text()),("lease_candidate",body)):
+        c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+        c.write_text(mock+source+"\n"+lease_checks)
+        subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR_LEASE"] if label=="prior_lease" else []),str(c),"-o",str(exe)],check=True)
         subprocess.run([str(exe)],check=True)
