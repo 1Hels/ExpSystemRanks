@@ -52,3 +52,59 @@ with tempfile.TemporaryDirectory() as tmp:
     c.write_text(mock+"\n"+body+"\n"+check)
     subprocess.run(["clang","-Wall","-Wextra","-Werror","-fsanitize=address,undefined","-I",str(root.resolve()),str(c),"-o",str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
+
+
+# Replay the real page protection / CAS operation with the actual admission
+# function. A successful CAS must not conceal a failed protection restoration.
+# On uncertainty the pointer may still be installed; no job may be published.
+slot_body=s[s.index("static int change_slot("):s.index("static __attribute__((unused)) void dispatch_reset_candidates(")]
+protect_mock=mock[:mock.index("static int change_slot(")]+r'''
+typedef unsigned D;
+static U slot_value,tick_slot;
+static unsigned protect_calls,protect_fail,inject_conflict;
+static U q(U a){assert(a==(U)&slot_value);return slot_value;}
+static int VirtualProtect(void*p,U n,D mode,D*old){
+ assert(p==(void*)&slot_value&&n==8);
+ protect_calls++;
+ if(protect_calls==1){assert(mode==4);*old=0x20;if(inject_conflict)slot_value=19;}
+ else {assert(protect_calls==2&&mode==0x20);*old=4;}
+ return protect_calls!=protect_fail;
+}
+static void reset_protection(unsigned f,int conflict){
+ request_ticket=0;hook_installed=DISPATCH_IDLE;dispatch_failures=dispatch_queued=cancels=ui_cancels=backoffs=0;
+ tick_slot=(U)&slot_value;slot_value=17;protect_calls=0;protect_fail=f;inject_conflict=conflict;clock_ms=1000;
+}
+'''
+protect_checks=r'''
+int main(void){
+ reset_protection(2,0);
+#ifdef PRIOR_PROTECT
+ assert(dispatch_install_prepared(17,clock_ms));
+ assert(slot_value==(U)&rank_tick&&ticket_state(request_ticket)==TICKET_QUEUED);
+ assert(hook_installed==DISPATCH_IN_FLIGHT&&protect_calls==2);
+ reset_protection(2,1);assert(!dispatch_install_prepared(17,clock_ms));
+ assert(hook_installed==DISPATCH_IDLE&&slot_value==19);
+ puts("BASELINE NEGATIVE REPRO: failed page-protection restoration still publishes or permits another dispatch");
+#else
+ assert(!dispatch_install_prepared(17,clock_ms));
+ assert(slot_value==(U)&rank_tick&&ticket_state(request_ticket)==TICKET_IDLE&&!ticket_claim(&request_ticket,request_ticket));
+ assert(hook_installed==DISPATCH_QUARANTINED&&protect_calls==2&&cancels==1&&ui_cancels==1&&!dispatch_queued);
+ reset_protection(2,1);assert(!dispatch_install_prepared(17,clock_ms));
+ assert(hook_installed==DISPATCH_QUARANTINED&&slot_value==19&&ticket_state(request_ticket)==TICKET_IDLE);
+ reset_protection(1,0);assert(!dispatch_install_prepared(17,clock_ms));
+ assert(hook_installed==DISPATCH_IDLE&&slot_value==17&&protect_calls==1&&backoffs==1);
+ reset_protection(0,1);assert(!dispatch_install_prepared(17,clock_ms));
+ assert(hook_installed==DISPATCH_IDLE&&slot_value==19&&protect_calls==2);
+ reset_protection(0,0);assert(dispatch_install_prepared(17,clock_ms));
+ assert(hook_installed==DISPATCH_IN_FLIGHT&&slot_value==(U)&rank_tick&&ticket_state(request_ticket)==TICKET_QUEUED);
+ puts("PASS actual slot protection/CAS/admission: uncertain protection quarantined, ordinary failure retries, healthy publication");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source,flags in (("prior_protect",(root/"test_slot_protection_baseline.inc").read_text(),["-DPRIOR_PROTECT"]),("protect_candidate",slot_body+body,[])):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(protect_mock+source+protect_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*flags,str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)

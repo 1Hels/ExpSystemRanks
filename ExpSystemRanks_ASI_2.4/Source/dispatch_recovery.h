@@ -1,6 +1,7 @@
 #ifndef ESR_DISPATCH_RECOVERY_H
 #define ESR_DISPATCH_RECOVERY_H
 enum {DISPATCH_IDLE=0,DISPATCH_IN_FLIGHT=1,DISPATCH_QUARANTINED=2};
+enum {SLOT_PROTECTION_UNCERTAIN=-1,SLOT_SWAP_REJECT=0,SLOT_SWAP_OK=1};
 static inline int dispatch_worker_idle(int phase){return phase!=DISPATCH_IN_FLIGHT;}
 static inline int dispatch_can_install(int phase){return phase==DISPATCH_IDLE;}
 static inline int dispatch_original_compatible(unsigned long long pinned,unsigned long long next){return next&&(!pinned||pinned==next);}

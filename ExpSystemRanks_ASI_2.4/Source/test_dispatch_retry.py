@@ -62,8 +62,8 @@ static int executable(U a){return a==tick_slot;}
 static U GetTickCount64(void){return clock_ms;}
 static int change_slot(U expected,U replacement){
  if(slot_value!=expected)return 0;
- if(fail_restore&&expected==(U)&rank_tick)return 0;
- slot_value=replacement;return 1;
+ if(fail_restore==1&&expected==(U)&rank_tick)return 0;
+ slot_value=replacement;return fail_restore==2&&expected==(U)&rank_tick?SLOT_PROTECTION_UNCERTAIN:1;
 }
 '''
 check=r'''
@@ -157,6 +157,13 @@ int main(void){
  dispatch_poll();
  assert(hook_installed==DISPATCH_QUARANTINED&&!dispatch_can_install(hook_installed));
  assert(slot_value==(U)&rank_tick&&ticket_state(request_ticket)==TICKET_IDLE);
+ /* Inject an independent restoration protection failure. CAS has restored
+    the original pointer, but the page's original protection is unproved. */
+ hook_installed=DISPATCH_IDLE;slot_value=17;fail_restore=0;clock_ms=dispatch_retry_at;
+ queue();fail_restore=2;clock_ms=dispatch_queue_deadline;dispatch_poll();
+ assert(hook_installed==DISPATCH_QUARANTINED&&!dispatch_can_install(hook_installed));
+ assert(slot_value==17&&ticket_state(request_ticket)==TICKET_IDLE);
+ puts("PASS actual dispatcher quarantines uncertain page protection after restoration");
  puts("PASS bounded consecutive backoff, XP-aligned queued lease, 200ms floor, running job preserved, restore conflict quarantined");
 #endif
  return 0;

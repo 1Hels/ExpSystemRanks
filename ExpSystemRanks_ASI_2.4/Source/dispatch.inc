@@ -130,7 +130,16 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  dispatch_followups(started);game_log_end();dispatch_finished_at=GetTickCount64();
  __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_DONE),__ATOMIC_RELEASE);
 }
-static int change_slot(U expected,U replacement){D old=0,tmp=0;if(!tick_slot||(tick_slot&7)||q(tick_slot)!=expected||!VirtualProtect((void*)tick_slot,8,4,&old))return 0;U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);if(!VirtualProtect((void*)tick_slot,8,old,&tmp))str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return ok;}
+/* A pointer swap and restoration of page protection are separate outcomes.
+   If protection is uncertain, the caller must quarantine even after a
+   successful CAS. The pinned original and idle ticket keep late calls safe. */
+static int change_slot(U expected,U replacement){
+ D old=0,tmp=0;
+ if(!tick_slot||(tick_slot&7)||q(tick_slot)!=expected||!VirtualProtect((void*)tick_slot,8,4,&old))return SLOT_SWAP_REJECT;
+ U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);
+ if(!VirtualProtect((void*)tick_slot,8,old,&tmp)){str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return SLOT_PROTECTION_UNCERTAIN;}
+ return ok?SLOT_SWAP_OK:SLOT_SWAP_REJECT;
+}
 static __attribute__((unused)) void dispatch_reset_candidates(void){rank_pc=(Binding){0};rank_pawn=(Binding){0};rank_fn=(Binding){0};rank_engine=(Binding){0};rank_pawn_offset=0;pc_matches=fn_matches=engine_matches=command_matches=0;command_fn=(Binding){0};command_cdo=0;}
 static __attribute__((unused)) void dispatch_controller(U o,U pawn,D off){Binding a=capture_binding(o),b=capture_binding(pawn);if(a.obj&&b.obj){pc_matches++;rank_pc=a;rank_pawn=b;rank_pawn_offset=off;}}
 static __attribute__((unused)) void dispatch_function(U f){Binding b=capture_binding(f);if(b.obj){fn_matches++;rank_fn=b;}}
@@ -221,7 +230,13 @@ static void dispatch_backoff(U now){
 /* Install while the job is still idle. A late callback (including one
    arriving inside the slot swap) must not claim unpublished work. */
 static int dispatch_install_prepared(U original,U now){
- if(!change_slot(original,(U)&rank_tick)){mcm_cancel_job();ui_cancel_job();str("RANK_PROBE_REJECT slot swap\r\n");dispatch_backoff(now);return 0;}
+ int swap=change_slot(original,(U)&rank_tick);
+ if(swap!=SLOT_SWAP_OK){
+  mcm_cancel_job();ui_cancel_job();
+  if(swap==SLOT_PROTECTION_UNCERTAIN){hook_installed=DISPATCH_QUARANTINED;str("TICK_SLOT_PROTECTION_UNCERTAIN; dispatch quarantined\r\n");}
+  else str("RANK_PROBE_REJECT slot swap\r\n");
+  dispatch_backoff(now);return 0;
+ }
  U installed=GetTickCount64();
  dispatch_deadline=installed+3000;
  dispatch_queue_deadline=dispatch_deadline;
@@ -346,7 +361,7 @@ static void dispatch_poll(void){
  unsigned delay=rank_retry_result(&rank_retry,attempted,success);
  U current_vt=valid_binding(rank_engine)?q(rank_engine.obj):0;
  int restore_allowed=executable(tick_slot)||(current_vt&&tick_slot>=current_vt&&tick_slot-current_vt<2048);
- if(restore_allowed&&change_slot((U)&rank_tick,__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))){hook_installed=DISPATCH_IDLE;
+ if(restore_allowed&&change_slot((U)&rank_tick,__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))==SLOT_SWAP_OK){hook_installed=DISPATCH_IDLE;
   /* Completion alone does not establish a healthy callback. A result
      already rejected for an overrun or stale context must retain failure
      pacing. Only a timely, current-context completion resets the streak. */
