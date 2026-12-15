@@ -9,3 +9,6 @@ Continuation from f7b158011432df58687cd1bcff65af007438e572. No gameplay or runti
 
 ## Outstanding
 Actual game test and equal-condition 2.4/2.6/candidate benchmark remain NOT RUN. Original Steam 551 evidence and actual authoritative local-player/campaign metadata still absent. Owner decision required for MCM fallback/legacy mapping if changing behavior; recommendation preserve current fallback and legacy values, no automatic remap or deletion. Independent expert review and applicable distribution authorization remain external prerequisites. No package or main change. Stage 4/7 (3 completed, 43% stage fraction). Next inspect full CI result and resolve external evidence/decisions; do not manufacture progress with redundant synthetic checks.
+
+## Final CI update
+2c21a093637749a8fcbbf1050184b44f571c87ab: both jobs of [49589713448](https://github.com/1Hels/ExpSystemRanks/actions/runs/49589713448) SUCCESS; actual job 152703412492 logs inspected, 553/0/0, 99 legacy, 80 Lua, four unchanged binary hashes and clean rebuild byte identity. Windows job 152703413245 SUCCESS. Last fully verified revision 2c21a093637749a8fcbbf1050184b44f571c87ab. No game run. No runtime source change.
