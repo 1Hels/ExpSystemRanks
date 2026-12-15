@@ -697,6 +697,40 @@ int main(void){
  check("PIPE-MCM-06",settings_rank_sync_ready(&settings_status,fixture_clock)&&settings_generation==prior_generation+1&&committed_generation==prior_generation&&!ui_last_ready&&text[3][0]==0x2014,"late changed settings preserve pending-display generation rule");
  sample();show();
  check("PIPE-MCM-07",lastxp==687&&committed_generation==prior_generation+1&&ui_last_ready&&eqascii(text[3],"687 / 3000"),"reverified changed reward recalculates and repaints without resetting the display");
+
+ /* T06: verify presentation at each rank boundary in both directions.
+    Inject only committed XP and the approved/default or custom thresholds
+    into the existing text-model fixture; this is not gameplay sampling. */
+ static const D standard[8]={0,2000,3000,5000,8000,12000,17000,24000};
+ static const D custom[8]={0,600,3000,5000,8000,12000,17000,24000};
+ for(unsigned mode=0;mode<2;mode++){
+  const D*expected=mode?custom:standard;
+  memcpy(thresholds,expected,sizeof(standard));
+  settings_generation++;committed_generation=settings_generation;
+  for(unsigned direction=0;direction<2;direction++){
+   for(unsigned step=0;step<7;step++){
+    unsigned boundary=direction?7-step:step+1;
+    char id[64],want[64];
+    int ok=1;
+    for(unsigned pos=0;pos<3;pos++){
+     int delta=direction?1-(int)pos:(int)pos-1;
+     U xp=(U)((long long)expected[boundary]+delta);
+     unsigned tier=boundary+(delta>=0);
+     lastxp=xp;show();
+     if(tier==8)snprintf(want,sizeof(want),"%llu / MAX",(unsigned long long)xp);
+     else snprintf(want,sizeof(want),"%llu / %u",(unsigned long long)xp,expected[tier]);
+     ok=ok&&ui_last_ready&&ui_lasttier==tier&&eqascii(text[3],want)&&rank_for_xp(xp)==(tier-1)/2;
+    }
+    snprintf(id,sizeof(id),"PIPE-TIER-%u-%u-%u",mode,direction,boundary);
+    check(id,ok,"actual XP display and rank mapping before/at/after threshold, upward or downward");
+   }
+  }
+ }
+ lastxp=0;show();
+ check("PIPE-TIER-ZERO",ui_last_ready&&ui_lasttier==1&&eqascii(text[3],"0 / 600")&&rank_for_xp(0)==0,"confirmed zero is a value, not pending");
+ lastxp=UINT64_MAX;show();
+ check("PIPE-TIER-MAX",ui_last_ready&&ui_lasttier==8&&eqascii(text[3],"18446744073709551615 / MAX")&&rank_for_xp(lastxp)==3,"maximum numeric formatting in isolated UI fixture, not a live game XP claim");
+
  check("PIPE-15",utext[0].obj==1&&utext[1].obj==2&&utext[2].obj==3&&utext[3].obj==4,"text identities preserved throughout model boundary");
  return 0;
 }
