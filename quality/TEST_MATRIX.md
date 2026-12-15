@@ -155,3 +155,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-031 staged registry anchor fallback candidate: actual old/new growth/replacement/read/expiry and complete-only replay. CI pending. No package.
 
 - ESR-039 historical actual progression 352/0/0 confirmed CI 49489311255; 201 new checks on ASI 2.4, shared 2.6 and current (67 each). Full CI red because ESR-031 anchor mock order bug, no candidate accepted. Traversal old/new test PASS. Fix mock symmetry and extraction boundary; add fixture trigger; retest.
+
+- `9800f1f08fa9` CI 49489569400 full PASS, 352/0/0 and actual traversal/fallback replay. ESR-005/006/012/013 full 47-setting publication and 10k UI update fixture added, CI pending. No package.

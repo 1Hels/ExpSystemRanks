@@ -47,6 +47,48 @@ static void arr_copy(U p,U a,U b,int n){assert(n==1);McmHeader*x=(McmHeader*)(ui
 static U av[0x168/8],iv[0x168/8];static U ap,ip;
 static void setup(void){av[0xc8/8]=(U)(uintptr_t)arr_eq;av[0x100/8]=(U)(uintptr_t)arr_copy;av[0x148/8]=(U)(uintptr_t)arr_clear;av[0x160/8]=(U)(uintptr_t)arr_init;iv[0xc8/8]=(U)(uintptr_t)row_eq;iv[0x100/8]=(U)(uintptr_t)row_copy;iv[0x148/8]=(U)(uintptr_t)row_clear;iv[0x160/8]=(U)(uintptr_t)row_init;ap=(U)(uintptr_t)av;ip=(U)(uintptr_t)iv;}
 static Row make_row(const char*m,const char*i,D v){return(Row){make_string(m),make_string(i),v,0,make_string("preserve nested data"),123456};}
+/* Actual complete scan -> game-thread candidate -> worker publication.
+   Synthetic reflected array, no native Unreal virtual calls in this case. */
+static void execute_settings(int expected){
+ D before[47],generation=settings_generation;memcpy(before,rates,sizeof(before));
+ mcm_requested=1;assert(mcm_prepare_job());mcm_execute();assert(mcm_result==expected);
+ mcm_report();assert(!mcm_job&&verified_status==expected);
+ if(!expected)assert(settings_generation==generation&&!memcmp(before,rates,sizeof(before)));
+}
+static void full_settings_matrix(void){
+ D baseline[47];memcpy(baseline,rates,sizeof(baseline));
+ McmHeader all={(U)(uintptr_t)calloc(48,sizeof(Row)),48,48};
+ assert(all.data);Row*r=(Row*)(uintptr_t)all.data;
+ /* Reverse ID order proves policy uses identity, not array order. */
+ for(unsigned i=0;i<47;i++)r[46-i]=make_row("ExpSystemRanks",mcm_ids[i],baseline[i]);
+ r[47]=make_row("OtherMod","Headshot",999999);
+ mcm_live=(McmArray){(U)(uintptr_t)&all,(U)(uintptr_t)&ap,(U)(uintptr_t)&ip,1,sizeof(Row),offsetof(Row,mod),offsetof(Row,id),offsetof(Row,value)};
+ mcm_manager=(Binding){.obj=1};mcm_matches=1;mcm_sub_matches=mcm_actor_matches=0;
+ execute_settings(1);assert(!memcmp(rates,baseline,sizeof(baseline)));
+ for(unsigned i=0;i<47;i++){
+  Row*row=&r[46-i];S saved=row->mod;row->mod=r[47].mod;
+  execute_settings(0);row->mod=saved;
+  S othermod=r[47].mod,otherid=r[47].id;r[47].mod=row->mod;r[47].id=row->id;
+  execute_settings(0);r[47].mod=othermod;r[47].id=otherid;
+  D old=row->value;row->value=i<39?100001u:i==39?2147483648u:0;
+  execute_settings(0);row->value=old;
+ }
+ /* All allowed extrema, one complete generation for each accepted batch. */
+ for(unsigned i=0;i<40;i++)r[46-i].value=0;
+ for(unsigned i=40;i<47;i++)r[46-i].value=i-39;
+ D gen=settings_generation;execute_settings(1);assert(settings_generation==gen+1);
+ for(unsigned i=0;i<47;i++)assert(rates[i]==r[46-i].value);
+ for(unsigned i=0;i<39;i++)r[46-i].value=100000;
+ r[46-39].value=2147483647u;for(unsigned i=40;i<47;i++)r[46-i].value=100000000u-(46-i);
+ gen=settings_generation;execute_settings(1);assert(settings_generation==gen+1);
+ for(unsigned i=0;i<47;i++)assert(rates[i]==r[46-i].value);
+ for(unsigned i=41;i<47;i++){D old=r[46-i].value;r[46-i].value=r[46-(i-1)].value;execute_settings(0);r[46-i].value=old;}
+ gen=settings_generation;execute_settings(1);assert(settings_generation==gen);
+ for(unsigned i=0;i<47;i++)r[46-i].value=baseline[i];
+ execute_settings(1);assert(!memcmp(rates,baseline,sizeof(baseline)));
+ arr_clear(0,(U)(uintptr_t)&all);mcm_reset_candidates();
+ puts("PASS actual full 47-setting scan/execute/report: 47 missing, 47 duplicate, 47 invalid, six nonascending, min/max batches, unchanged and restored values");
+}
 int main(void){setup();
  mcm_manager=(Binding){.obj=1};mcm_matches=1;
  assert(mcm_poll()&&mcm_requested);
@@ -84,4 +126,5 @@ assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;
  McmSample aggregate={0};aggregate.old=1;aggregate.legacy_seen=1u<<14;aggregate.legacy_value[14]=25;aggregate.seen=1;aggregate.value[0]=25;assert(!mcm_legacy_safe(&aggregate));
  assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));assert(mcm_compact(t));assert(mcm_verify_retained(t));assert(t->clean.num==6&&live.num==8);assert(mcm_clone(mcm_at(a,(U)(uintptr_t)&t->backup),&t->probe,&t->have_probe));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));
  t->attempted=1;assert(mcm_copy(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(live.num==6&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(mcm_rollback()&&live.num==8&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->backup));mcm_tx_release();arr_clear(0,(U)(uintptr_t)&live);
+ full_settings_matrix();
  puts("PASS actual cleaner refuses unproven migration, preserves custom/aggregate values; safe equivalents, deep clone, alias rejection, retained rows, round-trip, rollback; named catalog 1470/FNV 8454a7f2");return 0;}
