@@ -34,3 +34,10 @@ Run `python quality/summarize_game_log.py --self-test` from a source checkout. T
 
 ## Internal performance-window comparison
 Run `python quality/summarize_perf_log.py "baseline.log" "candidate.log"` against local copies. Run `--self-test` to validate the helper. Compare reported duration, per-operation count/weighted mean/max and counters per reporting minute only for matched test conditions. Missing counters are not zero, partial windows are counted separately. These are elapsed internal timings, not CPU usage, FPS, frametime percentiles or memory slope; retain the external captures required by T10. See [historical performance evidence](results/2026-12-15-performance-evidence.md).
+
+## External process counters (Windows)
+Use the read-only collector `quality/Measure-ESRProcess.ps1` from the source checkout. Obtain the running game's PID from Task Manager. For each version use a new local CSV, the same sampling interval and scenario. Example (replace 12345 with actual PID and provide the actual existing log path):
+```powershell
+.\quality\Measure-ESRProcess.ps1 -GameProcessId 12345 -DurationSeconds 7200 -IntervalSeconds 5 -OutputCsv ".\esr-test.csv" -LogPath ".\ExpSystemRanks.log"
+```
+The script records cumulative process CPU seconds, interval CPU as one-core percent and percent of sampler-visible logical processors, private bytes, working set and optional log length. Initial interval CPU is blank; absent log length is blank, not zero. Each row is flushed locally, an existing CSV is not overwritten, and the sample ends if the selected process disappears or its identity changes. Store output and completion status together. An incomplete capture is not a two-hour PASS. Use identical hardware and capture settings; the normalized CPU denominator is not necessarily machine capacity. Compute memory slope and CPU comparison from the recorded interval data, retain separate frametime capture and actual game observations. No game memory inspection, save modification or network activity is required.
