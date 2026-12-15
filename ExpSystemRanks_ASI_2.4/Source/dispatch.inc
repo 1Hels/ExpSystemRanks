@@ -287,8 +287,8 @@ static void dispatch_poll(void){
  if(state==3){
   int jobs[4]={queued_rank_probe,queued_mcm,queued_language,queued_ui};
   if(dispatch_job_timed)for(unsigned i=0;i<4;i++)if(jobs[i])perf_add(&perf_samples[PERF_RANK+i],dispatch_job_us[i]);
-  if(queued_language)language_next=GetTickCount64()+dispatch_language_delay(locale_generation!=0);
   ui_report();mcm_report();
+  if(queued_language)language_next=GetTickCount64()+dispatch_language_delay(locale_generation!=0);
   int actual=queued_rank_probe?(result_code==0?result_rank:-1):last_actual_rank;
   if(actual!=last_actual_rank||last_export_lang!=locale_generation){last_actual_rank=actual;if(xp_have&&!hold&&committed_generation==settings_generation)export_state(lastframe,1);}
  }

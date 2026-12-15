@@ -6,6 +6,7 @@ static const char* ui_funcs[UF_COUNT]={"Create","SpawnObject","Conv_StringToText
 static const unsigned short ui_sizes[UF_COUNT]={32,24,32,16,16,8,1,1,16,16,1,9,8,16,16,16,208,208,8,1,16,4,0,9,32,16,32,0};
 static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535,65535,65535,65535,8,0,65535,65535,65535,65535,65535,65535,65535,0,65535,65535,65535,24,0,16,65535};
 static Binding uf[UF_COUNT],upage,utree,usample,upanel,uartifact,umounted,urank,uxp,utext[4],ui_active_view;
+static D ui_job_thresholds[8],ui_job_generation,ui_locale_index,ui_locale_generation;
 static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static D ui_lasttier,ui_lastgen,ui_lastlang;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;
 static void ui_reset_functions(void){for(int i=0;i<UF_COUNT;i++){uf[i]=(Binding){0};uf_matches[i]=0;}}
 static void ui_capture_fn(U o,const char*owner,const char*fn){for(int i=0;i<UF_COUNT;i++)if(eq(owner,ui_owners[i])&&eq(fn,ui_funcs[i])){Binding b=capture_binding(o);if(b.obj){uf[i]=b;uf_matches[i]++;}}}
@@ -45,6 +46,17 @@ static int ui_values_dirty(int ready){
  return esr_ui_values_dirty(ui_last_ready,ready,ui_lastxp,lastxp,ui_lastgen,committed_generation,ui_lastlang,locale_generation);
 }
 
+static void ui_capture_job_data(void){
+ ui_jobxp=lastxp;ui_job_ready=ui_data_ready();ui_job_generation=committed_generation;
+ for(unsigned i=0;i<8;i++)ui_job_thresholds[i]=thresholds[i];
+}
+static int ui_job_values_dirty(int ready){
+ return esr_ui_values_dirty(ui_last_ready,ready,ui_lastxp,ui_jobxp,ui_lastgen,ui_job_generation,ui_lastlang,ui_locale_generation);
+}
+static void ui_publish_locale(void){
+ locale_index=ui_locale_index;locale_generation=ui_locale_generation;
+}
+
 static int ui_bound(void){return valid_binding(upage)&&ui_page_owner_ok(upage.obj)&&valid_binding(utree)&&ui_ptr(upage.obj,"WidgetTree")==utree.obj&&valid_binding(usample)&&valid_binding(upanel)&&valid_binding(uartifact)&&q(usample.obj+0x20)==utree.obj&&q(upanel.obj+0x20)==utree.obj&&ui_ancestor(usample.obj,upanel.obj)&&ui_ancestor(uartifact.obj,upanel.obj);}
 static int ui_mounted(void){return valid_binding(umounted)&&valid_binding(upanel)&&ui_parent(umounted.obj)==upanel.obj&&valid_binding(urank)&&valid_binding(uxp)&&ui_parent(urank.obj)==umounted.obj&&ui_parent(uxp.obj)==umounted.obj;}
 static int ui_text_stale(void){if(!ui_mounted())return 0;for(int i=0;i<4;i++)if(!valid_binding(utext[i]))return 1;return 0;}
@@ -58,7 +70,7 @@ static U ui_find_method(U cls,const char*fn){for(int j=0;cls&&j<32;j++,cls=q(cls
 #include "text_storage.inc"
 static int engine_locale=-1;
 static U text_vfn(U p,D off){U f=q(q(p)+off);return executable(f)&&code_page(f)?f:0;}
-static void ui_engine_language(void){if(!ui_fn_ok(UF_LANGUAGE))return;U f=uf[UF_LANGUAGE].obj,p=findprop(f,"ReturnValue");if(!p||d(p+0x34)!=16||d(p+0x44)!=0||d(p+0x30)!=1||!(q(p+0x38)&0x400))return;U init=text_vfn(p,0x160),destroy=text_vfn(p,0x148);if(!init||!destroy)return;FString ret={0};char lang[64]={0};int valid=0;((void(*)(U,U))init)(p,(U)&ret);__try {if(ui_call(UF_LANGUAGE,ui_cdo(UF_LANGUAGE),&ret)&&ret.num>1&&ret.num<=64&&ret.cap>=ret.num&&ret.cap<4096){W b[64];if(rd((U)ret.data,b,ret.num*2)&&b[ret.num-1]==0){valid=1;for(int i=0;i<ret.num;i++){if(b[i]>127){valid=0;break;}lang[i]=(char)b[i];}}}} __finally {((void(*)(U,U))destroy)(p,(U)&ret);}if(valid){D next=(D)locale_match(lang);if((int)next!=engine_locale||!locale_generation){engine_locale=(int)next;locale_index=next;locale_generation++;str("LANGUAGE ");str(locales[next].code);str("\r\n");}}}
+static void ui_engine_language(void){if(!ui_fn_ok(UF_LANGUAGE))return;U f=uf[UF_LANGUAGE].obj,p=findprop(f,"ReturnValue");if(!p||d(p+0x34)!=16||d(p+0x44)!=0||d(p+0x30)!=1||!(q(p+0x38)&0x400))return;U init=text_vfn(p,0x160),destroy=text_vfn(p,0x148);if(!init||!destroy)return;FString ret={0};char lang[64]={0};int valid=0;((void(*)(U,U))init)(p,(U)&ret);__try {if(ui_call(UF_LANGUAGE,ui_cdo(UF_LANGUAGE),&ret)&&ret.num>1&&ret.num<=64&&ret.cap>=ret.num&&ret.cap<4096){W b[64];if(rd((U)ret.data,b,ret.num*2)&&b[ret.num-1]==0){valid=1;for(int i=0;i<ret.num;i++){if(b[i]>127){valid=0;break;}lang[i]=(char)b[i];}}}} __finally {((void(*)(U,U))destroy)(p,(U)&ret);}if(valid){D next=(D)locale_match(lang);if((int)next!=engine_locale||!ui_locale_generation){engine_locale=(int)next;ui_locale_index=next;ui_locale_generation++;str("LANGUAGE ");str(locales[next].code);str("\r\n");}}}
 static void ui_num(W*b,int*at,U n){W tmp[24];int i=0;do{tmp[i++]=(W)('0'+n%10);n/=10;}while(n);while(i)b[(*at)++]=tmp[--i];}
 #include "text_lifecycle.inc"
 static int ui_set(int index,U o,const W*s){
@@ -93,16 +105,16 @@ static int ui_set(int index,U o,const W*s){
 static int ui_bind_texts(U a,U b,int*changed){U c[4]={ui_ptr(a,"Text"),ui_ptr(a,"AdditionalText"),ui_ptr(b,"Text"),ui_ptr(b,"AdditionalText")};Binding next[4];*changed=0;for(int i=0;i<4;i++){next[i]=capture_binding(c[i]);if(!next[i].obj||!ui_find_method(next[i].cls,"SetText")){metric("UI_TEXT_REBIND_PENDING_FIELD=",i);return 0;}if(!valid_binding(utext[i])||utext[i].obj!=next[i].obj||utext[i].serial!=next[i].serial)*changed=1;}for(int i=0;i<4;i++)utext[i]=next[i];return 1;}
 static int ui_update(U xp,int fresh){
  int ready=ui_job_ready;D tier=0;W buf[64];int n=0;
- if(ready){tier=1;while(tier<8&&xp>=thresholds[tier])tier++;ui_num(buf,&n,xp);buf[n++]=' ';buf[n++]='/';buf[n++]=' ';if(tier<8)ui_num(buf,&n,thresholds[tier]);else{buf[n++]='M';buf[n++]='A';buf[n++]='X';}}
+ if(ready){tier=1;while(tier<8&&xp>=ui_job_thresholds[tier])tier++;ui_num(buf,&n,xp);buf[n++]=' ';buf[n++]='/';buf[n++]=' ';if(tier<8)ui_num(buf,&n,ui_job_thresholds[tier]);else{buf[n++]='M';buf[n++]='A';buf[n++]='X';}}
  else buf[n++]=0x2014;
  buf[n]=0;fresh=fresh||ui_last_ready!=ready;
  for(int i=0;i<4;i++)if(!valid_binding(utext[i])){metric("UI_TEXT_BINDING_FAIL_FIELD=",i);return 0;}
- if((fresh||ui_lastlang!=locale_generation)&&(!ui_set(0,utext[0].obj,locales[locale_index].rank)||!ui_set(2,utext[2].obj,locales[locale_index].xp)))return 0;
+ if((fresh||ui_lastlang!=ui_locale_generation)&&(!ui_set(0,utext[0].obj,locales[ui_locale_index].rank)||!ui_set(2,utext[2].obj,locales[ui_locale_index].xp)))return 0;
  static const W pending[]={0x2014,0};
- if((fresh||ui_lasttier!=tier||ui_lastlang!=locale_generation)&&!ui_set(1,utext[1].obj,ready?locales[locale_index].tier[tier-1]:pending))return 0;
- if((fresh||(ready&&(ui_lastxp!=xp||ui_lastgen!=committed_generation)))&&!ui_set(3,utext[3].obj,buf))return 0;
+ if((fresh||ui_lasttier!=tier||ui_lastlang!=ui_locale_generation)&&!ui_set(1,utext[1].obj,ready?locales[ui_locale_index].tier[tier-1]:pending))return 0;
+ if((fresh||(ready&&(ui_lastxp!=xp||ui_lastgen!=ui_job_generation)))&&!ui_set(3,utext[3].obj,buf))return 0;
  if(ui_last_ready!=ready){str(ready?"UI_DATA_READY\r\n":"UI_DATA_PENDING\r\n");metric("UI_DATA_AT_MS=",GetTickCount64());}
- ui_last_ready=ready;ui_lastlang=locale_generation;ui_lasttier=tier;ui_lastxp=xp;ui_lastgen=committed_generation;return 1;
+ ui_last_ready=ready;ui_lastlang=ui_locale_generation;ui_lasttier=tier;ui_lastxp=xp;ui_lastgen=ui_job_generation;return 1;
 }
 /* Walk the native WidgetTree without scanning GUObjectArray for each card. */
 static int ui_children(U o,U*out,int cap){U cls=q(o+0x10),p=findprop(cls,"Slots");if(!p||d(p+0x34)!=16||d(p+0x30)!=1||d(p+0x44)+16>d(cls+0x58))return 0;U a=o+d(p+0x44),data=q(a);D count=d(a+8);if(count>64||count>d(a+12))return 0;int n=0;for(D i=0;i<count&&n<cap;i++){U child=ui_ptr(q(data+8ULL*i),"Content");if(child)out[n++]=child;}return n;}
@@ -187,7 +199,7 @@ static void layout_apply(int fresh){
  if(ok){layout_done=1;str("UI_LAYOUT_21_OK\r\n");metric("UI_LAYOUT_READY_AT_MS=",GetTickCount64());metric("UI_LAYOUT_READY_ON_MOUNT=",fresh);}
  else if(fresh)str("UI_LAYOUT_DEFERRED_AFTER_MOUNT\r\n");
 }
-static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_controller();if(!ui_bound()||!owner_pc)return;if(ui_mounted()){int changed=0;if(!ui_bind_texts(urank.obj,uxp.obj,&changed)){ui_result=7;ui_rebind_requested=1;ui_attempted=30;return;}if(changed)str("UI_TEXT_REBOUND\r\n");ui_result=!changed&&!ui_values_dirty(ui_job_ready)?0:ui_update(ui_jobxp,changed)?0:7;if(!ui_result){layout_apply(0);icon_apply();}else{ui_rebind_requested=1;ui_attempted=30;}return;}if(ui_attempted)return;ui_attempted=30;for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i)){ui_result=10+i;return;}}if(valid_binding(pending_mount)&&valid_binding(pending_parent)&&ui_parent(pending_mount.obj)==pending_parent.obj){U rm[2]={pending_mount.obj,0};if(!ui_call(UF_REMOVE,pending_parent.obj,rm)||ui_parent(pending_mount.obj)==pending_parent.obj){ui_result=8;return;}}pending_mount=(Binding){0};pending_parent=(Binding){0};U pc=owner_pc,cls=usample.cls;
+static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_controller();if(!ui_bound()||!owner_pc)return;if(ui_mounted()){int changed=0;if(!ui_bind_texts(urank.obj,uxp.obj,&changed)){ui_result=7;ui_rebind_requested=1;ui_attempted=30;return;}if(changed)str("UI_TEXT_REBOUND\r\n");ui_result=!changed&&!ui_job_values_dirty(ui_job_ready)?0:ui_update(ui_jobxp,changed)?0:7;if(!ui_result){layout_apply(0);icon_apply();}else{ui_rebind_requested=1;ui_attempted=30;}return;}if(ui_attempted)return;ui_attempted=30;for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i)){ui_result=10+i;return;}}if(valid_binding(pending_mount)&&valid_binding(pending_parent)&&ui_parent(pending_mount.obj)==pending_parent.obj){U rm[2]={pending_mount.obj,0};if(!ui_call(UF_REMOVE,pending_parent.obj,rm)||ui_parent(pending_mount.obj)==pending_parent.obj){ui_result=8;return;}}pending_mount=(Binding){0};pending_parent=(Binding){0};U pc=owner_pc,cls=usample.cls;
  U a=ui_create(pc,cls),b=ui_create(pc,cls);if(!a||!b){ui_result=2;return;}int text_changed=0;if(!ui_bind_texts(a,b,&text_changed)){ui_result=3;return;}
  style_brushes=style_colors=style_fallbacks=0;ui_paint(a);ui_paint(b);if(!ui_update(ui_jobxp,1)){ui_result=7;return;}str("UI_TEXT_READY_BEFORE_ATTACH\r\n");
  U hcls=q(uf[UF_ADDH].obj+0x20),p[3]={hcls,utree.obj,0};if(!ui_call(UF_SPAWN,ui_cdo(UF_SPAWN),p)||!object_valid(p[2])||q(p[2]+0x10)!=hcls){ui_result=4;return;}U hb=p[2];U sa=ui_add(UF_ADDH,hb,a),sb=ui_add(UF_ADDH,hb,b);if(!sa||!sb){ui_result=5;return;}struct{float value;unsigned char rule,pad[3];}sz={1.f,1,{0}};unsigned char align=3;float gap[4]={-2,0,12,0},inset[4]={-10,10,0,-10};for(int i=0;i<2;i++){U slot=i?sb:sa;if(!ui_call(UF_SIZE,slot,&sz)||!ui_call(UF_HALIGN,slot,&align)||!ui_call(UF_VALIGN,slot,&align)){ui_result=5;return;}}if(!ui_call(UF_HPAD,sa,gap)){ui_result=5;return;}pending_mount=capture_binding(hb);pending_parent=upanel;if(!pending_mount.obj){ui_result=6;return;}U vs=ui_add(UF_ADDV,upanel.obj,hb);if(!vs){ui_result=6;return;}if(!ui_call(UF_VPAD,vs,inset)||!ui_call(UF_VHALIGN,vs,&align)){U rem[2]={hb,0};ui_call(UF_REMOVE,upanel.obj,rem);ui_result=6;return;}umounted=capture_binding(hb);urank=capture_binding(a);uxp=capture_binding(b);ui_result=ui_mounted()?0:8;if(!ui_result){pending_mount=(Binding){0};pending_parent=(Binding){0};ui_attempted=0;layout_cooldown=0;str("UI_NATIVE_21_ROW_OK\r\n");metric("UI_ROW_MOUNT_AT_MS=",GetTickCount64());metric("UI_ROW_MOUNT_DATA_READY=",ui_job_ready);if(valid_binding(ui_stale_row)&&valid_binding(ui_stale_parent)&&ui_stale_row.obj!=hb&&ui_parent(ui_stale_row.obj)==ui_stale_parent.obj){U rm[2]={ui_stale_row.obj,0};if(ui_call(UF_REMOVE,ui_stale_parent.obj,rm))str("UI_STALE_ROW_REMOVED\r\n");}ui_stale_row=(Binding){0};ui_stale_parent=(Binding){0};int post=0;if(ui_bind_texts(a,b,&post)&&post){str("UI_TEXT_REBOUND_AFTER_ATTACH\r\n");if(!ui_update(ui_jobxp,1))ui_rebind_requested=1;}icon_apply();layout_apply(1);metric("UI_MOUNT_LAYOUT_READY=",layout_done);}if(ui_result){U rem[2]={hb,0};ui_call(UF_REMOVE,upanel.obj,rem);umounted=(Binding){0};}

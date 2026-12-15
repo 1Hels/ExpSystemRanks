@@ -117,3 +117,6 @@ Parent `cf4e2bcfb6f5` export_state temporarily sets global logf to state tmp and
 
 ## ESR-010 ownership audit tooling
 Before allowing concurrent sampling, inventory the actual Windows-target Clang AST call closures of rank_tick and raw statistics/death/hold/context functions. Record global/static references, writes and conservative address escapes, indirect call counts. This is diagnostic only: a direct-call AST is not proof of no aliasing or safe Unreal behavior. Review each shared variable before changing scheduling. No new runtime scheduling in this commit.
+
+## ESR-047 P1 — UI job mixes queued XP with mutable worker state (ESR-010 prerequisite)
+Parent f3bc448a0b3a: AST inventory CI 49477758984/job 152313409541 identifies 23 shared globals including five mutable worker/game intersections (XP, generation, thresholds, locale index/generation). Candidate captures XP/thresholds/committed generation at preparation, uses game-private locale and publishes it only at completion. No concurrent sampling enabled yet. Actual old/new UI rendering and locale handoff replay added; CI pending. This is a prerequisite, not closure of ESR-010. ESR-046 CI 49477566824/job 152312788462: baseline redirection reproduced; EXP-01/02/03 PASS; independent audit 67/0/0 and x64 cross-build PASS.
