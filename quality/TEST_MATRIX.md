@@ -241,3 +241,7 @@ Actual load_interval renews its fast burst on every readable/unreadable context 
 
 ## ESR-030 manager scan post-slice/final header follow-up
 Independent review found the same incomplete extent validation in the separate source-manager scan, at both post-slice and final commit. Share its existing exact header layout checks across initial and repeated observations; preserve previous valid bindings on rejection and ordinary growth behavior. Pinned immediate-parent actual function replay for malformed maximum/chunk extents at both phases, impossible growth and normal recovery. No new native entry or offsets, no balance change, CI pending. No package.
+
+- ESR-026/038 `5ac4e3561648088b1fee6ead0a035b93ccc7a45d` CI 49512505037/job 152430610028 SUCCESS: actual old/current load scheduling replay 18000→1817 admissions, 17925→0 late fast polls during one synthetic hour of continuous pending/context flapping; original cadence and overrun tests PASS. Independent 382/0/0, historical Lua/MCM, sanitizer corpus, ownership, x64, provenance and same-toolchain reproducibility PASS. Core SHA256 942eecc765c61ebdbbbee2c4e90bab62790c57b04581a7ccba17ffd8bb1cea5f. Vortex 49512505066 skipped. Real loading latency unmeasured.
+
+- ESR-030 `e67b0f59439338f17f94f1b2d0327100604cf8a2` CI 49512751108/job 152431472093 SUCCESS: exact prior/current manager scan post-slice/final header replay, retained binding and valid recovery, full host CI PASS; Vortex skipped. No game acceptance.
