@@ -7,6 +7,10 @@ b=$(mktemp -d); trap 'rm -rf "$b"' EXIT
 for f in test_combined test_gate test_rank_policy test_mcm test_death_policy test_locale test_text_storage test_game_profiles test_tick_slot test_recalc_schedule test_save_platform test_layout_activation test_schema_field test_analytics_xref test_analytics_leaf test_analytics_layout test_analytics_offsets test_analytics_probe_schedule test_blueprint_policy test_opaque_code_policy test_opaque_semantic_policy test_descriptor_policy test_opaque_chain_policy test_table_activation test_partial_layout_policy test_external_layout_policy test_time_layout_policy test_rank_retry_policy test_rebind_schedule test_perf_policy test_dispatch_schedule test_ui_policy test_load_schedule test_ui_layout_policy test_recovery_schedule test_dispatch_recovery; do
  cc -O2 "$f.c" -o "$b/$f"; "$b/$f"
 done
+cc -O2 -DPRIOR test_recovery_flap.c -o "$b/test_recovery_flap_prior"
+"$b/test_recovery_flap_prior"
+cc -O2 test_recovery_flap.c -o "$b/test_recovery_flap"
+"$b/test_recovery_flap"
 python3 test_tick_runtime.py
 python3 test_dispatch_publish.py
 python3 test_rank_mcm_order.py
