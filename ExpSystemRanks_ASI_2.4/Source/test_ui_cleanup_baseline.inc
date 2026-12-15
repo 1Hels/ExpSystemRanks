@@ -1,0 +1,1 @@
+if(valid_binding(ui_stale_row)&&valid_binding(ui_stale_parent)&&ui_stale_row.obj!=hb&&ui_parent(ui_stale_row.obj)==ui_stale_parent.obj){U rm[2]={ui_stale_row.obj,0};if(ui_call(UF_REMOVE,ui_stale_parent.obj,rm))str("UI_STALE_ROW_REMOVED\r\n");}ui_stale_row=(Binding){0};ui_stale_parent=(Binding){0};
