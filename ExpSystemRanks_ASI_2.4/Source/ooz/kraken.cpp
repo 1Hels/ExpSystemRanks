@@ -2896,7 +2896,7 @@ struct LeviathanModeRaw {
   finline LeviathanModeRaw(LeviathanLzTable *lzt, uint8 *dst_start) : lit_stream(lzt->lit_stream[0]) {
   }
   
-  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, size_t last_offset) {
+  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, intptr_t last_offset) {
     uint32 litlen = (cmd >> 3) & 3;
     // use cmov
     uint32 len_stream_value = *len_stream & 0xffffff;
@@ -2923,7 +2923,7 @@ struct LeviathanModeRaw {
     return true;
   }
 
-  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, size_t last_offset) {
+  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, intptr_t last_offset) {
     if (final_len >= 64) {
       do {
         COPY_64_BYTES(dst, lit_stream);
@@ -2950,7 +2950,7 @@ struct LeviathanModeSub {
   finline LeviathanModeSub(LeviathanLzTable *lzt, uint8 *dst_start) : lit_stream(lzt->lit_stream[0]) {
   }
 
-  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, size_t last_offset) {
+  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, intptr_t last_offset) {
     uint32 litlen = (cmd >> 3) & 3;
     // use cmov
     uint32 len_stream_value = *len_stream & 0xffffff;
@@ -2977,7 +2977,7 @@ struct LeviathanModeSub {
     return true;
   }
 
-  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, size_t last_offset) {
+  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, intptr_t last_offset) {
     if (final_len >= 8) {
       do {
         COPY_64_ADD(dst, lit_stream, &dst[last_offset]);
@@ -3000,7 +3000,7 @@ struct LeviathanModeLamSub {
       lam_lit_stream(lzt->lit_stream[1]) {
   }
 
-  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, size_t last_offset) {
+  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, intptr_t last_offset) {
     uint32 lit_cmd = cmd & 0x18;
     if (!lit_cmd)
       return true;
@@ -3037,7 +3037,7 @@ struct LeviathanModeLamSub {
     return true;
   }
 
-  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, size_t last_offset) {
+  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, intptr_t last_offset) {
     dst[0] = *lam_lit_stream++ + dst[last_offset], dst++;
     final_len -= 1;
 
@@ -3063,7 +3063,7 @@ struct LeviathanModeSubAnd3 {
     for (size_t i = 0; i != NUM; i++)
       lit_stream[i] = lzt->lit_stream[(-(intptr_t)dst_start + i) & MASK];
   }
-  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, size_t last_offset) {
+  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, intptr_t last_offset) {
     uint32 lit_cmd = cmd & 0x18;
 
     if (lit_cmd == 0x18) {
@@ -3085,7 +3085,7 @@ struct LeviathanModeSubAnd3 {
     return true;
   }
 
-  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, size_t last_offset) {
+  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, intptr_t last_offset) {
     if (final_len > 0) {
       do {
         *dst = *lit_stream[(uintptr_t)dst & MASK]++ + dst[last_offset];
@@ -3102,7 +3102,7 @@ struct LeviathanModeSubAndF {
     for(size_t i = 0; i != NUM; i++)
       lit_stream[i] = lzt->lit_stream[(-(intptr_t)dst_start + i) & MASK];
   }
-  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, size_t last_offset) {
+  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, intptr_t last_offset) {
     uint32 lit_cmd = cmd & 0x18;
 
     if (lit_cmd == 0x18) {
@@ -3124,7 +3124,7 @@ struct LeviathanModeSubAndF {
     return true;
   }
 
-  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, size_t last_offset) {
+  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, intptr_t last_offset) {
     if (final_len > 0) {
       do {
         *dst = *lit_stream[(uintptr_t)dst & MASK]++ + dst[last_offset];
@@ -3145,7 +3145,7 @@ struct LeviathanModeO1 {
     }
   }
 
-  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, size_t last_offset) {
+  finline bool CopyLiterals(uint32 cmd, uint8 *&dst, const int *&len_stream, uint8 *match_zone_end, intptr_t last_offset) {
     uint32 lit_cmd = cmd & 0x18;
 
     if (lit_cmd == 0x18) {
@@ -3173,7 +3173,7 @@ struct LeviathanModeO1 {
     return true;
   }
 
-  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, size_t last_offset) {
+  finline void CopyFinalLiterals(uint32 final_len, uint8 *&dst, intptr_t last_offset) {
     uint context = dst[-1];
     while (final_len) {
       size_t slot = context >> 4;
@@ -3201,7 +3201,8 @@ bool Leviathan_ProcessLz(LeviathanLzTable *lzt, uint8 *dst,
   recent_offs[8] = recent_offs[9] = recent_offs[10] = recent_offs[11] = -8;
   recent_offs[12] = recent_offs[13] = recent_offs[14] = -8;
 
-  size_t offset = -8;
+  // History offsets are signed displacements within the decoded window.
+  intptr_t offset = -8;
 
   Mode mode(lzt, dst_start);
 
@@ -3247,7 +3248,7 @@ bool Leviathan_ProcessLz(LeviathanLzTable *lzt, uint8 *dst,
     recent_offs[8] = (int32)offset;
     offs_stream += offs_index == 7;
 
-    if ((uintptr_t)offset < (uintptr_t)(window_base - dst))
+    if (offset >= 0 || offset < window_base - dst)
       return false;  // offset out of bounds
     copyfrom = dst + offset;
 
