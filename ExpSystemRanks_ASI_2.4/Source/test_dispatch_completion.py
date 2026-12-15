@@ -39,7 +39,7 @@ static int last_actual_rank=-1,xp_have,hold,dispatch_job_timed;
 static U lastframe[9],language_next,dispatch_job_us[4];
 enum {PERF_RANK=0};
 static PerfSample perf_samples[4];
-static int context_ok,rank_ok,ui_job,ui_result,ui_rebind_requested,mcm_job,mcm_result;
+static int context_ok,rank_ok,ui_job,ui_result,ui_rebind_requested,mcm_job,mcm_result,loss_stage;
 static D mcm_candidate_values[47];
 static unsigned mcm_cancels,ui_cancels,ui_reports,settings_verified,settings_invalid,ready_exports,pending_exports;
 static void rank_tick(void){}
@@ -50,14 +50,14 @@ static void game_log_drain(void){}
 static void tick_cache_clear(void){}
 static void mcm_cancel_job(void){mcm_cancels++;mcm_job=mcm_result=0;}
 static void ui_cancel_job(void){ui_cancels++;ui_job=0;}
-static void ui_report(void){if(ui_job)ui_reports++;ui_job=0;}
+static void ui_report(void){if(ui_job)ui_reports++;ui_job=0;if(loss_stage==1)context_ok=0;if(loss_stage==3)rank_ok=0;}
 static int valid_binding(Binding b){return b.obj!=0;}
 static U q(U a){return a;}
 static int executable(U a){return a==tick_slot;}
 static U GetTickCount64(void){return clock_ms;}
 static int dispatch_context_ready(void){return context_ok;}
 static int dispatch_rank_context_ready(void){return context_ok&&rank_ok;}
-static void settings_status_publish(int v){if(v)settings_verified++;else settings_invalid++;}
+static void settings_status_publish(int v){if(v){settings_verified++;if(loss_stage==2)context_ok=0;}else settings_invalid++;}
 static void export_state(const U*f,int ready){(void)f;if(ready){ready_exports++;exported=2;}else{pending_exports++;exported=1;}}
 static void hold_xp(const char*s){(void)s;hold=1;export_state(0,0);}
 static int change_slot(U expected,U replacement){if(slot_value!=expected)return 0;slot_value=replacement;return 1;}
@@ -72,7 +72,7 @@ static void reset(void){
  dispatch_running_warned=dispatch_degraded=0;exported=2;last_actual_rank=1;xp_have=1;hold=0;
  queued_rank_probe=queued_rank_allowed=queued_mcm=queued_ui=1;queued_language=0;queued_target=result_rank=3;result_code=0;
  queued_generation=committed_generation=settings_generation=0;rank_retry=(RankRetry){0};rank_schedule=(DispatchRankSchedule){0};
- context_ok=rank_ok=ui_job=mcm_job=mcm_result=1;ui_result=ui_rebind_requested=0;
+ context_ok=rank_ok=ui_job=mcm_job=mcm_result=1;ui_result=ui_rebind_requested=loss_stage=0;
  mcm_cancels=ui_cancels=ui_reports=settings_verified=settings_invalid=ready_exports=pending_exports=0;
 }
 '''
@@ -102,4 +102,41 @@ with tempfile.TemporaryDirectory() as tmp:
  for label,code in (("baseline",old),("candidate",new)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label;c.write_text(code)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
+
+boundary_checks=r'''
+int main(void){
+ original=rates[0];
+ reset();loss_stage=1;dispatch_poll();
+#ifdef PRIOR_BOUNDARY
+ assert(last_actual_rank==3&&rates[0]==original+1&&settings_verified==1&&!hold);
+#else
+ assert(last_actual_rank==-1&&rates[0]==original&&!settings_verified&&settings_invalid==1&&hold&&mcm_cancels==1&&!ready_exports);
+#endif
+ reset();loss_stage=2;dispatch_poll();
+#ifdef PRIOR_BOUNDARY
+ assert(last_actual_rank==3&&settings_verified==1&&!hold);
+#else
+ assert(last_actual_rank==-1&&settings_verified==1&&settings_invalid==1&&hold&&!ready_exports);
+ /* Already-applied rates are preserved, not silently reverted. */
+ assert(rates[0]==original+1&&settings_generation==1);
+#endif
+ reset();loss_stage=3;dispatch_poll();
+#ifdef PRIOR_BOUNDARY
+ assert(last_actual_rank==3&&settings_verified==1&&!hold);
+ puts("BASELINE NEGATIVE REPRO: context/rank lost during UI or MCM reporting still publishes completed result");
+#else
+ assert(last_actual_rank==-1&&settings_verified==1&&!hold&&!ready_exports);
+ reset();memcpy(mcm_candidate_values,rates,sizeof(rates));dispatch_poll();
+ assert(last_actual_rank==3&&settings_verified==1&&!hold&&ready_exports==1);
+ puts("PASS actual completion publication boundaries: context loss before MCM or after report holds XP, rank-only loss isolated, healthy ready export");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_boundary",(root/"test_dispatch_publication_baseline.inc").read_text()),("boundary_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+report+"\n"+marker+"\n"+source+setup+boundary_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_BOUNDARY"] if label=="prior_boundary" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
