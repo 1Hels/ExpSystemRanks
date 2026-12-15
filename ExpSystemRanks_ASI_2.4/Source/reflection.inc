@@ -52,7 +52,7 @@ static int rebind_pawn_ready(void){
  if(!b.obj||!valid_binding(rebind_pc_hint)||q(rebind_pc_hint.obj+rebind_pc_offset)!=pawn)return 0;
  rebind_pc_count=0;return 1;
 }
-static Binding ui_manager;static D ui_manager_matches;static U ui_view_prop,ui_view_prop_cls;static int ui_view_diag;
+static Binding ui_manager;static D ui_manager_matches;static U ui_view_prop;static Binding ui_view_class;static int ui_view_diag;
 static void ui_dump(U chunks,D num,D nc){
  if(live_pages!=1||!ui_tree||!object_valid(ui_tree)){str("UI_TREE_NOT_READY\r\n");return;}
  field("UI_TREE=",ui_tree);D rows=0,children=0;
@@ -75,27 +75,75 @@ if(pcs!=1||pc_matches)rebind_pc_count=0;metric("reflection_functions=",funcs);me
 /* Incremental worker discovery, independent of the 30s rank timer. The object
    headers are guarded by SEH; we validate a candidate in GUObjectArray before
    reading its WidgetTree. No full reflection dump on first PDA open. */
-#define UI_CLASS_CACHE 16384u
-static D ui_class_ids[UI_CLASS_CACHE];static unsigned char ui_class_types[UI_CLASS_CACHE];
-static D ui_scan_cursor,ui_scan_limit;static Binding ui_pending_page,ui_pending_tree,ui_pending_sample,ui_pending_panel,ui_pending_artifact;
-static D ui_anchor_cursor;static int ui_scan_active;
-static int ui_page_type(U cls){U id=0;__try {id=*(volatile U*)(cls+0x18);}__except(1){return 0;}D key=(D)id;if(!key)return 0;D h=(key*2654435761u)&(UI_CLASS_CACHE-1);for(D i=0;i<UI_CLASS_CACHE;i++,h=(h+1)&(UI_CLASS_CACHE-1)){if(ui_class_ids[h]==key)return ui_class_types[h]==2;if(!ui_class_ids[h]){char nm[256];if(!object_valid(cls)||!name(id,nm))return 0;ui_class_ids[h]=key;ui_class_types[h]=eq(nm,"W_StatisticPage_C")?2:1;return ui_class_types[h]==2;}}return 0;}
-static U ui_candidate(U o,D idx){U cls=0;D flags=0,oi=0; if(!o||o<0x10000||o>=0x800000000000ULL)return 0;__try {flags=*(volatile D*)(o+8);oi=*(volatile D*)(o+0xc);cls=*(volatile U*)(o+0x10);}__except(1){return 0;}if(oi!=idx||(flags&0x30)||cls<0x10000||cls>=0x800000000000ULL||!ui_page_type(cls))return 0;return o;}
+static Binding ui_pending_page,ui_pending_tree,ui_pending_sample,ui_pending_panel,ui_pending_artifact;
+static D ui_anchor_cursor;static int metadata_page_requested;
 static void ui_pending_reset(void){ui_pending_page=(Binding){0};ui_pending_tree=(Binding){0};ui_pending_sample=(Binding){0};ui_pending_panel=(Binding){0};ui_pending_artifact=(Binding){0};ui_anchor_cursor=0;}
 static void ui_anchor(U w){if(!object_valid(w)||q(w+0x20)!=ui_pending_tree.obj||(d(w+8)&0x30))return;char nm[256];if(!objname(w,nm))return;if(eq(nm,"StatsMoneyEarned"))ui_pending_sample=capture_binding(w);else if(eq(nm,"StatsArtifactsFound"))ui_pending_artifact=capture_binding(w);else if(eq(nm,"VerticalBox_556")&&derives(q(w+0x10),"VerticalBox"))ui_pending_panel=capture_binding(w);}
 static int ui_commit_page(void){if(!valid_binding(ui_pending_page)||!valid_binding(ui_pending_tree)||!valid_binding(ui_pending_sample)||!valid_binding(ui_pending_artifact)||!valid_binding(ui_pending_panel)||!ui_ancestor(ui_pending_sample.obj,ui_pending_panel.obj)||!ui_ancestor(ui_pending_artifact.obj,ui_pending_panel.obj)||!ui_ptr(ui_pending_sample.obj,"Text")||!ui_ptr(ui_pending_sample.obj,"AdditionalText"))return 0;if(upage.obj!=ui_pending_page.obj||upage.serial!=ui_pending_page.serial||utree.obj!=ui_pending_tree.obj||utree.serial!=ui_pending_tree.serial){if(!ui_remember_stale())return 0;umounted=(Binding){0};urank=(Binding){0};uxp=(Binding){0};ui_attempted=0;}upage=ui_pending_page;utree=ui_pending_tree;usample=ui_pending_sample;upanel=ui_pending_panel;uartifact=ui_pending_artifact;if(!ui_bound())return 0;str("UI_AUTO_BOUND widget tree\r\n");ui_report_page();ui_pending_reset();return 1;}
 static int ui_bind_page(U o,D num){Binding pg=capture_binding(o);if(!pg.obj||q(pg.cls+0x110)==o||!ui_page_owner_ok(o))return 0;char nm[256];if(!objname(o,nm)||!eq(nm,"StatisticPage"))return 0;U tree=ui_ptr(o,"WidgetTree");Binding tr=capture_binding(tree);if(!tr.obj)return 0;if(ui_pending_page.obj!=o||ui_pending_page.serial!=pg.serial||ui_pending_tree.obj!=tree||ui_pending_tree.serial!=tr.serial){ui_pending_reset();ui_pending_page=pg;ui_pending_tree=tr;ui_anchor_cursor=num;str("UI_AUTO_PAGE_FOUND\r\n");}U nodes[256];int n=ui_walk(ui_ptr(tree,"RootWidget"),nodes,256);for(int i=0;i<n;i++)ui_anchor(nodes[i]);return ui_commit_page();}
 /* 2.1 uses UIManagerEx.OpenViews to identify the open PDA. The proven
    StatisticPage outer chain is WidgetTree -> W_PDABookView_C instance. */
-static void ui_check_active_view(void){if(ui_manager_matches!=1||!valid_binding(ui_manager)){ui_active_view=(Binding){0};return;}U cls=ui_manager.cls;if(ui_view_prop_cls!=cls||!ui_view_prop){ui_view_prop_cls=cls;ui_view_prop=findprop(cls,"OpenViews");ui_view_diag=0;}U p=ui_view_prop;if(!p||d(p+0x34)!=16||d(p+0x30)!=1||d(p+0x44)+16>ui_manager.size||d(q(p+0x78)+0x34)!=8){if(!ui_view_diag){str("UI_OPENVIEWS_LAYOUT_PENDING\r\n");ui_view_diag=1;}ui_active_view=(Binding){0};return;}unsigned char h[16],h2[16];U at=ui_manager.obj+d(p+0x44),views[64];if(!rd(at,h,16))return;D n=u32(h+8),cap=u32(h+12);if(n>64||cap<n||cap>256||(n&&!rd(from(h),views,n*8))||!rd(at,h2,16)||!samebytes(h,h2,16))return;Binding found={0};D matches=0;for(D i=0;i<n;i++){U o=views[i];if(!object_valid(o))continue;char cn[256];if(!objname(q(o+0x10),cn))continue;if(eq(cn,"W_PDABookView_C")){Binding b=capture_binding(o);if(b.obj){found=b;matches++;}}}if(matches>1){ui_active_view_conflict=1;ui_active_view=(Binding){0};return;}ui_active_view_conflict=0;if(matches==0){if(ui_active_view.obj)str("UI_PDA_VIEW_CLOSED\r\n");ui_active_view=(Binding){0};return;}if(ui_active_view.obj==found.obj&&ui_active_view.serial==found.serial)return;ui_active_view=found;field("UI_PDA_ACTIVE_VIEW=",found.obj);metric("UI_PDA_VIEW_OPEN_AT_MS=",GetTickCount64());ui_pending_reset();ui_scan_cursor=0;ui_scan_active=0;/* Fast path: the Blueprint page is normally a bound property of the open view. */U page=ui_ptr(found.obj,"StatisticPage");if(page&&ui_page_owner_ok(page)&&ui_bind_page(page,d(image+(profile->gobj+0x10)+0x14)))str("UI_PDA_ACTIVE_PAGE_BOUND\r\n");}
-static int ui_auto_discover(void){if(ui_bound())return 1;U arr=image+(profile->gobj+0x10),chunks=q(arr);D num=d(arr+0x14),max=d(arr+0x10),nc=d(arr+0x1c);if(!chunks||!num||num>max||max>16000000||!nc||nc>1024||(U)nc*65536<num)return 0;
+/* A stable header alone is not a stable list of open views. Unreadable
+   non-null entries are unknown, not evidence that there is only one PDA. */
+static int ui_read_active_views(Binding manager,U p,Binding *found,D *matches){
+ *found=(Binding){0};*matches=0;
+ D sz=0,dim=0,off=0,inner_size=0;U inner=0;
+ if(!valid_binding(manager)||!p||!rd(p+0x34,&sz,4)||!rd(p+0x30,&dim,4)||
+    !rd(p+0x44,&off,4)||!rd(p+0x78,&inner,8)||!inner||!rd(inner+0x34,&inner_size,4)||
+    sz!=16||dim!=1||inner_size!=8||off>manager.size||manager.size-off<16)return 0;
+ unsigned char h[16],h2[16];U at=manager.obj+off,views[64],verify[64];
+ if(!rd(at,h,16))return 0;
+ D n=u32(h+8),cap=u32(h+12);U data=from(h);
+ if(n>64||cap<n||cap>256||(n&&(!data||!rd(data,views,n*8))))return 0;
+ for(D i=0;i<n;i++){
+  U o=views[i];if(!o)continue;
+  Binding b=capture_binding(o);char cn[256];
+  if(!b.obj||!objname(b.cls,cn)||!valid_binding(b))return 0;
+  if(eq(cn,"W_PDABookView_C")){*found=b;(*matches)++;}
+ }
+ if(n&&(!rd(data,verify,n*8)||!samebytes((unsigned char*)views,(unsigned char*)verify,n*8)))return 0;
+ return rd(at,h2,16)&&samebytes(h,h2,16)&&valid_binding(manager)&&(*matches!=1||valid_binding(*found));
+}
+static void ui_view_uncertain(void){ui_active_view_conflict=1;ui_active_view=(Binding){0};ui_pending_reset();}
+static void ui_check_active_view(void){
+ if(ui_manager_matches!=1||!valid_binding(ui_manager)){
+  if(ui_manager_matches||ui_active_view.obj)ui_view_uncertain();
+  return;
+ }
+ Binding cls=capture_binding(ui_manager.cls);
+ if(!cls.obj){ui_view_uncertain();return;}
+ if(!valid_binding(ui_view_class)||ui_view_class.obj!=cls.obj||ui_view_class.item!=cls.item||ui_view_class.serial!=cls.serial||!ui_view_prop){
+  ui_view_class=cls;ui_view_prop=findprop(cls.obj,"OpenViews");ui_view_diag=0;
+ }
+ Binding found;D matches;
+ if(!ui_read_active_views(ui_manager,ui_view_prop,&found,&matches)){
+  if(!ui_view_diag){str("UI_OPENVIEWS_LAYOUT_OR_SNAPSHOT_PENDING\r\n");ui_view_diag=1;}
+  ui_view_uncertain();return;
+ }
+ ui_view_diag=0;
+ if(matches>1){ui_view_uncertain();return;}
+ ui_active_view_conflict=0;
+ if(!matches){if(ui_active_view.obj)str("UI_PDA_VIEW_CLOSED\r\n");ui_active_view=(Binding){0};return;}
+ if(ui_active_view.obj==found.obj&&ui_active_view.item==found.item&&ui_active_view.serial==found.serial)return;
+ ui_active_view=found;field("UI_PDA_ACTIVE_VIEW=",found.obj);metric("UI_PDA_VIEW_OPEN_AT_MS=",GetTickCount64());ui_pending_reset();
+ U page=ui_ptr(found.obj,"StatisticPage");
+ if(page&&ui_page_owner_ok(page)&&ui_bind_page(page,d(image+(profile->gobj+0x10)+0x14)))str("UI_PDA_ACTIVE_PAGE_BOUND\r\n");
+}
+static int ui_auto_discover(void){if(ui_bound()){metadata_page_requested=0;return 1;}if(ui_active_view_conflict)return 0;U arr=image+(profile->gobj+0x10),chunks=q(arr);D num=d(arr+0x14),max=d(arr+0x10),nc=d(arr+0x1c);if(!chunks||!num||num>max||max>16000000||!nc||nc>1024||(U)nc*65536<num)return 0;
  /* Match the proven F7 ownership scan, but amortize it over worker cycles. */
  if(ui_pending_page.obj&&(!ui_page_owner_ok(ui_pending_page.obj)||!valid_binding(ui_pending_page)||!valid_binding(ui_pending_tree)||ui_ptr(ui_pending_page.obj,"WidgetTree")!=ui_pending_tree.obj))ui_pending_reset();
- D budget=32768;
- if(ui_pending_page.obj){if(!ui_anchor_cursor||ui_anchor_cursor>num)ui_anchor_cursor=num;while(ui_anchor_cursor&&budget&&names_ok){D end=ui_anchor_cursor,ci=(end-1)/65536,off=(end-1)%65536+1,n=off<512?off:512;if(n>budget)n=budget;U ch=q(chunks+8ULL*ci);ui_anchor_cursor-=n;budget-=n;if(!ch||!rd(ch+24ULL*(off-n),items,24ULL*n))continue;for(D j=n;j>0;j--){U o=from(items+24*(j-1));U outer=0;if(!o)continue;__try{outer=*(volatile U*)(o+0x20);}__except(1){continue;}if(outer==ui_pending_tree.obj)ui_anchor(o);}if(ui_commit_page())return 1;}if(!ui_anchor_cursor){str("UI_AUTO_ANCHOR_RETRY\r\n");ui_pending_reset();}return 0;}
+ D budget=4096;U started=perf_clock();
+ if(ui_pending_page.obj){if(!ui_anchor_cursor||ui_anchor_cursor>num)ui_anchor_cursor=num;while(ui_anchor_cursor&&budget&&names_ok){D end=ui_anchor_cursor,ci=(end-1)/65536,off=(end-1)%65536+1,n=off<512?off:512;if(n>budget)n=budget;U ch=q(chunks+8ULL*ci);ui_anchor_cursor-=n;budget-=n;if(!ch||!rd(ch+24ULL*(off-n),items,24ULL*n)){ui_pending_reset();metadata_page_requested=1;return 0;}for(D j=n;j>0;j--){U o=from(items+24*(j-1));U outer=0;if(!o)continue;__try{outer=*(volatile U*)(o+0x20);}__except(1){continue;}if(outer==ui_pending_tree.obj)ui_anchor(o);}if(ui_commit_page())return 1;if(started&&perf_elapsed(started,perf_clock())>=15000)return 0;}if(!ui_anchor_cursor){str("UI_AUTO_ANCHOR_RETRY\r\n");ui_pending_reset();}return 0;}
  if(valid_binding(upage)&&ui_bind_page(upage.obj,num))return 1;if(ui_pending_page.obj)return 0;
- /* Finish a pass even when the object array grows; the next pass starts at its new end. */
- if(!ui_scan_active||ui_scan_cursor>num){ui_scan_cursor=num;ui_scan_limit=num;ui_scan_active=1;}while(ui_scan_cursor&&budget&&names_ok){D end=ui_scan_cursor,ci=(end-1)/65536,off=(end-1)%65536+1,n=off<512?off:512;if(n>budget)n=budget;U ch=q(chunks+8ULL*ci);ui_scan_cursor-=n;budget-=n;if(!ch||!rd(ch+24ULL*(off-n),items,24ULL*n))continue;for(D j=n;j>0;j--){U o=ui_candidate(from(items+24*(j-1)),ci*65536+off-n+j-1);if(o&&ui_bind_page(o,num))return 1;if(ui_pending_page.obj)return 0;}}if(!ui_scan_cursor){ui_scan_active=0;if(manual_reflection)metric("UI_AUTO_PASS_OBJECTS=",ui_scan_limit);}return 0;}
+ /* Without a proven active view, only a complete metadata pass may
+    identify a unique page. Never bind the first page found in the registry. */
+ if(valid_binding(ui_active_view)&&!ui_active_view_conflict){
+  U page=ui_ptr(ui_active_view.obj,"StatisticPage");
+  if(page&&ui_bind_page(page,num))return 1;
+  if(ui_pending_page.obj)return 0;
+ }
+ metadata_page_requested=1;return 0;
+}
 
 #include "metadata_scan.inc"
 

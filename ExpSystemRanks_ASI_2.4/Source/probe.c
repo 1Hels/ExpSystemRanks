@@ -779,6 +779,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   if(game_jobs){
    if(engine_matches!=1||!valid_binding(rank_engine))metadata_cause|=2u;
    if(!ui_creation_ready()||ui_manager_matches!=1||!valid_binding(ui_manager))metadata_cause|=4u;
+   if(metadata_page_requested&&!ui_active_view_conflict)metadata_cause|=64u;
    if(context&&(mcm_matches!=1||!valid_binding(mcm_manager)))metadata_cause|=8u;
    if(context&&mcm_matches==1&&valid_binding(mcm_manager)&&(mcm_sub_matches!=1||mcm_actor_matches!=1||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)))metadata_cause|=16u;
   }

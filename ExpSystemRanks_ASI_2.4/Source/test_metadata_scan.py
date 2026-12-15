@@ -21,7 +21,8 @@ static struct{U gobj;}cfg={0x1000};
 #define profile (&cfg)
 static U image=0x10000,chunk=0x200000;
 static D count=8192,reads,mode,clock_calls,mcm_resets;
-static int names_ok=1;
+static int names_ok=1,metadata_page_requested;
+static Binding ui_pending_page;
 static unsigned char items[24*512];
 #define R_CACHE 32768u
 static U rkeys[R_CACHE];static unsigned char rtypes[R_CACHE];
