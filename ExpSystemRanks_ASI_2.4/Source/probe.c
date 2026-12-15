@@ -163,7 +163,7 @@ static int time_same(Binding a,Binding b){return a.obj&&a.obj==b.obj&&a.cls==b.c
 static void time_reset(unsigned k){time_live[k]=(TimeLayout){0};time_owner[k]=(Binding){0};time_attempts[k]=0;}
 /* Read-only metadata inspection. On native classes with no reflected field,
    retain the known reference, never infer an offset from float magnitude. */
-static void time_layout_probe(void){
+static __attribute__((unused)) void time_layout_probe(void){
  if(!layout_profile||!xp_have||hold||reject_count)return;
  for(unsigned k=0;k<2;k++){
   Binding b=managers[k];
@@ -272,7 +272,7 @@ static int extras(U*e){
  return qok|(tok<<1)|(mok<<2);
 }
 
-static void external_layout_probe(void){
+static __attribute__((unused)) void external_layout_probe(void){
  U root=q(image+profile->quest);Binding m=managers[2];
  if(!layout_profile||!root||!valid_binding(m)||!xp_have||hold||reject_count)return;
  if(root!=external_quest_owner||m.obj!=external_map_owner||m.serial!=external_map_serial){
@@ -513,7 +513,7 @@ static void analytics_layout_probe(U o,D serial){
 /* Read-only diagnostics after committed XP, not during startup. Known
    production sets must all be readable; zero counts are allowed. A sample
    of keys and SID resolution is evidence, not semantic identification. */
-static void analytics_extra_probe(U o,D serial){
+static __attribute__((unused)) void analytics_extra_probe(U o,D serial){
  if(analytics_extra_obj!=o||analytics_extra_serial!=serial){
   analytics_extra_obj=o;analytics_extra_serial=serial;analytics_extra_done=0;analytics_extra_retry=0;
  }
@@ -533,7 +533,7 @@ static void analytics_extra_probe(U o,D serial){
 /* Run on worker after XP calculation; shared map scratch is no longer live.
    At most 264 aligned offsets; cache two candidate sets only. */
 static unsigned bp_a[4096],bp_b[4096];
-static void blueprint_probe(U o,D serial){
+static __attribute__((unused)) void blueprint_probe(U o,D serial){
  if(bp_owner!=o||bp_serial!=serial)bp_reset(o,serial);
  if(bp_active||analytics_layout_mode!=1||reject_count)return;
  if(bp_retry){bp_retry--;return;}bp_retry=4;
@@ -581,7 +581,7 @@ static int opaque_rare(U o,D off){
  }
  return 1;
 }
-static void opaque_set_probe(U o,D serial){
+static __attribute__((unused)) void opaque_set_probe(U o,D serial){
  if(opaque_owner!=o||opaque_serial!=serial){opaque_owner=o;opaque_serial=serial;opaque_done=opaque_confirm=opaque_retry=0;}
  if(opaque_done||!bp_active||!opaque_scan_complete||opaque_ref_overflow||analytics_layout_mode!=1||reject_count)return;
  if(opaque_retry){opaque_retry--;return;}opaque_retry=4;

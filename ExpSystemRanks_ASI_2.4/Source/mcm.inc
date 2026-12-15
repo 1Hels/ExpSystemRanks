@@ -25,7 +25,7 @@ static D mcm_candidate_values[47];
 static void mcm_status(int s,const char*msg){if(s!=mcm_state){str(msg);str("\r\n");mcm_state=s;}}
 static void mcm_clean_status(int s,const char*msg){if(s!=mcm_clean_state){str(msg);str("\r\n");mcm_clean_state=s;}}
 static void mcm_reset_candidates(void){mcm_matches=mcm_sub_matches=mcm_actor_matches=0;mcm_manager=(Binding){0};mcm_subsystem=(Binding){0};mcm_actor=(Binding){0};mcm_live=(McmArray){0};mcm_diag_cls=0;}
-static void mcm_candidate(U o,int type){Binding b=capture_binding(o);if(!b.obj)return;if(type==6){mcm_matches++;mcm_manager=b;}else if(type==7){mcm_sub_matches++;mcm_subsystem=b;}else if(type==8){mcm_actor_matches++;mcm_actor=b;}}
+static __attribute__((unused)) void mcm_candidate(U o,int type){Binding b=capture_binding(o);if(!b.obj)return;if(type==6){mcm_matches++;mcm_manager=b;}else if(type==7){mcm_sub_matches++;mcm_subsystem=b;}else if(type==8){mcm_actor_matches++;mcm_actor=b;}}
 static int mcm_field(U st,const char*key,D size,D stride,D*out){U p=findprop(st,key);if(!p||stride<size||d(p+0x34)!=size||d(p+0x30)!=1||d(p+0x44)>stride-size)return 0;*out=d(p+0x44);return 1;}
 /* UStruct::PropertiesSize need not include final alignment padding. */
 static int mcm_struct_size(U st,D stride){D sz=d(st+0x58),align=d(st+0x5c);return sz&&sz<=stride&&align&&align<=128&&!(align&(align-1))&&((sz+align-1)&~(align-1))==stride;}

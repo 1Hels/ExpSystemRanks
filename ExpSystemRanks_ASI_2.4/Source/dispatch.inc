@@ -130,11 +130,11 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_DONE),__ATOMIC_RELEASE);
 }
 static int change_slot(U expected,U replacement){D old=0,tmp=0;if(!tick_slot||(tick_slot&7)||q(tick_slot)!=expected||!VirtualProtect((void*)tick_slot,8,4,&old))return 0;U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);if(!VirtualProtect((void*)tick_slot,8,old,&tmp))str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return ok;}
-static void dispatch_reset_candidates(void){rank_pc=(Binding){0};rank_pawn=(Binding){0};rank_fn=(Binding){0};rank_engine=(Binding){0};rank_pawn_offset=0;pc_matches=fn_matches=engine_matches=command_matches=0;command_fn=(Binding){0};command_cdo=0;}
-static void dispatch_controller(U o,U pawn,D off){Binding a=capture_binding(o),b=capture_binding(pawn);if(a.obj&&b.obj){pc_matches++;rank_pc=a;rank_pawn=b;rank_pawn_offset=off;}}
-static void dispatch_function(U f){Binding b=capture_binding(f);if(b.obj){fn_matches++;rank_fn=b;}}
-static void dispatch_command(U o){Binding b=capture_binding(o);if(b.obj){command_matches++;command_fn=b;command_cdo=q(q(o+0x20)+0x110);}}
-static void dispatch_engine(U o){Binding b=capture_binding(o);if(b.obj){engine_matches++;rank_engine=b;}}
+static __attribute__((unused)) void dispatch_reset_candidates(void){rank_pc=(Binding){0};rank_pawn=(Binding){0};rank_fn=(Binding){0};rank_engine=(Binding){0};rank_pawn_offset=0;pc_matches=fn_matches=engine_matches=command_matches=0;command_fn=(Binding){0};command_cdo=0;}
+static __attribute__((unused)) void dispatch_controller(U o,U pawn,D off){Binding a=capture_binding(o),b=capture_binding(pawn);if(a.obj&&b.obj){pc_matches++;rank_pc=a;rank_pawn=b;rank_pawn_offset=off;}}
+static __attribute__((unused)) void dispatch_function(U f){Binding b=capture_binding(f);if(b.obj){fn_matches++;rank_fn=b;}}
+static __attribute__((unused)) void dispatch_command(U o){Binding b=capture_binding(o);if(b.obj){command_matches++;command_fn=b;command_cdo=q(q(o+0x20)+0x110);}}
+static __attribute__((unused)) void dispatch_engine(U o){Binding b=capture_binding(o);if(b.obj){engine_matches++;rank_engine=b;}}
 #include "tick_slot_policy.h"
 static TickCache tick_cache;
 static void tick_cache_clear(void){tick_cache.count=0;}

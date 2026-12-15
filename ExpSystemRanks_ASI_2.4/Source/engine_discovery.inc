@@ -125,7 +125,7 @@ static int ed_abi_preflight(void){
 /* Search executable sections in chunks, not every unwind function.
    Dump only in-image static targets; no calls or writes. */
 #include "descriptor_policy.h"
-static void opaque_code_probe(U base,D pe){
+static __attribute__((unused)) void opaque_code_probe(U base,D pe){
  unsigned char h[264],sec[40];
  if(!rd(base+pe,h,sizeof(h))||ed_u16(h+24)!=0x20b)return;
  unsigned count=ed_u16(h+6),opt=ed_u16(h+20),size=profile->size;

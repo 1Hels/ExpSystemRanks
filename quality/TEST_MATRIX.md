@@ -143,3 +143,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-042/033/045 `33e2fa34ac1a8a6aa6443f2e63d8bbcc3b368f31` CI 49486788787 PASS: actual old/new dispatcher completion, MCM report and UI marker; 151/0/0, corpus/AST/x64, Vortex 49486788881 skipped. Four successive lifecycle runs passed. Five baseline policy blobs remain identical. Pre-game acceptance still incomplete; see quality/results/2026-12-15-pda-dispatch-audit.md.
 
 - ESR-030 F7 staged diagnostic request candidate: actual scheduling replay, no legacy live-mutating full walk. Detailed diagnostic dump no longer invoked; actual timing unmeasured. CI pending. No package.
+
+- ESR-030 F7 first CI 49488292764 FAIL: 15 unused diagnostic helpers under -Werror; new scheduling, 151/0/0 and corpus/AST passed. Explicit per-helper unused annotation; retest mandatory. No package.
