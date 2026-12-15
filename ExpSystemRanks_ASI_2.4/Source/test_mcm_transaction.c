@@ -25,6 +25,8 @@ static void str(const char*s){(void)s;}static void metric(const char*s,U v){(voi
 static D settings_generation,sync_cooldown;
 #include "mcm_policy.inc"
 static void export_state(const U*f,int ready){(void)f;(void)ready;}
+static int verified_status;
+static void settings_status_publish(int v){verified_status=v;}
 #include "mcm.inc"
 #include "named_catalog.inc"
 typedef struct{W*data;D num,cap;} S;

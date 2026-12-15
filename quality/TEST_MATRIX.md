@@ -110,3 +110,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-029 `80ad5df25c68` CI 49480427905 PASS; independent 72/0/0, AST, x64. ESR-031 tracked row cleanup and ambiguity candidate: CI pending; no package.
 
 - ESR-031 `ccb5e70647fc` CI 49480842890 PASS, 72/0/0, AST, x64. ESR-030 source discovery slice candidate: CI pending; no claim complete reflection optimization or game latency. No package.
+
+- ESR-030 `5c7fa5aabc80` CI 49481175836 PASS, 72/0/0, AST, x64. ESR-033 settings provenance / stale owner candidate: CI pending; no rate or rank policy change. No package.

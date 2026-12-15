@@ -118,9 +118,9 @@ static int mcm_poll(void){if(mcm_matches!=1||!valid_binding(mcm_manager)){mcm_st
 static Binding mcm_poll_owner;
 static U mcm_poll_next;
 static int mcm_poll_scheduled(U now){
- if(mcm_matches!=1||!valid_binding(mcm_manager)){mcm_poll_owner=(Binding){0};mcm_poll_next=0;return mcm_poll();}
+ if(mcm_matches!=1||!valid_binding(mcm_manager)){mcm_poll_owner=(Binding){0};mcm_poll_next=0;settings_status_publish(0);return mcm_poll();}
  if(mcm_poll_owner.obj!=mcm_manager.obj||mcm_poll_owner.item!=mcm_manager.item||mcm_poll_owner.serial!=mcm_manager.serial){
-  mcm_poll_owner=mcm_manager;mcm_poll_next=0;
+  mcm_poll_owner=mcm_manager;mcm_poll_next=0;settings_status_publish(0);
  }
  if(now<mcm_poll_next)return 0;
  mcm_poll_next=now+4000;return mcm_poll();
@@ -141,4 +141,4 @@ static void mcm_execute(void){if(!mcm_job||!valid_binding(mcm_manager)||mcm_clea
  mcm_status(0,"MCM_SETTINGS_READY");for(int i=0;i<47;i++)mcm_candidate_values[i]=a.value[i];mcm_result=1;
 }
 static void mcm_exception(void){mcm_result=0;mcm_live=(McmArray){0};mcm_status(9,"MCM_GAME_THREAD_EXCEPTION");}
-static void mcm_report(void){if(!mcm_job)return;mcm_job=0;if(!mcm_result)return;int changed=0;for(int i=0;i<47;i++)if(mcm_candidate_values[i]!=rates[i])changed=1;if(!changed)return;for(int i=0;i<47;i++)if(rates[i]!=mcm_candidate_values[i]){str("MCM_CHANGED ");str(mcm_ids[i]);str("=");dec(mcm_candidate_values[i]);str("\r\n");rates[i]=mcm_candidate_values[i];}settings_generation++;sync_cooldown=0;export_state(0,0);metric("MCM_SETTINGS_APPLIED=",settings_generation);}
+static void mcm_report(void){if(!mcm_job)return;mcm_job=0;if(!mcm_result||!valid_binding(mcm_manager)){settings_status_publish(0);return;}settings_status_publish(1);int changed=0;for(int i=0;i<47;i++)if(mcm_candidate_values[i]!=rates[i])changed=1;if(!changed)return;for(int i=0;i<47;i++)if(rates[i]!=mcm_candidate_values[i]){str("MCM_CHANGED ");str(mcm_ids[i]);str("=");dec(mcm_candidate_values[i]);str("\r\n");rates[i]=mcm_candidate_values[i];}settings_generation++;sync_cooldown=0;export_state(0,0);metric("MCM_SETTINGS_APPLIED=",settings_generation);}

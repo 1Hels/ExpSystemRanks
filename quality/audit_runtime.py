@@ -163,6 +163,8 @@ static U lastxp,lastkills,pending_xp,pending_kills,lastframe[9],pendingframe[9],
 static struct {struct {unsigned char id[16];} sample;} death_binding;
 static unsigned char last_death_id[16];
 static D settings_generation,committed_generation,pending_count;
+#include "settings_status.h"
+static SettingsStatus settings_status;
 static int dispatch_degraded;
 static int xp_have,hold,exported,last_death_enabled,last_actual_rank=-1;
 static D locale_index,locale_generation,last_export_lang;

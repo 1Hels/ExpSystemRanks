@@ -24,6 +24,7 @@ static U bound=17,boundcls=1,bounditem=2;
 static D boundserial=3,boundindex=4,pending_count;
 static unsigned samples,deaths,holds,context_lost_after_death;
 static void str(const char*s){(void)s;}
+static void settings_status_publish(int v){assert(!v);}
 static int load_player_ready(void){return context;}
 static int valid_binding(Binding b){return b.obj==bound&&b.serial==boundserial&&binding_valid;}
 static void hold_xp(const char*s){(void)s;hold=1;holds++;exported=1;pending_count=0;}
