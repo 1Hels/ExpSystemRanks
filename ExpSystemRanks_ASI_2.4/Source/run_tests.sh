@@ -17,6 +17,8 @@ python3 test_worker_init.py
 python3 test_context.py
 python3 test_export_baseline.py
 python3 test_ui_snapshot.py
+clang -O1 -g -fsanitize=address,undefined -pthread test_game_log.c -o "$b/test_game_log"
+"$b/test_game_log"
 clang -O1 -g -fsanitize=address,undefined test_mcm_legacy_baseline.c -o "$b/test_mcm_legacy_baseline"
 "$b/test_mcm_legacy_baseline"
 clang -O1 -g -fsanitize=address,undefined test_mcm_transaction.c -o "$b/test_mcm_transaction"

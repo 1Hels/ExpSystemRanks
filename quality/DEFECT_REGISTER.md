@@ -120,3 +120,8 @@ Before allowing concurrent sampling, inventory the actual Windows-target Clang A
 
 ## ESR-047 P1 — UI job mixes queued XP with mutable worker state (ESR-010 prerequisite)
 Parent f3bc448a0b3a: AST inventory CI 49477758984/job 152313409541 identifies 23 shared globals including five mutable worker/game intersections (XP, generation, thresholds, locale index/generation). Candidate captures XP/thresholds/committed generation at preparation, uses game-private locale and publishes it only at completion. No concurrent sampling enabled yet. Actual old/new UI rendering and locale handoff replay added; CI pending. This is a prerequisite, not closure of ESR-010. ESR-046 CI 49477566824/job 152312788462: baseline redirection reproduced; EXP-01/02/03 PASS; independent audit 67/0/0 and x64 cross-build PASS.
+
+- ESR-047 `e9d551e8eef3`, CI 49478264250/job 152315100334: old mixed-generation UI reproduced, actual snapshot and locale handoff PASS. Independent 67/0/0 and x64 PASS. Shared globals 23 -> 18; former five mutable intersections removed in AST closure. No concurrency yet.
+
+## ESR-048 P1 — synchronous callback log I/O and fragment interleaving
+Prior `str` directly writes shared log handle from both threads, which would permit mixed records if XP resumes during a callback. Candidate makes worker sole disk writer, game callback producer of bounded 256-line SPSC queue with acquire/release publication, drop accounting, partial-line reset at completion; no game-side waiting or disk I/O. Tests exercise actual queue, fragmentation, full queue, oversize and concurrent producer/consumer. This is a prerequisite to ESR-010, not a claim that disk/engine can never hang. CI pending.

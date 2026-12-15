@@ -14,7 +14,8 @@ static H logf, self; static W statepath[1024], temppath[1024]; static U image; s
 static const GameProfile *profile;
 static const GameProfile *layout_profile;
 static int diagnostic_verbose;
-static void str(const char*s){D n=0,w=0;while(s[n])n++;if(logf!=(H)-1)WriteFile(logf,s,n,&w,0);}
+IMP D GetCurrentThreadId(void);
+#include "game_log.inc"
 static void hex(U v){char s[19]="0x0000000000000000";for(int i=17;i>=2;i--){s[i]="0123456789ABCDEF"[v&15];v>>=4;}str(s);}
 static void field(const char*s,U v){str(s);hex(v);str("\r\n");}
 static int rd(U a,void*p,U n){U got=0;return a>=0x10000 && a<0x800000000000ULL && ReadProcessMemory(self,(void*)a,p,n,&got)&&got==n;}
@@ -594,7 +595,7 @@ Binding found[3]={{0}};D matches[3]={0};D valid=0, candidates=0, failed=0, ident
 /* Invalidate the prior session's exported snapshot before discovery may
    reject an otherwise valid executable. Preserve the existing pending format. */
 static void state_path_init(void){D pn=GetEnvironmentVariableW(L"LOCALAPPDATA",statepath,900);if(pn&&pn<900){const W tail[]=L"\\Stalker2\\Saved\\ExpSystemRanks_State.txt";for(D i=0;i<sizeof(tail)/sizeof(W);i++)statepath[pn+i]=tail[i];D j=0;while(statepath[j]){temppath[j]=statepath[j];j++;}const W tmp[]=L".tmp";for(D i=0;i<sizeof(tmp)/sizeof(W);i++)temppath[j+i]=tmp[i];export_state(0,0);}else statepath[0]=0;}
-static int worker_initialize(U *base_out,D *pe_out){self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");goto failed;}state_path_init();const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");goto failed;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");goto failed;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");goto failed;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");*base_out=base;*pe_out=pe;return 1;
+static int worker_initialize(U *base_out,D *pe_out){worker_log_thread=GetCurrentThreadId();self=GetCurrentProcess();logf=CreateFileW(path,0x40000000,1,0,2,0x80,0);str("ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler\r\n");perf_init();U base=(U)GetModuleHandleW(0);image=base;field("base=",base);D pe=d(base+0x3c);if(pe<0x40||pe>0x100000||d(base+pe)!=0x4550){str("REJECT executable image\r\n");goto failed;}state_path_init();const GameProfile *fingerprint=select_profile(d(base+pe+0x50),d(base+pe+8),d(base+pe+88));if(!ed_resolve(base,pe,&dynamic_profile)){str("DISCOVERY_REJECT unresolved addresses\r\n");goto failed;}layout_profile=ed_known_layout(&dynamic_profile);if(fingerprint!=layout_profile)str("PE_FINGERPRINT_DIAGNOSTIC_MISMATCH\r\n");profile=&dynamic_profile;int layout_ok=0;for(unsigned attempt=0;attempt<1200;attempt++){layout_ok=ed_array_layout();if(layout_ok!=0)break;if(attempt==0)str("LAYOUT_WAIT object array initialization\r\n");Sleep(100);}if(layout_ok!=1){str("LAYOUT_REJECT object array\r\n");goto failed;}str("LAYOUT_OBJECT_ARRAY_OK\r\n");int abi_ok=ed_abi_preflight();str(abi_ok?"LAYOUT_ABI_PREFLIGHT_OK\r\n":"LAYOUT_ABI_PREFLIGHT_UNVERIFIED\r\n");if(!layout_activation(layout_profile!=0)){str("DISCOVERY_OK; UNKNOWN_LAYOUT read-only; active ESR disabled\r\n");goto failed;}str("DISCOVERY_OK all addresses resolved; reference verified\r\n");esr_death_set_platform(layout_profile==&game_profiles[0]?1:2);str(layout_profile==&game_profiles[0]?"PROFILE GOG 2.1 layout\r\n":"PROFILE STEAM 2.1 layout\r\n");field("FName_ToString candidate=",base+profile->fname);field("ProcessEvent candidate=",base+profile->process);str("Ready; automatic discovery; F7 reflection, rank sync and PDA\r\n");*base_out=base;*pe_out=pe;return 1;
  failed:if(logf!=(H)-1)CloseHandle(logf);return 0;
 }
 enum {CORE_COLD=0,CORE_STARTING=1,CORE_READY=2,CORE_FAILED=3};
@@ -608,6 +609,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   int down=(GetAsyncKeyState(0x76)&0x8000)!=0;
   if(down&&!f7_down)manual_pending=1;
   f7_down=down;
+  game_log_drain();
   if(hook_installed==DISPATCH_IN_FLIGHT)dispatch_poll();
   if(!dispatch_worker_idle(hook_installed)){Sleep(100);continue;}
   U now=GetTickCount64();

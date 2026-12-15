@@ -387,6 +387,7 @@ static volatile U request_ticket;static volatile int request_state;
 static U dispatch_deadline __attribute__((unused))=3000,dispatch_queue_deadline __attribute__((unused))=3000,clock_ms=100;
 static int admitted,mode,context=1,engine_ok=1;
 static void str(const char*s){(void)s;}
+static void game_log_end(void){}
 static int valid_binding(Binding b){return b.obj&&engine_ok;}
 static int dispatch_context_ready(void){return context;}
 static U GetTickCount64(void){return clock_ms;}

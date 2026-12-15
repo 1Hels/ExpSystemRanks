@@ -40,6 +40,9 @@ enum {PERF_RANK=0};
 static PerfSample perf_samples[4];
 static void rank_tick(void){}
 static void str(const char*s){(void)s;}
+#ifndef BASELINE
+static void game_log_drain(void){}
+#endif
 static void metric(const char*s,U v){(void)s;(void)v;}
 static void tick_cache_clear(void){}
 static void mcm_cancel_job(void){cancels++;}

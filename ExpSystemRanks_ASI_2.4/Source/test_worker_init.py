@@ -15,7 +15,8 @@ typedef void* H; typedef unsigned long long U; typedef unsigned long D; typedef 
 typedef struct {U fname,process;} GameProfile;
 static GameProfile game_profiles[2],dynamic_profile;
 static const GameProfile *layout_profile,*profile;
-static H self,logf;
+static H self,logf;static D worker_log_thread;
+static D GetCurrentThreadId(void){return 123;}
 static U image;
 static W path[1024],statepath[1024],temppath[1024];
 static unsigned scenario, exports, closes, resolves, array_calls, sleeps, seq, export_at, resolve_at;

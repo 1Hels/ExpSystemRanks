@@ -92,3 +92,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-046 candidate: explicit state-file writer and old actual export negative replay; new independent audit controls for callback diagnostic isolation and actual write failure retry. CI pending; no parallel sampling introduced yet.
 
 - ESR-046 `1437b262f4ac`: CI 49477566824, negative old export replay and EXP-01/02/03 PASS; independent audit 67/0/0 and x64 PASS. ESR-010 ownership inventory `f3bc448a0b3a`, CI 49477758984: 79 worker functions, 132 game functions, 23 shared globals, no indirect worker calls in AST closure; conservative analysis only. ESR-047 candidate UI snapshot and locale handoff: CI pending; no parallel sampling introduced.
+
+- ESR-047 `e9d551e8eef3` CI 49478264250: actual negative old UI and positive snapshot/locale replay PASS, independent audit 67/0/0, x64 PASS; ownership inventory 18 shared globals, no direct mutable intersection among previous five. ESR-048 bounded callback log queue candidate: CI pending.

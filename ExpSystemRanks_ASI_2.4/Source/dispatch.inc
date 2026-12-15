@@ -90,7 +90,7 @@ static void rank_tick(U engine,float dt,unsigned char idle){
  if(!ticket_claim(&request_ticket,observed))return;
  if(engine!=rank_engine.obj){__atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_QUEUED),__ATOMIC_RELEASE);return;}
  if(!valid_binding(rank_engine)||!dispatch_context_ready()||GetTickCount64()>=dispatch_queue_deadline){
-  str("DISPATCH_ABORT_STALE_CONTEXT_OR_DEADLINE\r\n");
+  str("DISPATCH_ABORT_STALE_CONTEXT_OR_DEADLINE\r\n");game_log_end();
   __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_ABORTED),__ATOMIC_RELEASE);return;
  }
  __atomic_add_fetch(&tick_calls,1,__ATOMIC_RELAXED);
@@ -107,7 +107,7 @@ static void rank_tick(U engine,float dt,unsigned char idle){
    }} __except(1) {result_code=3;}
  }
  next=perf_clock();dispatch_job_us[0]=perf_elapsed(started,next);started=next;
- dispatch_followups(started);
+ dispatch_followups(started);game_log_end();
  __atomic_store_n(&request_ticket,ticket_phase(observed,TICKET_DONE),__ATOMIC_RELEASE);
 }
 static int change_slot(U expected,U replacement){D old=0,tmp=0;if(!tick_slot||(tick_slot&7)||q(tick_slot)!=expected||!VirtualProtect((void*)tick_slot,8,4,&old))return 0;U e=expected;int ok=__atomic_compare_exchange_n((U*)tick_slot,&e,replacement,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST);if(!VirtualProtect((void*)tick_slot,8,old,&tmp))str("TICK_SLOT_PROTECT_RESTORE_FAILED\r\n");return ok;}
@@ -279,6 +279,7 @@ static void dispatch_poll(void){
   if(now>=dispatch_deadline&&!dispatch_running_warned){dispatch_running_warned=1;str("DISPATCH_RUNNING_OVERRUN; wait for game thread, never cancel running job\r\n");}
   return;
  }
+ game_log_drain();
  if(action==JOB_CANCEL){
   U expected=observed;if(!__atomic_compare_exchange_n(&request_ticket,&expected,ticket_phase(observed,TICKET_IDLE),0,__ATOMIC_ACQ_REL,__ATOMIC_ACQUIRE))return;
   mcm_cancel_job();tick_cache_clear();
