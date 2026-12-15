@@ -116,3 +116,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-033 `dbf72c563874` CI 49481444747 PASS, 72/0/0, AST, x64; provenance/stale owner tested. ESR-036 pinned compressed corpus and stale sample correction candidate: CI pending; no package.
 
 - ESR-036 `71b9b14f5cd3` CI 49481813412 PASS: 154 truncations, 4096 raw mutations, 3 compressed vectors, 96 malformed streams; 72/0/0, AST and x64. No fuzz-safety or game claim. ESR-029 reflected stack parameter candidate pending CI.
+
+- ESR-029 parameter guard `93d2e59378d8` CI 49482605392 PASS, 72/0/0, corpus/AST/x64. ESR-030 automatic metadata slices candidate pending; no claim of F7/performance closure.

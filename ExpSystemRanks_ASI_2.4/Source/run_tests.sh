@@ -26,6 +26,7 @@ python3 test_native_entry.py
 python3 test_parameter_guard.py
 python3 test_ui_cleanup.py
 python3 test_manager_scan.py
+python3 test_metadata_scan.py
 python3 test_mcm_status.py
 clang -O1 -g -fsanitize=address,undefined test_mcm_legacy_baseline.c -o "$b/test_mcm_legacy_baseline"
 "$b/test_mcm_legacy_baseline"

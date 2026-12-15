@@ -781,18 +781,24 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
    if(context&&(mcm_matches!=1||!valid_binding(mcm_manager)))metadata_cause|=8u;
    if(context&&mcm_matches==1&&valid_binding(mcm_manager)&&(mcm_sub_matches!=1||mcm_actor_matches!=1||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)))metadata_cause|=16u;
   }
-  if(names_ok&&recovery_due(&metadata_recovery,now,metadata_cause,context)){
-   metric("METADATA_RECOVERY_CAUSE=",metadata_cause);
-   U started=perf_clock();ui_bootstrap_probe(now);perf_finish(PERF_UI_SEARCH,started);
-   metadata_recovery.next=GetTickCount64()+metadata_recovery.delay;
+  int rank_due=0;
+  if(game_jobs&&context&&xp_have&&!hold&&names_ok){
+   int rank_ok=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);
+   if(!rank_ok&&rebind_pawn_ready())rank_recovery.next=0;
+   if(!metadata_scan.active)rank_due=recovery_due(&rank_recovery,now,rank_ok?0u:1u,context);
+  }else if(!context)recovery_due(&rank_recovery,now,0,0);
+  if(names_ok&&(metadata_scan.active||rank_due||recovery_due(&metadata_recovery,now,metadata_cause,context))){
+   if(!metadata_scan.active)metric("METADATA_RECOVERY_CAUSE=",metadata_cause|(rank_due?32u:0u));
+   U started=perf_clock();int done=metadata_scan_step(now);perf_finish(PERF_UI_SEARCH,started);
+   if(done){metadata_recovery.next=GetTickCount64()+metadata_recovery.delay;rank_recovery.next=GetTickCount64()+rank_recovery.delay;}
    load_context_poll();context=load_player_ready();
-  }
+  }else if(!names_ok)metadata_scan.active=0;
   if(context&&!previous_context){load.next=0;sync_cooldown=0;}
   previous_context=context;
   if(manual_pending&&context&&names_ok){
    manual_pending=0;force_dispatch=1;str("F7_REQUEST\r\n");perf_report(1);
    ui_attempted=0;icon_attempts=0;icon_tier=0;icon_xp_done=0;layout_attempts=layout_cooldown=0;
-   manual_reflection=1;diagnostic_verbose=1;
+   metadata_scan.active=0;manual_reflection=1;diagnostic_verbose=1;
    if(valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830}))snapshot(bound,boundcls,boundserial);
    if(!opaque_diagnosed){opaque_code_probe(base,pe);opaque_diagnosed=1;}
    U started=perf_clock();reflection_probe();perf_finish(PERF_REFLECTION,started);
@@ -833,14 +839,6 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
    }
    if(before_generation!=committed_generation){metric("MCM_RECALC_COMMITTED=",committed_generation);sync_cooldown=0;ui_attempted=0;}
   }
-  if(game_jobs&&context&&xp_have&&!hold&&names_ok){
-   int rank_ok=pc_matches==1&&fn_matches==1&&engine_matches==1&&valid_binding(rank_pc)&&valid_binding(rank_pawn)&&q(rank_pc.obj+rank_pawn_offset)==rank_pawn.obj&&rank_function_ok()&&command_ok()&&valid_binding(rank_engine);
-   if(!rank_ok&&rebind_pawn_ready())rank_recovery.next=0;
-   if(recovery_due(&rank_recovery,now,rank_ok?0u:1u,context)){
-    U started=perf_clock();reflection_probe();perf_finish(PERF_REFLECTION,started);
-    rank_recovery.next=GetTickCount64()+rank_recovery.delay;
-   }
-  }else if(!context){recovery_due(&rank_recovery,now,0,0);}
   if(hold)rank_schedule.initialized=0;
   if(++ui_ticks>=2){
    ui_ticks=0;
