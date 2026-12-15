@@ -139,3 +139,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-031 mount `96d41bf7d974` CI 49486019690 PASS: 19 injected stages and old/new failure replay, 151/0/0, corpus/AST/x64. Candidate page/anchor replay pending; no package.
 
 - ESR-014/031 `c7e5e25101b0` CI 49486235947 and `29f506cab757` CI 49486463761 PASS (actual baseline/current layout, page admission and anchor controls, 151/0/0, corpus/AST/x64). ESR-042/033/045 stale completion candidate: CI pending. No package.
+
+- ESR-042/033/045 `33e2fa34ac1a8a6aa6443f2e63d8bbcc3b368f31` CI 49486788787 PASS: actual old/new dispatcher completion, MCM report and UI marker; 151/0/0, corpus/AST/x64, Vortex 49486788881 skipped. Four successive lifecycle runs passed. Five baseline policy blobs remain identical. Pre-game acceptance still incomplete; see quality/results/2026-12-15-pda-dispatch-audit.md.
