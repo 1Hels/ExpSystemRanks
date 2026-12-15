@@ -18,9 +18,10 @@ static int samebytes(const unsigned char*a,const unsigned char*b,D n){return mem
 static int eq(const char*a,const char*b){return !strcmp(a,b);}
 static int executable(U a){return a!=0;}static int code_page(U a){return a!=0;}
 static int valid_binding(Binding b){return b.obj!=0;}static int object_valid(U a){return a!=0;}
-static int derives(U a,const char*b){(void)a;(void)b;return 0;}
+static U fixture_struct_class;static int derives(U a,const char*b){return a&&a==fixture_struct_class&&!strcmp(b,"ScriptStruct");}
 static Binding capture_binding(U o){return (Binding){.obj=o};}
-static U findprop(U a,const char*b){(void)a;(void)b;return 0;}
+static U fixture_manager_class,fixture_array_prop,fixture_struct,fixture_fields[3];
+static U findprop(U a,const char*b){if(a&&a==fixture_manager_class&&!strcmp(b,"AllSettings"))return fixture_array_prop;if(a&&a==fixture_struct){if(!strcmp(b,"ModID_19_16F2EB904B3610C78A68FE94C1064C9B"))return fixture_fields[0];if(!strcmp(b,"SettingID_20_5CDB958A4AF1113D73FA76BF15153E78"))return fixture_fields[1];if(!strcmp(b,"IntValue_17_0D2F1A424DF2F1BD9AA5E18762523F12"))return fixture_fields[2];}return 0;}
 static void str(const char*s){(void)s;}static void metric(const char*s,U v){(void)s;(void)v;}static void field(const char*s,U v){(void)s;(void)v;}static void dec(U a){(void)a;}static void describe_obj(U a){(void)a;}static void prop_list(U a,int b,U c){(void)a;(void)b;(void)c;}
 static D settings_generation,sync_cooldown;
 #include "mcm_policy.inc"
@@ -46,6 +47,21 @@ static int shallow;
 static void arr_copy(U p,U a,U b,int n){assert(n==1);McmHeader*x=(McmHeader*)(uintptr_t)a,*y=(McmHeader*)(uintptr_t)b;arr_clear(p,a);if(shallow){*x=*y;return;}if(!y->num)return;x->data=(U)(uintptr_t)calloc(y->num,sizeof(Row));assert(x->data);x->num=x->cap=y->num;for(D i=0;i<y->num;i++)row_copy(0,x->data+i*sizeof(Row),y->data+i*sizeof(Row),1);}
 static U av[0x168/8],iv[0x168/8];static U ap,ip;
 static void setup(void){av[0xc8/8]=(U)(uintptr_t)arr_eq;av[0x100/8]=(U)(uintptr_t)arr_copy;av[0x148/8]=(U)(uintptr_t)arr_clear;av[0x160/8]=(U)(uintptr_t)arr_init;iv[0xc8/8]=(U)(uintptr_t)row_eq;iv[0x100/8]=(U)(uintptr_t)row_copy;iv[0x148/8]=(U)(uintptr_t)row_clear;iv[0x160/8]=(U)(uintptr_t)row_init;ap=(U)(uintptr_t)av;ip=(U)(uintptr_t)iv;}
+/* Populate reflected metadata of the existing synthetic array. */
+static unsigned char manager_class_mem[256],struct_mem[256],struct_class_mem[256],array_prop_mem[256],inner_prop_mem[256],field_mem[3][256];
+static void put32(unsigned char*p,D off,D v){memcpy(p+off,&v,4);}
+static void put64(unsigned char*p,D off,U v){memcpy(p+off,&v,8);}
+static void bind_live_fixture(McmArray*a){
+ fixture_manager_class=(U)(uintptr_t)manager_class_mem;fixture_struct=(U)(uintptr_t)struct_mem;fixture_struct_class=(U)(uintptr_t)struct_class_mem;fixture_array_prop=(U)(uintptr_t)array_prop_mem;
+ for(int i=0;i<3;i++)fixture_fields[i]=(U)(uintptr_t)field_mem[i];
+ put64(array_prop_mem,0,ap);put32(array_prop_mem,0x30,1);put32(array_prop_mem,0x34,16);put32(array_prop_mem,0x44,0);put64(array_prop_mem,0x78,(U)(uintptr_t)inner_prop_mem);
+ put64(inner_prop_mem,0,ip);put32(inner_prop_mem,0x30,1);put32(inner_prop_mem,0x34,sizeof(Row));put64(inner_prop_mem,0x70,fixture_struct);
+ put64(struct_mem,0x10,fixture_struct_class);put32(struct_mem,0x58,sizeof(Row));put32(struct_mem,0x5c,8);
+ D sizes[]={16,16,4},offs[]={offsetof(Row,mod),offsetof(Row,id),offsetof(Row,value)};
+ for(int i=0;i<3;i++){put32(field_mem[i],0x30,1);put32(field_mem[i],0x34,sizes[i]);put32(field_mem[i],0x44,offs[i]);}
+ a->prop=fixture_array_prop;a->inner=(U)(uintptr_t)inner_prop_mem;a->st=fixture_struct;
+ mcm_manager=(Binding){.obj=a->addr,.cls=fixture_manager_class,.size=sizeof(McmHeader)};mcm_clean_manager=mcm_manager;mcm_matches=1;
+}
 static Row make_row(const char*m,const char*i,D v){return(Row){make_string(m),make_string(i),v,0,make_string("preserve nested data"),123456};}
 /* Actual complete scan -> game-thread candidate -> worker publication.
    Synthetic reflected array, no native Unreal virtual calls in this case. */
@@ -125,6 +141,6 @@ assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;
  r[6].value=26;McmSample changed;assert(mcm_scan(a,&changed,0)&&!mcm_legacy_safe(&changed));r[6].value=25;
  McmSample aggregate={0};aggregate.old=1;aggregate.legacy_seen=1u<<14;aggregate.legacy_value[14]=25;aggregate.seen=1;aggregate.value[0]=25;assert(!mcm_legacy_safe(&aggregate));
  assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));assert(mcm_compact(t));assert(mcm_verify_retained(t));assert(t->clean.num==6&&live.num==8);assert(mcm_clone(mcm_at(a,(U)(uintptr_t)&t->backup),&t->probe,&t->have_probe));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));
- t->attempted=1;assert(mcm_copy(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(live.num==6&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(mcm_rollback()&&live.num==8&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->backup));mcm_tx_release();arr_clear(0,(U)(uintptr_t)&live);
+ bind_live_fixture(&a);t->a=a;assert(mcm_tx_target_valid(0));t->attempted=1;assert(mcm_copy(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(live.num==6&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->clean));mcm_manager.serial++;assert(!mcm_rollback()&&live.num==6);mcm_manager.serial--;assert(mcm_rollback()&&live.num==8&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->backup));mcm_tx_release();arr_clear(0,(U)(uintptr_t)&live);
  full_settings_matrix();
  puts("PASS actual cleaner refuses unproven migration, preserves custom/aggregate values; safe equivalents, deep clone, alias rejection, retained rows, round-trip, rollback; named catalog 1470/FNV 8454a7f2");return 0;}

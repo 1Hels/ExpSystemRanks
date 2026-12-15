@@ -189,3 +189,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-017/005 exact MCM FString identity candidate: actual old/new row classification and read stability test, malformed identities rejected, valid foreign/current/legacy retained. CI pending; no engine timing claim.
 
 - ESR-017/005 CI 49505934583 SUCCESS; actual old/new identity stability tests. ESR-017 menu-visibility gate candidate: old/new reader controls, recheck per live copy. CI pending, actual transaction loop fault replay next.
+
+- ESR-017 exact migration/rollback target revalidation candidate; actual deep-copy fixture now resolves synthetic AllSettings and tests identity change before rollback. Multi-target orchestration replay next. CI pending.

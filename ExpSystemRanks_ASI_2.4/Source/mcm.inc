@@ -87,7 +87,27 @@ static int mcm_hidden(void){
     !mcm_same_binding(owner,mcm_manager))return 0;
  return !(b&meta[3]);
 }
-static int mcm_save_array(McmArray*out,int diag){U p=findprop(mcm_subsystem.cls,"MCMSetting");D off=d(p+0x44),size=d(p+0x34);if(!p||!size||size>mcm_subsystem.size||off>mcm_subsystem.size-size||d(p+0x30)!=1)return 0;U at=mcm_subsystem.obj+off,st=q(p+0x70);if(object_valid(st)&&derives(q(st+0x10),"ScriptStruct")&&mcm_struct_size(st,size))return mcm_resolve(st,at,size,mcm_savekey,out,diag);if(size==8){U o=q(at);Binding b=capture_binding(o);if(b.obj)return mcm_resolve(b.cls,b.obj,b.size,mcm_savekey,out,diag);}if(diag){str("MCM_SAVE_STRUCT_REJECT\r\n");prop_list(mcm_subsystem.cls,1,0);}return 0;}
+static int mcm_save_array(McmArray*out,int diag,Binding*storage){
+ *storage=(Binding){0};
+ Binding sub=mcm_subsystem;
+ if(!valid_binding(sub))return 0;
+ U p=findprop(sub.cls,"MCMSetting"),st=0;D off=0,size=0,dim=0;
+ if(!p||!rd(p+0x44,&off,4)||!rd(p+0x34,&size,4)||!rd(p+0x30,&dim,4)||
+    !size||size>sub.size||off>sub.size-size||dim!=1)return 0;
+ U at=sub.obj+off;
+ if(!rd(p+0x70,&st,8))return 0;
+ if(object_valid(st)&&derives(q(st+0x10),"ScriptStruct")&&mcm_struct_size(st,size)){
+  if(!mcm_resolve(st,at,size,mcm_savekey,out,diag)||!valid_binding(sub)||!mcm_same_binding(sub,mcm_subsystem))return 0;
+  *storage=sub;return 1;
+ }
+ if(size==8){
+  U o=0,again=0;if(!rd(at,&o,8))return 0;
+  Binding b=capture_binding(o);
+  if(valid_binding(b)&&mcm_resolve(b.cls,b.obj,b.size,mcm_savekey,out,diag)&&
+     rd(at,&again,8)&&again==o&&valid_binding(b)&&valid_binding(sub)&&mcm_same_binding(sub,mcm_subsystem)){*storage=b;return 1;}
+ }
+ if(diag){str("MCM_SAVE_STRUCT_REJECT\r\n");prop_list(sub.cls,1,0);}return 0;
+}
 /* Verified FProperty virtual slots from the exact game dump: Identical 0xc8,
    CopyValuesInternal 0x100, DestroyValueInternal 0x148, InitializeValueInternal 0x160.
    Do not call non-executable or out-of-image pointers. Scratch arrays use the
@@ -105,22 +125,70 @@ static int mcm_independent_strings(McmArray a,McmHeader src,McmHeader copy){if(s
 static int mcm_clone(McmArray a,McmHeader*dst,int*ready){*dst=(McmHeader){0};*ready=0;if(!mcm_init(a.prop,(U)dst)||!mcm_copy(a.prop,(U)dst,a.addr))return 0;McmHeader src,copy;if(!mcm_header(a,&src)||!mcm_header(mcm_at(a,(U)dst),&copy)||src.num!=copy.num||(src.data&&src.data==copy.data)||!mcm_independent_strings(a,src,copy))return 0;/* Never destroy a possibly aliased scratch copy. */*ready=1;return mcm_ident(a.prop,a.addr,(U)dst);}
 static int mcm_compact(McmTx*t){McmArray a=mcm_at(t->a,(U)&t->clean);McmHeader h;McmSample checked;if(!mcm_legacy_safe(&t->before)||!mcm_scan(a,&checked,0)||!mcm_legacy_safe(&checked)||!mcm_header(a,&h)||checked.old!=t->before.old)return 0;D dst=0,removed=0;for(D i=0;i<h.num;i++){U src=h.data+(U)i*a.stride;D idx=0;int k=mcm_row(a,src,&idx);if(k<0)return 0;if(k==2){if(!mcm_destroy(a.inner,src))return 0;for(D j=0;j<a.stride;j++)((unsigned char*)src)[j]=0;removed++;continue;}U dest=h.data+(U)dst*a.stride;if(dest!=src){/* The destination has been destroyed/zeroed earlier in this pass. Use the actual reflected struct copy, not a shallow pointer move. */if(!mcm_init(a.inner,dest)||!mcm_copy(a.inner,dest,src)||!mcm_ident(a.inner,dest,src)||!mcm_destroy(a.inner,src))return 0;for(D j=0;j<a.stride;j++)((unsigned char*)src)[j]=0;}dst++;}t->clean.num=dst;return removed==t->before.old;}
 static int mcm_verify_retained(McmTx*t){McmArray a=t->a;McmHeader h,b;if(!mcm_header(mcm_at(a,(U)&t->clean),&h)||!mcm_header(mcm_at(a,(U)&t->backup),&b)||b.num!=t->before.h.num||h.num!=b.num-t->before.old)return 0;D dst=0;for(D i=0;i<b.num;i++){U src=b.data+(U)i*a.stride;D idx=0;int k=mcm_row(a,src,&idx);if(k<0)return 0;if(k==2)continue;if(dst>=h.num||!mcm_ident(a.inner,h.data+(U)dst*a.stride,src))return 0;dst++;}return dst==h.num;}
+/* Re-resolve the exact target and its storage identity before mutation
+   or rollback. A stale pointer is not a valid recovery destination. */
+static Binding mcm_tx_save_owner;
+static int mcm_exact_array(McmArray a,McmArray b){
+ return a.addr==b.addr&&a.prop==b.prop&&a.inner==b.inner&&mcm_same_layout(a,b);
+}
+static int mcm_tx_manager_valid(void){
+ return mcm_matches==1&&mcm_same_binding(mcm_clean_manager,mcm_manager)&&valid_binding(mcm_manager);
+}
+static int mcm_tx_owners_valid(void){
+ return mcm_tx_manager_valid()&&mcm_sub_matches==1&&mcm_actor_matches==1&&
+        mcm_same_binding(mcm_clean_sub,mcm_subsystem)&&mcm_same_binding(mcm_clean_actor,mcm_actor)&&
+        valid_binding(mcm_subsystem)&&valid_binding(mcm_actor);
+}
+static int mcm_tx_target_valid(int index){
+ if(index<0||index>=3)return 0;
+ McmArray current={0};Binding owner;
+ if(index<2){
+  if(!mcm_tx_manager_valid())return 0;
+  owner=mcm_manager;
+  if(!mcm_resolve(owner.cls,owner.obj,owner.size,index?"PendingSettings":"AllSettings",&current,0)||!mcm_tx_manager_valid())return 0;
+ }else{
+  if(mcm_sub_matches!=1||!mcm_same_binding(mcm_clean_sub,mcm_subsystem)||!valid_binding(mcm_subsystem)||
+     !mcm_save_array(&current,0,&owner)||!mcm_same_binding(owner,mcm_tx_save_owner)||!valid_binding(owner)||
+     !mcm_same_binding(mcm_clean_sub,mcm_subsystem)||!valid_binding(mcm_subsystem))return 0;
+ }
+ return mcm_exact_array(current,mcm_tx[index].a);
+}
+static int mcm_tx_defaults_valid(void){
+ McmArray current={0};Binding owner=mcm_manager;
+ return mcm_tx_manager_valid()&&mcm_resolve(owner.cls,owner.obj,owner.size,"DefaultSettings",&current,0)&&
+        mcm_tx_manager_valid()&&mcm_exact_array(current,mcm_defaults);
+}
+static int mcm_tx_releasable(void){
+ for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if((t->have_backup||t->have_clean||t->have_probe)&&!mcm_tx_target_valid(i))return 0;}
+ return !mcm_defaults_ready||mcm_tx_defaults_valid();
+}
 static int mcm_tx_apply(void){
- for(int i=0;i<3;i++){McmSample checked;if(!mcm_scan(mcm_tx[i].a,&checked,0)||!mcm_legacy_safe(&checked)||checked.old!=mcm_tx[i].before.old)return 0;}
- if(!mcm_clone(mcm_defaults,&mcm_defaults_backup,&mcm_defaults_ready))return 0;
- for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_clone(t->a,&t->backup,&t->have_backup)||!mcm_clone(t->a,&t->clean,&t->have_clean))return 0;if(t->backup.data&&t->backup.data==t->clean.data){t->have_clean=0;t->have_backup=0;return 0;}/* On a compaction exception, deliberately abandon only scratch memory. */t->have_clean=0;if(!mcm_compact(t))return 0;t->have_clean=1;if(!mcm_verify_retained(t)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;
+ for(int i=0;i<3;i++){McmSample checked;if(!mcm_tx_target_valid(i)||!mcm_scan(mcm_tx[i].a,&checked,0)||!mcm_legacy_safe(&checked)||checked.old!=mcm_tx[i].before.old)return 0;}
+ if(!mcm_tx_owners_valid()||!mcm_tx_defaults_valid()||!mcm_clone(mcm_defaults,&mcm_defaults_backup,&mcm_defaults_ready))return 0;
+ for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_tx_target_valid(i)||!mcm_clone(t->a,&t->backup,&t->have_backup)||!mcm_tx_target_valid(i)||!mcm_clone(t->a,&t->clean,&t->have_clean))return 0;if(t->backup.data&&t->backup.data==t->clean.data){t->have_clean=0;t->have_backup=0;return 0;}/* On a compaction exception, deliberately abandon only scratch memory. */t->have_clean=0;if(!mcm_compact(t))return 0;t->have_clean=1;if(!mcm_verify_retained(t)||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;
  if(!mcm_clone(mcm_at(t->a,(U)&t->backup),&t->probe,&t->have_probe))return 0;
  if((t->probe.data&&t->probe.data==t->backup.data)||(t->probe.data&&t->probe.data==t->clean.data)){t->have_probe=0;return 0;}
  t->have_probe=0;if(!mcm_copy(t->a.prop,(U)&t->probe,(U)&t->clean)||!mcm_ident(t->a.prop,(U)&t->probe,(U)&t->clean)||!mcm_independent_strings(t->a,t->clean,t->probe)||(t->probe.data&&t->probe.data==t->clean.data))return 0;
  if(!mcm_copy(t->a.prop,(U)&t->probe,(U)&t->backup)||!mcm_ident(t->a.prop,(U)&t->probe,(U)&t->backup)||!mcm_independent_strings(t->a,t->backup,t->probe)||(t->probe.data&&t->probe.data==t->backup.data))return 0;
  t->have_probe=1;
- if(!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup)||!mcm_verify_retained(t))return 0;
+ if(!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup)||!mcm_verify_retained(t))return 0;
  metric("MCM_CLEAN_SCRATCH_OK=",i);}
- if(!mcm_hidden()||!valid_binding(mcm_manager)||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)||!mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup))return 0;
- for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_hidden()||!valid_binding(mcm_manager)||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;t->attempted=1;if(!mcm_copy(t->a.prop,t->a.addr,(U)&t->clean)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean))return 0;metric("MCM_CLEAN_REMOVED=",t->before.old);}
- return mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup);
+ if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_defaults_valid()||!mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup))return 0;
+ for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_hidden()||!mcm_tx_owners_valid()||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;t->attempted=1;if(!mcm_copy(t->a.prop,t->a.addr,(U)&t->clean)||!mcm_tx_target_valid(i)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean))return 0;metric("MCM_CLEAN_REMOVED=",t->before.old);}
+ return mcm_tx_defaults_valid()&&mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup);
 }
-static int mcm_rollback(void){int ok=1;for(int i=2;i>=0;i--){McmTx*t=&mcm_tx[i];if(!t->attempted)continue;int restored=0;__try {restored=mcm_copy(t->a.prop,t->a.addr,(U)&t->backup)&&mcm_ident(t->a.prop,t->a.addr,(U)&t->backup);}__except(1){restored=0;}if(!restored)ok=0;metric("MCM_CLEAN_ROLLBACK=",restored);}return ok;}
+static int mcm_rollback(void){
+ int ok=1;
+ for(int i=2;i>=0;i--){
+  McmTx*t=&mcm_tx[i];if(!t->attempted)continue;
+  int restored=0;
+  __try {restored=mcm_tx_target_valid(i)&&mcm_copy(t->a.prop,t->a.addr,(U)&t->backup)&&
+                  mcm_tx_target_valid(i)&&mcm_ident(t->a.prop,t->a.addr,(U)&t->backup);}
+  __except(1){restored=0;}
+  if(!restored)ok=0;metric("MCM_CLEAN_ROLLBACK=",restored);
+ }
+ return ok;
+}
 static void mcm_tx_release(void){for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];__try {if(t->have_probe)mcm_destroy(t->a.prop,(U)&t->probe);if(t->have_clean)mcm_destroy(t->a.prop,(U)&t->clean);if(t->have_backup)mcm_destroy(t->a.prop,(U)&t->backup);}__except(1){str("MCM_CLEAN_SCRATCH_RELEASE_EXCEPTION\r\n");}*t=(McmTx){0};}__try{if(mcm_defaults_ready)mcm_destroy(mcm_defaults.prop,(U)&mcm_defaults_backup);}__except(1){str("MCM_CLEAN_DEFAULT_RELEASE_EXCEPTION\r\n");}mcm_defaults_ready=0;mcm_defaults_backup=(McmHeader){0};}
 static void mcm_cleaner(McmSample live){
  if(mcm_clean_failed)return;
@@ -130,12 +198,13 @@ static void mcm_cleaner(McmSample live){
  
  if(!mcm_hidden()){mcm_clean_status(2,"MCM_CLEAN_WAIT_MENU_CLOSED");return;}
  if(live.seen!=MCM_FULL){mcm_clean_status(3,"MCM_CLEAN_WAIT_CURRENT_SETTINGS");return;}
- int diag=mcm_clean_state!=4;McmArray pending,save;McmSample defaults,ps,ss;
- if(!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"DefaultSettings",&mcm_defaults,diag)||!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"PendingSettings",&pending,diag)||!mcm_save_array(&save,diag)||!mcm_same_layout(mcm_live,mcm_defaults)||!mcm_same_layout(mcm_live,pending)||!mcm_same_layout(mcm_live,save)||!mcm_scan(mcm_defaults,&defaults,diag)||defaults.seen!=MCM_FULL||defaults.old||!mcm_scan(pending,&ps,diag)||!mcm_scan(save,&ss,diag)){mcm_clean_status(4,"MCM_CLEAN_WAIT_VALIDATED_ARRAYS");return;}
+ int diag=mcm_clean_state!=4;McmArray pending,save;McmSample defaults,ps,ss;Binding save_owner;
+ if(!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"DefaultSettings",&mcm_defaults,diag)||!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"PendingSettings",&pending,diag)||!mcm_save_array(&save,diag,&save_owner)||!mcm_same_layout(mcm_live,mcm_defaults)||!mcm_same_layout(mcm_live,pending)||!mcm_same_layout(mcm_live,save)||!mcm_scan(mcm_defaults,&defaults,diag)||defaults.seen!=MCM_FULL||defaults.old||!mcm_scan(pending,&ps,diag)||!mcm_scan(save,&ss,diag)){mcm_clean_status(4,"MCM_CLEAN_WAIT_VALIDATED_ARRAYS");return;}
  D total=live.old+ps.old+ss.old;if(total&&(!mcm_legacy_safe(&live)||!mcm_legacy_safe(&ps)||!mcm_legacy_safe(&ss))){mcm_clean_status(8,"MCM_CLEAN_DEFERRED_LEGACY_VALUES_NOT_PROVEN_MIGRATED");return;}if(!total){mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_pending_header=ps.h;mcm_clean_save_header=ss.h;mcm_clean_done=1;mcm_clean_status(5,"MCM_CLEAN_NO_LEGACY_ROWS");return;}
- mcm_tx[0].a=mcm_live;mcm_tx[0].before=live;mcm_tx[1].a=pending;mcm_tx[1].before=ps;mcm_tx[2].a=save;mcm_tx[2].before=ss;metric("MCM_CLEAN_PLAN_TOTAL=",total);
+ mcm_tx_save_owner=save_owner;mcm_tx[0].a=mcm_live;mcm_tx[0].before=live;mcm_tx[1].a=pending;mcm_tx[1].before=ps;mcm_tx[2].a=save;mcm_tx[2].before=ss;metric("MCM_CLEAN_PLAN_TOTAL=",total);
  int ok=0;__try {ok=mcm_tx_apply();}__except(1){str("MCM_CLEAN_TRANSACTION_EXCEPTION\r\n");}
  if(!ok){int restored=mcm_rollback();mcm_clean_failed=1;mcm_clean_status(6,restored?"MCM_CLEAN_ABORTED_ROLLBACK_OK":"MCM_CLEAN_ROLLBACK_FAILED_DO_NOT_SAVE");if(!restored){mcm_clean_unsafe=1;return;}}else{mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_done=mcm_header(pending,&mcm_clean_pending_header)&&mcm_header(save,&mcm_clean_save_header);mcm_clean_status(7,"MCM_CLEAN_SUCCESS_IN_MEMORY (normal game save only)");}
+ if(!mcm_tx_releasable()){mcm_clean_failed=1;str("MCM_CLEAN_SCRATCH_QUARANTINED; target identity unavailable\r\n");return;}
  mcm_tx_release();
 }
 /* Worker only queues. Reads, preflight and migration run on the game thread. */
