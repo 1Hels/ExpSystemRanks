@@ -53,6 +53,8 @@ int main(void){
  reset();mode=2;assert(!mcm_hidden());
  reset();mode=3;assert(!mcm_hidden());
  reset();meta[2]=0;assert(!mcm_hidden());
+ reset();meta[2]=255;assert(!mcm_hidden());
+ reset();meta[2]=4;meta[3]=255;assert(!mcm_hidden());
  reset();meta[3]=3;assert(!mcm_hidden());
  reset();meta[2]=1;meta[3]=255;assert(mcm_hidden());flag=1;assert(!mcm_hidden());
  reset();offset=64;assert(!mcm_hidden());

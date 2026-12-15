@@ -26,20 +26,29 @@ static void mcm_status(int s,const char*msg){if(s!=mcm_state){str(msg);str("\r\n
 static void mcm_clean_status(int s,const char*msg){if(s!=mcm_clean_state){str(msg);str("\r\n");mcm_clean_state=s;}}
 static void mcm_reset_candidates(void){mcm_matches=mcm_sub_matches=mcm_actor_matches=0;mcm_manager=(Binding){0};mcm_subsystem=(Binding){0};mcm_actor=(Binding){0};mcm_live=(McmArray){0};mcm_diag_cls=0;}
 static __attribute__((unused)) void mcm_candidate(U o,int type){Binding b=capture_binding(o);if(!b.obj)return;if(type==6){mcm_matches++;mcm_manager=b;}else if(type==7){mcm_sub_matches++;mcm_subsystem=b;}else if(type==8){mcm_actor_matches++;mcm_actor=b;}}
-static int mcm_field(U st,const char*key,D size,D stride,D*out){U p=findprop(st,key);if(!p||stride<size||d(p+0x34)!=size||d(p+0x30)!=1||d(p+0x44)>stride-size)return 0;*out=d(p+0x44);return 1;}
+static int mcm_field(U st,const char*key,D size,D stride,D*out){
+ U p=findprop(st,key);D sz=0,dim=0,off=0;
+ if(!p||stride<size||!rd(p+0x34,&sz,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||sz!=size||dim!=1||off>stride-size)return 0;
+ *out=off;return 1;
+}
 /* UStruct::PropertiesSize need not include final alignment padding. */
-static int mcm_struct_size(U st,D stride){D sz=d(st+0x58),align=d(st+0x5c);return sz&&sz<=stride&&align&&align<=128&&!(align&(align-1))&&((sz+align-1)&~(align-1))==stride;}
+static int mcm_struct_size(U st,D stride){
+ D sz=0,align=0;
+ return st&&rd(st+0x58,&sz,4)&&rd(st+0x5c,&align,4)&&sz&&sz<=stride&&align&&align<=128&&!(align&(align-1))&&((sz+align-1)&~(align-1))==stride;
+}
 static int mcm_resolve(U owner,U addr,D owner_size,const char*key,McmArray*out,int diag){
- U p=findprop(owner,key);if(!p||d(p+0x34)!=16||d(p+0x30)!=1||owner_size<16||d(p+0x44)>owner_size-16){if(diag){str("MCM_ARRAY_PROPERTY_REJECT ");str(key);str("\r\n");prop_list(owner,1,0);}return 0;}
+ U p=findprop(owner,key);D size=0,dim=0,off=0;
+ if(!p||!rd(p+0x34,&size,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||size!=16||dim!=1||owner_size<16||off>owner_size-16){if(diag){str("MCM_ARRAY_PROPERTY_REJECT ");str(key);str("\r\n");prop_list(owner,1,0);}return 0;}
  /* FArrayProperty::Inner=0x78, FStructProperty::Struct=0x70. */
- U inner=q(p+0x78),st=q(inner+0x70);D stride=d(inner+0x34),mo=0,io=0,vo=0;
+ U inner=0,st=0;D stride=0,inner_dim=0,mo=0,io=0,vo=0;
+ if(!rd(p+0x78,&inner,8)||!inner||!rd(inner+0x70,&st,8)||!rd(inner+0x34,&stride,4)||!rd(inner+0x30,&inner_dim,4))return 0;
  if(diag){str("MCM_ARRAY_METADATA ");str(key);str("\r\n");field("MCM_ARRAY_PROPERTY=",p);field("MCM_ARRAY_INNER=",inner);field("MCM_ARRAY_STRUCT=",st);metric("MCM_ARRAY_STRIDE=",stride);metric("MCM_ARRAY_STRUCT_SIZE=",d(st+0x58));metric("MCM_ARRAY_STRUCT_ALIGNMENT=",d(st+0x5c));if(object_valid(st))describe_obj(st);}
- if(!inner||stride<64||stride>2048||d(inner+0x30)!=1||!object_valid(st)||!derives(q(st+0x10),"ScriptStruct")||!mcm_struct_size(st,stride)){if(diag)str("MCM_ARRAY_INNER_LAYOUT_REJECT\r\n");return 0;}
+ if(stride<64||stride>2048||inner_dim!=1||!object_valid(st)||!derives(q(st+0x10),"ScriptStruct")||!mcm_struct_size(st,stride)){if(diag)str("MCM_ARRAY_INNER_LAYOUT_REJECT\r\n");return 0;}
  D offsets[3];const D sizes[3]={16,16,4};for(int i=0;i<3;i++){if(!mcm_field(st,mcm_fields[i],sizes[i],stride,&offsets[i])){if(diag){str("MCM_FIELD_REJECT ");str(mcm_fields[i]);str("\r\n");prop_list(st,1,0);}return 0;}}mo=offsets[0];io=offsets[1];vo=offsets[2];
  if((mo<io+16&&io<mo+16)||(mo<vo+4&&vo<mo+16)||(io<vo+4&&vo<io+16))return 0;
- *out=(McmArray){addr+d(p+0x44),p,inner,st,stride,mo,io,vo};if(diag){metric("MCM_MOD_OFFSET=",mo);metric("MCM_ID_OFFSET=",io);metric("MCM_VALUE_OFFSET=",vo);}return 1;
+ *out=(McmArray){addr+off,p,inner,st,stride,mo,io,vo};if(diag){metric("MCM_MOD_OFFSET=",mo);metric("MCM_ID_OFFSET=",io);metric("MCM_VALUE_OFFSET=",vo);}return 1;
 }
-static int mcm_layout(void){if(!valid_binding(mcm_manager))return 0;int diag=mcm_diag_cls!=mcm_manager.cls||mcm_diag_serial!=mcm_manager.serial;if(diag){mcm_diag_cls=mcm_manager.cls;mcm_diag_serial=mcm_manager.serial;str("MCM_MANAGER_FOUND");describe_obj(mcm_manager.obj);metric("MCM_SUBSYSTEM_MATCHES=",mcm_sub_matches);metric("MCM_ACTOR_MATCHES=",mcm_actor_matches);}if(!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"AllSettings",&mcm_live,diag))return 0;if(diag){metric("MCM_STRIDE=",mcm_live.stride);str("MCM_LAYOUT_OK\r\n");}return 1;}
+static int mcm_layout(void){if(!valid_binding(mcm_manager))return 0;int diag=mcm_diag_cls!=mcm_manager.cls||mcm_diag_serial!=mcm_manager.serial;if(diag){mcm_diag_cls=mcm_manager.cls;mcm_diag_serial=mcm_manager.serial;str("MCM_MANAGER_FOUND");describe_obj(mcm_manager.obj);metric("MCM_SUBSYSTEM_MATCHES=",mcm_sub_matches);metric("MCM_ACTOR_MATCHES=",mcm_actor_matches);}McmArray current={0};Binding owner=mcm_manager;if(!mcm_resolve(owner.cls,owner.obj,owner.size,"AllSettings",&current,diag)||!valid_binding(owner)||!mcm_same_binding(owner,mcm_manager)){mcm_live=(McmArray){0};return 0;}mcm_live=current;if(diag){metric("MCM_STRIDE=",mcm_live.stride);str("MCM_LAYOUT_OK\r\n");}return 1;}
 static int mcm_header(McmArray a,McmHeader*out){return a.addr&&a.stride&&rd(a.addr,out,16)&&out->num<=MCM_MAX_ROWS&&out->cap>=out->num&&out->cap<=20000&&(!out->num||(out->data>=0x10000&&out->data<0x800000000000ULL));}
 /* FString identities must be complete, stable observations, not C-string
    prefixes. Reject malformed embedded terminators and changed buffers. */
@@ -82,7 +91,7 @@ static int mcm_hidden(void){
  U p=findprop(owner.cls,"UI Visible?");D sz=0,dim=0,off=0;unsigned char meta[4],a=0,b=0;
  if(!p||!rd(p+0x34,&sz,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||!rd(p+0x70,meta,4)||
     sz!=1||dim!=1||off>=owner.size||meta[0]!=1||meta[1]!=0||!meta[3]||
-    (meta[3]!=(unsigned char)255&&(meta[3]&(meta[3]-1)))||!(meta[2]&meta[3])||
+    (meta[3]==255?meta[2]!=1:((meta[3]&(meta[3]-1))||meta[2]!=meta[3]))||
     !rd(owner.obj+off,&a,1)||!rd(owner.obj+off,&b,1)||((a^b)&meta[3])||!valid_binding(owner)||
     !mcm_same_binding(owner,mcm_manager))return 0;
  return !(b&meta[3]);
@@ -227,12 +236,14 @@ static void mcm_cancel_job(void){
  if(mcm_job){mcm_requested=1;str("MCM_JOB_REQUEUED\r\n");}
  mcm_job=0;mcm_result=0;
 }
-static void mcm_execute(void){if(!mcm_job||!valid_binding(mcm_manager)||mcm_clean_unsafe)return;if(!mcm_live.addr||!object_valid(mcm_live.st)){if(!mcm_layout()){mcm_status(2,"MCM_LAYOUT_PENDING");return;}}McmSample a,b;int diag=mcm_state!=3&&mcm_state!=0;if(!mcm_scan(mcm_live,&a,diag)||a.seen!=MCM_FULL){mcm_status(3,"MCM_SETTINGS_INCOMPLETE_OR_DUPLICATE");return;}
+static void mcm_execute(void){if(!mcm_job||!valid_binding(mcm_manager)||mcm_clean_unsafe)return;if(!mcm_layout()){mcm_status(2,"MCM_LAYOUT_PENDING");return;}McmArray observed=mcm_live;McmSample a,b;int diag=mcm_state!=3&&mcm_state!=0;if(!mcm_scan(mcm_live,&a,diag)||a.seen!=MCM_FULL){mcm_status(3,"MCM_SETTINGS_INCOMPLETE_OR_DUPLICATE");return;}
  if(!mcm_scan(mcm_live,&b,0)||a.seen!=b.seen||!samebytes((unsigned char*)a.value,(unsigned char*)b.value,sizeof(a.value))||!valid_binding(mcm_manager))return;
  if(!mcm_policy(a.value)){if(mcm_state!=4){for(int i=0;i<47;i++){str("MCM_REJECT_VALUE ");str(mcm_ids[i]);str("=");dec(a.value[i]);str("\r\n");}}mcm_status(4,"MCM_INVALID_SETTINGS");return;}
+ if(!mcm_layout()||!mcm_exact_array(observed,mcm_live))return;
  mcm_cleaner(a);
- if(mcm_clean_unsafe)return;
+ if(mcm_clean_unsafe||!mcm_layout()||!mcm_exact_array(observed,mcm_live))return;
  if(!mcm_scan(mcm_live,&a,0)||a.seen!=MCM_FULL||!mcm_scan(mcm_live,&b,0)||a.seen!=b.seen||!samebytes((unsigned char*)a.value,(unsigned char*)b.value,sizeof(a.value))||!mcm_policy(a.value)||!valid_binding(mcm_manager))return;
+ if(!mcm_layout()||!mcm_exact_array(observed,mcm_live))return;
  mcm_status(0,"MCM_SETTINGS_READY");for(int i=0;i<47;i++)mcm_candidate_values[i]=a.value[i];mcm_result=1;
 }
 static void mcm_exception(void){mcm_result=0;mcm_live=(McmArray){0};mcm_status(9,"MCM_GAME_THREAD_EXCEPTION");}

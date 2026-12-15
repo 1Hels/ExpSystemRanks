@@ -10,7 +10,8 @@ typedef uint32_t D;typedef uint64_t U;typedef uint16_t W;
 typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 #define __try if(1)
 #define __except(x) else
-static int rd(U a,void*p,U n){if(a<65536)return 0;memcpy(p,(void*)(uintptr_t)a,(size_t)n);return 1;}
+static U fail_metadata_at;
+static int rd(U a,void*p,U n){if(a<65536||a==fail_metadata_at)return 0;memcpy(p,(void*)(uintptr_t)a,(size_t)n);return 1;}
 static U q(U a){U v=0;rd(a,&v,8);return v;}static D d(U a){D v=0;rd(a,&v,4);return v;}
 static U from(const unsigned char*p){U v;memcpy(&v,p,8);return v;}
 static D u32(const unsigned char*p){D v;memcpy(&v,p,4);return v;}
@@ -79,8 +80,10 @@ static void full_settings_matrix(void){
  for(unsigned i=0;i<47;i++)r[46-i]=make_row("ExpSystemRanks",mcm_ids[i],baseline[i]);
  r[47]=make_row("OtherMod","Headshot",999999);
  mcm_live=(McmArray){(U)(uintptr_t)&all,(U)(uintptr_t)&ap,(U)(uintptr_t)&ip,1,sizeof(Row),offsetof(Row,mod),offsetof(Row,id),offsetof(Row,value)};
- mcm_manager=(Binding){.obj=1};mcm_matches=1;mcm_sub_matches=mcm_actor_matches=0;
+ bind_live_fixture(&mcm_live);mcm_sub_matches=mcm_actor_matches=0;
  execute_settings(1);assert(!memcmp(rates,baseline,sizeof(baseline)));
+ fail_metadata_at=fixture_array_prop+0x44;execute_settings(0);assert(!mcm_live.addr);
+ fail_metadata_at=0;execute_settings(1);assert(mcm_live.addr==(U)(uintptr_t)&all);
  for(unsigned i=0;i<47;i++){
   Row*row=&r[46-i];S saved=row->mod;row->mod=r[47].mod;
   execute_settings(0);row->mod=saved;

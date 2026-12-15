@@ -193,3 +193,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-017 exact migration/rollback target revalidation candidate; actual deep-copy fixture now resolves synthetic AllSettings and tests identity change before rollback. Multi-target orchestration replay next. CI pending.
 
 - ESR-017 multi-target old/new migration and rollback orchestration host replay added, including both negative baselines and positive/failure controls. CI pending.
+
+- ESR-017 CI 49506370454 and 49506725161 SUCCESS (visibility reader and exact rollback target, full gates). ESR-005/017 checked metadata/live-layout revalidation candidate: actual old/new resolver, valid zero offset and read faults; existing full setting publication fixture checks lost metadata and recovery. CI pending.
