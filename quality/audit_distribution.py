@@ -83,6 +83,14 @@ notices=(project/"THIRD_PARTY_NOTICES.md").read_text()
 kraken=(src/"ooz/kraken.cpp").read_text()
 assert "GNU GENERAL PUBLIC LICENSE" in copying and "Version 3" in copying
 assert "Powzix" in notices and "GPL" in notices and "Copyright (C) 2016, Powzix" in kraken
+assert (project/"THIRD_PARTY_NOTICES.md").read_bytes() == (src/"THIRD_PARTY_NOTICES.md").read_bytes(), "notice copies differ"
+support=[project/"OOZ_COPYING.txt", project/"THIRD_PARTY_NOTICES.md", win/"DCR_platform.txt",
+         win/"ue4ss/Mods/ExpSystemRanks/Scripts/main.lua", win/"ue4ss/Mods/ExpSystemRanks/enabled.txt"]
+assert all(p.is_file() for p in support)
+assert (win/"ue4ss/Mods/ExpSystemRanks/Scripts/main.lua").read_bytes() == (src/"main.lua").read_bytes()
+assert all(p.stat().st_size for p in support if p.name != "enabled.txt")
+report["support_files"]={str(p.relative_to(project)):digest(p) for p in support}
+print("PASS exact support file and notice provenance inventory",flush=True)
 report["license"]={"ooz_text_and_notice_present":True,"combined_work_approval":"BLOCKED_NOT_ESTABLISHED","independent_security_review":"BLOCKED_NOT_ESTABLISHED"}
 # Inventory names only; cooked package tokens do not establish Blueprint control flow.
 tracked=command("git","ls-files").splitlines()

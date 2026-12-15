@@ -87,9 +87,15 @@ def verify(path, edition, inventory, commit):
             if name in bins:
                 record = inventory.get("binaries", {}).get(name.rsplit("/", 1)[-1], {})
                 require(record.get("sha256") == actual, "binary differs from audited bytes")
-            if name.startswith(WIN + "ESRIcons/") or name.startswith(PAKS):
+            elif name.startswith(WIN + "ESRIcons/") or name.startswith(PAKS):
                 require(inventory.get("assets", {}).get(name) == actual,
                         "asset differs from audited bytes")
+            else:
+                require(inventory.get("support_files", {}).get(name) == actual,
+                        "support file differs from audited bytes")
+        for name in sorted(META - {"SHA256SUMS_RUNTIME.txt"}):
+            require(inventory.get("support_files", {}).get(name) == read_hash(z, name),
+                    "notice differs from audited bytes")
         # These are required provenance files, not proof of license clearance.
         require(z.testzip() is None, "archive CRC check failed")
     return {"edition": edition, "audit_commit": commit,
@@ -121,6 +127,10 @@ def self_test():
             files.update({"OOZ_COPYING.txt": b"fixture notice",
                           "THIRD_PARTY_NOTICES.md": b"fixture attribution",
                           "SHA256SUMS_RUNTIME.txt": manifest})
+            inventory["support_files"] = {name: sha(data) for name, data in files.items()
+                                          if name != "SHA256SUMS_RUNTIME.txt"
+                                          and name not in inventory["assets"]
+                                          and name.rsplit("/", 1)[-1] not in inventory["binaries"]}
             def write(entries):
                 with zipfile.ZipFile(path, "w") as z:
                     for name, data in entries.items():
@@ -148,6 +158,13 @@ def self_test():
             bad[key] = b"different build"
             bad["SHA256SUMS_RUNTIME.txt"] = manifest.replace(sha(files[key]).encode(), sha(bad[key]).encode(), 1)
             reject(bad)  # internally consistent but not audited binary
+            reject({**files, "THIRD_PARTY_NOTICES.md": b"wrong notice"})
+            bad = dict(files)
+            key = WIN + "DCR_platform.txt"
+            bad[key] = b"different support file"
+            bad["SHA256SUMS_RUNTIME.txt"] = manifest.replace(sha(files[key]).encode(), sha(bad[key]).encode(), 1)
+            reject(bad)
+            reject(files, inv={**inventory, "support_files": {}})
         print("PASS Vortex archive checker: both editions, exact members, manifest, audited bytes, revision; synthetic files only")
 
 
