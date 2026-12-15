@@ -66,3 +66,6 @@ Use the existing release only (not the withdrawn or unapproved candidate) follow
 
 ### T07 — additional ESR-058 scenario
 On disposable backed-up test campaigns, verify the penalty with one campaign, then create another campaign and return to the original. If the count of stored campaigns changes, observe a renewed confirmation before multi-campaign penalty application. Test return to one campaign only with disposable test data; never delete the user's actual saves. Confirm penalty-off behavior and normal death increments on an unchanged campaign configuration. Record the exact configuration, XP and observed death count. Host results do not prove live campaign identity.
+
+### T05/T06 — settings evidence in local journal summaries
+The summary helper now counts exact `SETTINGS_SOURCE` observations and reports first/last observed source, changes and the last valid applied generation within each profile block. Missing provenance remains unknown (null), not proof that MCM is absent or defaults were used. Repeated verified observations and elapsed freshness cannot be inferred from a transition log. Compare with the actual game state, XP and rank observations. Malformed generation lines are not counted as applied settings. No automatic PASS verdict.

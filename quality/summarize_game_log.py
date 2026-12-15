@@ -23,6 +23,8 @@ REJECTIONS = {
     "tick slot missing or ambiguous", "tick signature", "unverified tick chain",
     "native prologue", "unverified native slot", "slot swap", "module pin",
 }
+SETTINGS_SOURCES = {"defaults_unverified", "verified_mcm", "last_verified_mcm"}
+MCM_GENERATION = re.compile(r"^MCM_SETTINGS_APPLIED=(\d{1,10})$")
 NUMERIC = re.compile(r"^(total_xp_candidate|XP_HOLD_AT_MS|XP_COMMIT_AT_MS)=(\d{1,20})$")
 
 
@@ -33,11 +35,15 @@ def summarize(lines):
                 "rank_rejections": collections.Counter(), "xp_candidate_count": 0,
                 "first_xp_candidate": None, "last_xp_candidate": None,
                 "candidate_changes": 0, "last_hold_to_commit_ms": [],
-                "unpaired_commit_timestamps": 0}
+                "unpaired_commit_timestamps": 0,
+                "settings_source_observations": collections.Counter(),
+                "first_settings_source": None, "last_settings_source": None,
+                "settings_source_changes": 0,
+                "last_applied_generation": None}
     current = fresh("unknown")
     hold = None
     def flush():
-        if current["events"] or current["rank_rejections"] or current["xp_candidate_count"] or current["profile"] != "unknown" or current["last_hold_to_commit_ms"] or current["unpaired_commit_timestamps"]:
+        if current["events"] or current["rank_rejections"] or current["xp_candidate_count"] or current["profile"] != "unknown" or current["last_hold_to_commit_ms"] or current["unpaired_commit_timestamps"] or current["settings_source_observations"]:
             sessions.append(current)
     for raw in lines:
         # Only exact allow-listed observations and bounded integer fields.
@@ -59,8 +65,20 @@ def summarize(lines):
             hold = None
         elif line.startswith("XP_PENDING "):
             current["events"]["XP_PENDING"] += 1
+        elif line.startswith("SETTINGS_SOURCE "):
+            source = line[len("SETTINGS_SOURCE "):]
+            if source in SETTINGS_SOURCES:
+                if current["first_settings_source"] is None:
+                    current["first_settings_source"] = source
+                elif source != current["last_settings_source"]:
+                    current["settings_source_changes"] += 1
+                current["last_settings_source"] = source
+                current["settings_source_observations"][source] += 1
         elif line.startswith("MCM_SETTINGS_APPLIED="):
-            current["events"]["MCM_SETTINGS_APPLIED"] += 1
+            generation = MCM_GENERATION.fullmatch(line)
+            if generation and int(generation.group(1)) <= 4294967295:
+                current["events"]["MCM_SETTINGS_APPLIED"] += 1
+                current["last_applied_generation"] = int(generation.group(1))
         else:
             match = NUMERIC.fullmatch(line)
             if not match:
@@ -82,7 +100,7 @@ def summarize(lines):
                     current["unpaired_commit_timestamps"] += 1
                 hold = None
     flush()
-    return {"sessions": sessions, "interpretation": "Observed log markers in profile-delimited blocks, not necessarily independent game launches. Absence is not failure; candidate XP is not proof of game state; no automatic acceptance verdict."}
+    return {"sessions": sessions, "interpretation": "Observed log markers in profile-delimited blocks, not necessarily independent game launches. Absence is not failure; candidate XP is not proof of game state; settings source markers are transitions, not continuous verification or proof of MCM absence; no automatic acceptance verdict."}
 
 
 def self_test():
@@ -113,6 +131,31 @@ def self_test():
     assert summarize(["XP_HOLD_AT_MS=50", "XP_COMMIT_AT_MS=49"])["sessions"][0]["unpaired_commit_timestamps"] == 1
     d = summarize(["PROFILE GOG 2.1 layout", "XP_HOLD_AT_MS=50", "XP_COMMIT_AT_MS=49"])["sessions"][0]
     assert d["unpaired_commit_timestamps"] == 1
+    # A09: historical logs may omit all provenance markers. Never infer
+    # defaults or installed/absent MCM from that omission.
+    assert a["first_settings_source"] is None and a["last_applied_generation"] is None
+    transitions = summarize([
+        "SETTINGS_SOURCE private detail", "SETTINGS_SOURCE defaults_unverified",
+        "SETTINGS_SOURCE verified_mcm", "SETTINGS_SOURCE verified_mcm",
+        "MCM_SETTINGS_APPLIED=1", "MCM_SETTINGS_APPLIED=private detail",
+        "MCM_SETTINGS_APPLIED=4294967296", "MCM_SETTINGS_APPLIED=-1",
+        "SETTINGS_SOURCE last_verified_mcm", "SETTINGS_SOURCE verified_mcm",
+        "MCM_SETTINGS_APPLIED=2", "PROFILE GOG 2.1",
+        "SETTINGS_SOURCE last_verified_mcm", "MCM_SETTINGS_APPLIED=bad"
+    ])["sessions"]
+    x, y = transitions
+    assert x["first_settings_source"] == "defaults_unverified"
+    assert x["last_settings_source"] == "verified_mcm"
+    assert x["settings_source_changes"] == 3
+    assert x["settings_source_observations"]["verified_mcm"] == 3
+    assert x["events"]["MCM_SETTINGS_APPLIED"] == 2
+    assert x["last_applied_generation"] == 2
+    assert y["first_settings_source"] == "last_verified_mcm"
+    assert y["last_applied_generation"] is None
+    assert y["settings_source_changes"] == 0
+    assert "private" not in json.dumps(transitions)
+    assert summarize(["SETTINGS_SOURCE unknown", "MCM_SETTINGS_APPLIED=bad"])["sessions"] == []
+    print("PASS A09 log evidence: exact settings provenance, valid generations, missing markers and privacy")
     print("PASS log summary: missing markers, profile separation, candidate changes, latency, privacy allowlist")
 
 
