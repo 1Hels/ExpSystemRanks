@@ -739,6 +739,67 @@ for edition,name in ((1,"pipeline-asi"),(2,"pipeline-ue4ss")):
     run(name,integration+"\n#define TEST_EDITION "+str(edition)+"\n"+integration_main)
 
 
+# T08 localization: actual labels and rank titles, actual text update and
+# committed XP snapshot, synthetic text setter only. On this Linux host,
+# use C11 UTF-16 literals for the Windows UTF-16 source strings. The locale
+# table itself remains protected by the existing historical source hash.
+locale_source=(src/"locale_table.inc").read_text().replace('L"', 'u"')
+locale_fixture=r'''
+static int eq(const char*a,const char*b){return !strcmp(a,b);}
+static int prefix(const char*a,const char*b){return !strncmp(a,b,strlen(b));}
+'''+locale_source+r'''
+#include "ui_policy.h"
+typedef struct {U obj;} Binding;
+static Binding utext[4]={{1},{2},{3},{4}};
+static D thresholds[8]={0,2000,3000,5000,8000,12000,17000,24000};
+static D settings_generation,committed_generation,ui_job_thresholds[8];
+static D ui_job_generation,ui_locale_index,ui_locale_generation,ui_lasttier,ui_lastgen,ui_lastlang;
+static U ui_lastxp,ui_jobxp,lastxp;
+static int xp_have=1,hold,ui_job_ready,ui_last_ready=-1;
+static unsigned sets[4];
+static W text[4][64];
+static int valid_binding(Binding b){return b.obj!=0;}
+static void str(const char*s){(void)s;}
+static void metric(const char*s,U x){(void)s;(void)x;}
+static U GetTickCount64(void){return 1;}
+static int ui_set(int i,U obj,const W*s){
+ assert(i>=0&&i<4&&obj==utext[i].obj);
+ unsigned j=0;while(s[j]){assert(j<63);text[i][j]=s[j];j++;}text[i][j]=0;sets[i]++;return 1;
+}
+static int eqw(const W*a,const W*b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
+static int eqascii(const W*a,const char*b){while(*a&&*b){if(*a++!=(unsigned char)*b++)return 0;}return !*a&&!*b;}
+static int pending_text(const W*a){return a[0]==0x2014&&!a[1];}
+'''+source_line(ui_src,"static int ui_data_ready(")+"\n"+ui_slice("static void ui_capture_job_data(","static int ui_bound(")+source_line(ui_src,"static void ui_num(")+"\n"+ui_slice("static int ui_update(","/* Walk the native WidgetTree")+r'''
+static void show_locale(void){ui_capture_job_data();assert(ui_update(ui_jobxp,0));}
+int main(void){
+ assert(sizeof(locales)/sizeof(*locales)==18);
+ for(unsigned l=0;l<18;l++){
+  unsigned before[4],after[4];char id[64],want[64];int ok=1;
+  /* Switch at constant committed XP, including from a different language. */
+  lastxp=0;show_locale();memcpy(before,sets,sizeof(sets));
+  ui_locale_index=l;ui_locale_generation++;ui_publish_locale();show_locale();
+  ok=ok&&locale_index==l&&locale_generation==ui_locale_generation;
+  ok=ok&&sets[0]==before[0]+1&&sets[1]==before[1]+1&&sets[2]==before[2]+1&&sets[3]==before[3];
+  for(unsigned t=1;t<=8;t++){
+   lastxp=thresholds[t-1];show_locale();
+   if(t==8)snprintf(want,sizeof(want),"%llu / MAX",(unsigned long long)lastxp);
+   else snprintf(want,sizeof(want),"%llu / %u",(unsigned long long)lastxp,thresholds[t]);
+   ok=ok&&ui_last_ready&&ui_lasttier==t&&eqw(text[0],locales[l].rank)&&eqw(text[1],locales[l].tier[t-1])&&eqw(text[2],locales[l].xp)&&eqascii(text[3],want);
+   memcpy(after,sets,sizeof(sets));show_locale();ok=ok&&!memcmp(after,sets,sizeof(sets));
+  }
+  hold=1;show_locale();
+  ok=ok&&!ui_last_ready&&pending_text(text[1])&&pending_text(text[3])&&eqw(text[0],locales[l].rank)&&eqw(text[2],locales[l].xp);
+  hold=0;show_locale();
+  ok=ok&&ui_last_ready&&ui_lasttier==8&&eqw(text[1],locales[l].tier[7])&&eqascii(text[3],"24000 / MAX");
+  snprintf(id,sizeof(id),"PDA-LOCALE-%02u",l);
+  check(id,ok,"exact localized labels and all eight titles, constant-XP language switch, pending/recovery, unchanged repaint suppression");
+ }
+ return 0;
+}
+'''
+run("pda-locale-presentation",locale_fixture)
+
+
 # Production species/weight validation against archived live map.
 ref=json.loads((root/"quality/fixtures/mutant_sid_weights.json").read_text())["rows"]
 species_line=next(line for line in p.splitlines() if line.startswith("static const char* species[]="))
