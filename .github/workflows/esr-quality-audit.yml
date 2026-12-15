@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'quality/audit_runtime.py'
+      - 'quality/audit_coverage.py'
+      - 'quality/audit_case_manifest.json'
       - 'quality/audit_ownership.py'
       - 'quality/audit_distribution.py'
       - 'quality/audit_static.py'

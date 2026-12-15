@@ -4,6 +4,7 @@ No game process, no game writes, no release packaging. FAIL is deliberate
 evidence of an unmet contract, not an expected-pass regression test.
 """
 from pathlib import Path
+from audit_coverage import verify_coverage
 import tempfile, subprocess, re, json, os, sys
 root=Path(__file__).resolve().parents[1]
 src=root/"ExpSystemRanks_ASI_2.4"/"Source"
@@ -43,12 +44,14 @@ def run(name, code):
         try:
             subprocess.run(["clang","-std=c11","-O1","-g","-fsanitize=address,undefined","-fno-sanitize-recover=all","-I",str(src),str(c),"-o",str(exe)],check=True,capture_output=True,text=True,timeout=60)
             q=subprocess.run([str(exe)],capture_output=True,text=True,timeout=30)
+            before=len(results)
             for s in q.stdout.splitlines():
                 parts=s.split("\t",2)
                 if len(parts)==3 and parts[0] in ("PASS","FAIL"):
                     results.append(dict(status=parts[0],id=parts[1],detail=parts[2],suite=name))
                     print(s,flush=True)
             if q.returncode: raise RuntimeError(f"runtime exit {q.returncode}: {q.stderr[:4000]}")
+            if len(results)==before: raise RuntimeError("suite emitted no recognized case results")
         except (subprocess.CalledProcessError,subprocess.TimeoutExpired,RuntimeError) as e:
             detail=(getattr(e,"stderr",None) or str(e))[:4000]
             print("ERROR",name,detail,flush=True)
@@ -720,6 +723,11 @@ int main(void){
 }
 ''')
 
+try:
+    verify_coverage(results)
+except (RuntimeError, ValueError, OSError) as exc:
+    print("ERROR coverage-contract",str(exc),flush=True)
+    results.append(dict(status="ERROR",id="coverage-contract",detail=str(exc),suite="coverage-contract"))
 summary={s:sum(r["status"]==s for r in results) for s in ("PASS","FAIL","ERROR")}
 report={"commit":os.environ.get("GITHUB_SHA","local"),"summary":summary,"results":results}
 Path("quality/audit-result.json").write_text(json.dumps(report,indent=2)+"\n")
