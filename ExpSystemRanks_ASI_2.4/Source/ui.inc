@@ -11,9 +11,16 @@ static D ui_job_thresholds[8],ui_job_generation,ui_locale_index,ui_locale_genera
 static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static D ui_lasttier,ui_lastgen,ui_lastlang;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;
 static void ui_reset_functions(void){for(int i=0;i<UF_COUNT;i++){uf[i]=(Binding){0};uf_matches[i]=0;}}
 static void ui_capture_fn(U o,const char*owner,const char*fn){for(int i=0;i<UF_COUNT;i++)if(eq(owner,ui_owners[i])&&eq(fn,ui_funcs[i])){Binding b=capture_binding(o);if(b.obj){uf[i]=b;uf_matches[i]++;}}}
-static int ui_fn_ok(int i){U f=uf[i].obj;D size=r16(f+0xb6);int sizeok=i==UF_DESIRED?(size==8||size==16):i==UF_HEIGHT?(size==4||size==8):size==ui_sizes[i];if(uf_matches[i]!=1||!valid_binding(uf[i])||!sizeok||r16(f+0xb8)!=ui_returns[i]||!(d(f+0xb0)&0x400)||!code_page(q(f+0xd8)))return 0;
- /* Check all reflected parameters fit the exact verified stack buffer. */
- U p=q(f+0x50);unsigned count=0;for(;p&&count<8;p=q(p+0x18),count++){D off=d(p+0x44),sz=d(p+0x34);if(!sz||d(p+0x30)!=1||off>size||sz>size-off)return 0;if((i==UF_DESIRED||i==UF_HEIGHT)&&(count||off||sz!=size||((q(p+0x38)&0x400)!=0)!=(i==UF_DESIRED)))return 0;}return !p&&((i==UF_INVALIDATE||i==UF_PREPASS)?count==0:count>0);}
+static int ui_fn_ok(int i){
+ if(i<0||i>=UF_COUNT||uf_matches[i]!=1||!valid_binding(uf[i]))return 0;
+ unsigned short size=0,ret=0;U p=0;ParamSpan spans[8];unsigned count=0;
+ if(!function_params(uf[i].obj,0x400,&size,&ret,&p))return 0;
+ int sizeok=i==UF_DESIRED?(size==8||size==16):i==UF_HEIGHT?(size==4||size==8):size==ui_sizes[i];
+ if(!sizeok||ret!=ui_returns[i]||!param_spans(p,size,ret,spans,&count))return 0;
+ if(i==UF_DESIRED||i==UF_HEIGHT){if(count!=1||spans[0].off||spans[0].size!=size)return 0;}
+ else if((i==UF_INVALIDATE||i==UF_PREPASS)?count!=0:count==0)return 0;
+ return valid_binding(uf[i]);
+}
 static U ui_cdo(int i){U cls=q(uf[i].obj+0x20),o=q(cls+0x110);return object_valid(o)&&q(o+0x10)==cls?o:0;}
 static int ui_call(int i,U o,void*p){if(!ui_fn_ok(i)||!object_valid(o)||!owner_matches(q(o+0x10),q(uf[i].obj+0x20)))return 0;return native_process_call(o,uf[i].obj,p);}
 static U ui_ptr(U o,const char*pn){if(!object_valid(o))return 0;U cls=q(o+0x10),p=findprop(cls,pn);if(!p||d(p+0x34)!=8||d(p+0x30)!=1||d(p+0x44)+8>d(cls+0x58))return 0;U v=q(o+d(p+0x44));return object_valid(v)?v:0;}

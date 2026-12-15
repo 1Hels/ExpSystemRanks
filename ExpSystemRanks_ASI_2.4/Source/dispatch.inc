@@ -28,9 +28,27 @@ static RankRetry rank_retry;
 static int queued_rank_allowed;static int dispatch_verbose;static void ui_language(void);static int ui_language_ready(void);
 static Binding capture_binding(U o){U cls=q(o+0x10);D idx=d(o+0xc),num=d(image+(profile->gobj+0x10)+0x14);if(!o||!cls||idx>=num)return (Binding){0};U chunks=q(image+(profile->gobj+0x10)),ch=q(chunks+8ULL*(idx/65536));if(!ch)return (Binding){0};U it=ch+24ULL*(idx%65536);Binding b={o,cls,it,d(it+0x10),idx,d(cls+0x58)};return valid_binding(b)?b:(Binding){0};}
 static int owner_matches(U cls,U owner){for(int i=0;cls&&i<32;i++){if(cls==owner)return 1;U next=q(cls+0x40);if(next==cls)return 0;cls=next;}return 0;}
-static int rank_function_ok(void){U f=rank_fn.obj,p=q(f+0x50);unsigned short ps=0,ro=0;if(!valid_binding(rank_fn)||!owner_matches(rank_pawn.cls,q(f+0x20))||!rd(f+0xb6,&ps,2)||!rd(f+0xb8,&ro,2)||ps!=1||ro!=0||!(d(f+0xb0)&0x400)||!p||d(p+0x44)!=0||d(p+0x34)!=1||d(p+0x30)!=1||!(q(p+0x38)&0x400)||!code_page(q(f+0xd8)))return 0;return 1;}
+#include "parameter_guard.inc"
+static int rank_function_ok(void){
+ U f=rank_fn.obj,owner=0,p=0;unsigned short ps=0,ro=0;ParamSpan spans[8];unsigned count=0;
+ return fn_matches==1&&valid_binding(rank_fn)&&rd(f+0x20,&owner,8)&&owner&&owner_matches(rank_pawn.cls,owner)&&
+        function_params(f,0x400,&ps,&ro,&p)&&ps==1&&ro==0&&param_spans(p,ps,ro,spans,&count)&&
+        count==1&&spans[0].off==0&&spans[0].size==1&&valid_binding(rank_fn);
+}
 /* Use the same console route as production 2.1, rather than unverified SetRank semantics. */
-static int command_ok(void){U f=command_fn.obj,owner=q(f+0x20),p=q(f+0x50);unsigned short ps=0,ro=0;if(command_matches!=1||!valid_binding(command_fn)||!owner||q(owner+0x110)!=command_cdo||q(command_cdo+0x10)!=owner||!command_cdo||!rd(f+0xb6,&ps,2)||!rd(f+0xb8,&ro,2)||ps!=32||ro!=65535||(d(f+0xb0)&0x2400)!=0x2400||!code_page(q(f+0xd8)))return 0;D seen=0;for(int i=0;p&&i<4;i++,p=q(p+0x18)){D off=d(p+0x44),sz=d(p+0x34);if(d(p+0x30)!=1)return 0;if(off==0&&sz==8)seen|=1;else if(off==8&&sz==16)seen|=2;else if(off==24&&sz==8)seen|=4;else return 0;}return seen==7;}
+static int command_ok(void){
+ U f=command_fn.obj,owner=0,cdo=0,cls=0,p=0;unsigned short ps=0,ro=0;ParamSpan spans[8];unsigned count=0;
+ if(command_matches!=1||!valid_binding(command_fn)||!command_cdo||!rd(f+0x20,&owner,8)||!owner||
+    !rd(owner+0x110,&cdo,8)||cdo!=command_cdo||!rd(cdo+0x10,&cls,8)||cls!=owner||
+    !function_params(f,0x2400,&ps,&ro,&p)||ps!=32||ro!=65535||
+    !param_spans(p,ps,ro,spans,&count)||count!=3)return 0;
+ D seen=0;
+ for(unsigned i=0;i<count;i++){
+  D off=spans[i].off,sz=spans[i].size;
+  if(off==0&&sz==8)seen|=1;else if(off==8&&sz==16)seen|=2;else if(off==24&&sz==8)seen|=4;else return 0;
+ }
+ return seen==7&&valid_binding(command_fn);
+}
 typedef struct {U context; FString command; U player;} RankCommand;
 _Static_assert(sizeof(RankCommand)==32 && __builtin_offsetof(RankCommand,command)==8 && __builtin_offsetof(RankCommand,player)==24,"RankCommand ABI");
 static const W commands[4][40]={L"XSwitchPlayerRank Newbie",L"XSwitchPlayerRank Experienced",L"XSwitchPlayerRank Veteran",L"XSwitchPlayerRank Master"};
