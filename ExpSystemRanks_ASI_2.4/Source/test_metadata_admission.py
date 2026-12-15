@@ -33,6 +33,7 @@ static int metadata_scan_step(U n){
 }
 static void load_context_poll(void){}
 static int load_player_ready(void){return context;}
+static void worker_context_unavailable(void){assert(!context);} /* publication effects covered by test_pending_export */
 static void reset(void){
  metadata_recovery=(RecoverySchedule){0};rank_recovery=(RecoverySchedule){0};
  metadata_scan.active=0;load.next=0;manual_pending=manual_audit=rank_due=force_dispatch=0;
