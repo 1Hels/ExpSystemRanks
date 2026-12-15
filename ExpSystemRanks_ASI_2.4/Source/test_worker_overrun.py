@@ -6,7 +6,7 @@ import tempfile,subprocess
 root=Path(__file__).parent
 s=(root/"probe.c").read_text()
 body=s[s.index("static void worker_overrun_sample("):s.index("static D worker_body(")]
-assert "if(!dispatch_worker_idle(hook_installed)){worker_overrun_sample(&load,GetTickCount64());Sleep(100);continue;}" in s
+assert "if(!dispatch_worker_idle(hook_installed)){worker_overrun_sample(&load,&pending_export_next,GetTickCount64());Sleep(100);continue;}" in s
 mock=r'''
 #include <assert.h>
 #include <stdio.h>
@@ -22,7 +22,10 @@ static U request_ticket=TICKET_RUNNING,dispatch_deadline=3000;
 static int xp_have=1,hold,context=1,binding_valid=1,auto_mode;
 static U bound=17,boundcls=1,bounditem=2;
 static D boundserial=3,boundindex=4,pending_count;
-static unsigned samples,deaths,holds,context_lost_after_death;
+static unsigned samples,deaths,holds,context_lost_after_death,pending_attempts,write_failure,pending_only;
+static U pending_export_next;
+static unsigned short statepath[2]={1};
+static void export_state(const U*f,int ready){assert(!f&&!ready);pending_attempts++;exported=write_failure?0:1;}
 static void str(const char*s){(void)s;}
 static void settings_status_publish(int v){assert(!v);}
 static int load_player_ready(void){return context;}
@@ -32,7 +35,7 @@ static void death_poll_worker(void){deaths++;if(context_lost_after_death)context
 static U perf_clock(void){return 1;}
 enum{PERF_DEATH,PERF_STATS};
 static void perf_finish(unsigned i,U x){(void)i;(void)x;}
-static void stats(U o,D serial){assert(o==bound&&serial==boundserial&&auto_mode);samples++;exported=2;}
+static void stats(U o,D serial){assert(o==bound&&serial==boundserial&&auto_mode);samples++;if(!pending_only)exported=2;}
 '''
 baseline=mock+r'''
 static void Sleep(unsigned ms){assert(ms==100);}
@@ -45,18 +48,19 @@ int main(void){
  puts("BASELINE NEGATIVE REPRO: running callback prevents every XP worker iteration");
 }
 '''
-candidate=mock+body+r'''
+helper=s[s.index("static void pending_export_retry("):s.index("static int new_player_context(void);")]
+candidate=mock+helper+body+r'''
 int main(void){
- LoadSchedule load={0};worker_overrun_sample(&load,2999);assert(!samples&&!dispatch_degraded);
- request_ticket=TICKET_QUEUED;worker_overrun_sample(&load,4000);assert(!samples&&!dispatch_degraded);
- request_ticket=TICKET_RUNNING;worker_overrun_sample(&load,4000);
+ LoadSchedule load={0};worker_overrun_sample(&load,&pending_export_next,2999);assert(!samples&&!dispatch_degraded);
+ request_ticket=TICKET_QUEUED;worker_overrun_sample(&load,&pending_export_next,4000);assert(!samples&&!dispatch_degraded);
+ request_ticket=TICKET_RUNNING;worker_overrun_sample(&load,&pending_export_next,4000);
  assert(samples==1&&deaths==1&&dispatch_degraded&&last_actual_rank==-1&&exported==2&&!auto_mode);
- worker_overrun_sample(&load,5999);assert(samples==1);
- worker_overrun_sample(&load,6000);assert(samples==2);
- binding_valid=0;worker_overrun_sample(&load,8000);assert(samples==2&&holds==1&&hold&&!death_binding.ready);
- binding_valid=1;context=0;worker_overrun_sample(&load,10000);assert(samples==2&&holds==2);
- context=1;context_lost_after_death=1;worker_overrun_sample(&load,12000);assert(samples==2&&holds==3);
- request_ticket=TICKET_DONE;context=1;worker_overrun_sample(&load,20000);assert(samples==2);
+ worker_overrun_sample(&load,&pending_export_next,5999);assert(samples==1);
+ worker_overrun_sample(&load,&pending_export_next,6000);assert(samples==2);
+ binding_valid=0;worker_overrun_sample(&load,&pending_export_next,8000);assert(samples==2&&holds==1&&hold&&!death_binding.ready);
+ binding_valid=1;context=0;worker_overrun_sample(&load,&pending_export_next,10000);assert(samples==2&&holds==2);
+ context=1;context_lost_after_death=1;worker_overrun_sample(&load,&pending_export_next,12000);assert(samples==2&&holds==3);
+ request_ticket=TICKET_DONE;context=1;worker_overrun_sample(&load,&pending_export_next,20000);assert(samples==2);
  assert(ticket_state(request_ticket)==TICKET_DONE&&hook_installed==DISPATCH_IN_FLIGHT);
  puts("PASS actual overrun sampling: deadline, pacing, invalid context/binding, no cancel or claim, completion boundary");
 }
@@ -65,4 +69,38 @@ with tempfile.TemporaryDirectory() as tmp:
  for label,code in (("baseline",baseline),("candidate",candidate)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label;c.write_text(code)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
+
+retry_checks=r'''
+int main(void){
+ LoadSchedule load={0};xp_have=hold=pending_only=1;exported=0;write_failure=1;dispatch_degraded=1;
+ for(unsigned i=0;i<36000;i++){
+  U now=3000+100ULL*i;
+#ifdef PRIOR_RETRY
+  worker_overrun_sample(&load,now);
+#else
+  worker_overrun_sample(&load,&pending_export_next,now);
+#endif
+  assert(exported==0&&ticket_state(request_ticket)==TICKET_RUNNING);
+ }
+#ifdef PRIOR_RETRY
+ assert(!pending_attempts&&samples>0);
+ puts("BASELINE NEGATIVE REPRO: running overrun never retries failed pending export while samples remain pending");
+#else
+ assert(pending_attempts==1800&&samples>0);
+ write_failure=0;worker_overrun_sample(&load,&pending_export_next,3603000);
+ assert(exported==1&&pending_attempts==1801);
+ worker_overrun_sample(&load,&pending_export_next,3605000);assert(pending_attempts==1801);
+ xp_have=1;hold=0;exported=0;worker_overrun_sample(&load,&pending_export_next,3607000);assert(pending_attempts==1801);
+ assert(ticket_state(request_ticket)==TICKET_RUNNING&&hook_installed==DISPATCH_IN_FLIGHT);
+ puts("PASS actual overrun pending publication retry: bounded 1800/36000 polls, recovery, no ready overwrite or callback cancellation");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_retry",(root/"test_overrun_pending_baseline.inc").read_text()),("retry_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+(helper if label=="retry_candidate" else "")+source+retry_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_RETRY"] if label=="prior_retry" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

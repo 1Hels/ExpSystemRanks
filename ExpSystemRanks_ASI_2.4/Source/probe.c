@@ -784,7 +784,7 @@ static void core_mark_ready(void){__atomic_store_n(&core_started,CORE_READY,__AT
 /* Only raw, validated sources under frozen bindings/rates. No discovery,
    FName, engine calls, MCM reads, rank writes or PDA mutations here.
    A completed callback is still owned by the dispatcher until reaped. */
-static void worker_overrun_sample(LoadSchedule *load,U now){
+static void worker_overrun_sample(LoadSchedule *load,U *pending_export_next,U now){
  if(hook_installed!=DISPATCH_IN_FLIGHT||
     ticket_state(__atomic_load_n(&request_ticket,__ATOMIC_ACQUIRE))!=TICKET_RUNNING||
     now<dispatch_deadline)return;
@@ -792,6 +792,9 @@ static void worker_overrun_sample(LoadSchedule *load,U now){
   dispatch_degraded=1;last_actual_rank=-1;exported=0;load->next=0;settings_status_publish(0);
   str("XP_CALLBACK_OVERRUN_READ_ONLY\r\n");
  }
+ /* Same worker-owned publication retry as the idle path. A running
+    callback cannot suppress pending publication until it returns. */
+ pending_export_retry(pending_export_next,now);
  int context=load_player_ready();
  unsigned interval=load_interval(load,now,!xp_have||hold,context&&bound!=0,pending_count!=0,0);
  if(!load_due(load,now,interval))return;
@@ -812,7 +815,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   f7_down=down;
   game_log_drain();
   if(hook_installed==DISPATCH_IN_FLIGHT)dispatch_poll();
-  if(!dispatch_worker_idle(hook_installed)){worker_overrun_sample(&load,GetTickCount64());Sleep(100);continue;}
+  if(!dispatch_worker_idle(hook_installed)){worker_overrun_sample(&load,&pending_export_next,GetTickCount64());Sleep(100);continue;}
   U now=GetTickCount64();settings_status_tick(now);
   if(sync_cooldown)sync_cooldown--;
   if(ui_attempted>0)ui_attempted--;
