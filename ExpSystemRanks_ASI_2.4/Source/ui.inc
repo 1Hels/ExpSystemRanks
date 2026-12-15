@@ -48,11 +48,18 @@ static int ui_ancestor(U o,U parent){for(int i=0;o&&i<16;i++,o=ui_parent(o))if(o
 /* Before the PDA is open, reject CDOs/templates and require the proven live
    StatisticPage -> WidgetTree -> W_PDABookView_C ownership chain. */
 static int ui_page_owner_ok(U page){
- U tree=q(page+0x20),view=q(tree+0x20),cls=q(view+0x10);char cn[256];
- if(!object_valid(page)||!object_valid(tree)||!object_valid(view)||!cls||
-    (d(page+8)&0x30)||(d(view+8)&0x30)||q(cls+0x110)==view||
-    !derives(q(tree+0x10),"WidgetTree")||!objname(cls,cn)||!eq(cn,"W_PDABookView_C"))return 0;
+ U tree=0,view=0,cls=0,tree_cls=0,cdo=0,check=0;D flags=0;char cn[256];
+ if(!object_valid(page)||!rd(page+0x20,&tree,8)||!object_valid(tree)||
+    !rd(tree+0x20,&view,8)||!object_valid(view)||!rd(view+0x10,&cls,8)||!cls||
+    !rd(page+8,&flags,4)||(flags&0x30)||!rd(view+8,&flags,4)||(flags&0x30)||
+    !rd(cls+0x110,&cdo,8)||cdo==view||!rd(tree+0x10,&tree_cls,8)||!tree_cls||
+    !derives(tree_cls,"WidgetTree")||!objname(cls,cn)||!eq(cn,"W_PDABookView_C"))return 0;
  U actual=0;if(!ui_pointer_observe(view,"WidgetTree",&actual)||(actual&&actual!=tree))return 0;
+ if(!object_valid(page)||!object_valid(tree)||!object_valid(view)||
+    !rd(page+0x20,&check,8)||check!=tree||!rd(tree+0x20,&check,8)||check!=view||
+    !rd(view+0x10,&check,8)||check!=cls||!rd(tree+0x10,&check,8)||check!=tree_cls||
+    !rd(cls+0x110,&check,8)||check!=cdo||
+    !rd(page+8,&flags,4)||(flags&0x30)||!rd(view+8,&flags,4)||(flags&0x30))return 0;
  return !ui_active_view_conflict&&(!valid_binding(ui_active_view)||view==ui_active_view.obj);
 }
 static Binding ui_early_pc,ui_early_pawn;static D ui_early_pawn_offset;
