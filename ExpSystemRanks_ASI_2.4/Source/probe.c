@@ -422,7 +422,12 @@ static void progression(U o,U*g,U*counts,D n){char a[128];if(!validate_sid_ancho
 if(!load_player_ready()||o!=bound||!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})){hold_xp("waiting for live player context");return;}
 death_base=f[0];if(!death_adjust(f[0],rates[39],&f[0])){hold_xp("death reader pending");return;}
 if(!load_player_ready()||!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})||!valid_binding(managers[0])||!valid_binding(managers[1])||!valid_binding(managers[2])){hold_xp("source context changed");return;}
-if(xp_have&&f[1]==0&&lastframe[1]>0&&!new_player_context()){hold_xp("empty analytics");return;}int decrease=0,same=1,changed=!xp_have||settings_generation!=committed_generation||last_death_total!=death_total||last_death_base!=death_base||last_death_enabled!=(rates[39]!=0)||(rates[39]&&!samebytes(last_death_id,death_binding.sample.id,16));for(int i=0;i<9;i++){if(xp_have&&f[i]<lastframe[i])decrease=1;if(f[i]!=pendingframe[i])same=0;if(f[i]!=lastframe[i])changed=1;}if((changed||hold||!xp_have)&&!frame_recheck(o,g,n,artifacts,anomalies,blueprints,f+3)){source_failure_note(0x400);hold_xp("frame changed between sources");return;}source_failure_note(0);if(decrease&&!hold)hold_xp("source rollback");/* Equal XP totals do not establish equal confirmation provenance:
+if(xp_have&&f[1]==0&&lastframe[1]>0&&!new_player_context()){hold_xp("empty analytics");return;}int decrease=0,same=1,changed=!xp_have||settings_generation!=committed_generation||last_death_total!=death_total||last_death_base!=death_base||last_death_enabled!=(rates[39]!=0)||(rates[39]&&!samebytes(last_death_id,death_binding.sample.id,16));for(int i=0;i<9;i++){if(xp_have&&f[i]<lastframe[i])decrease=1;if(f[i]!=pendingframe[i])same=0;if(f[i]!=lastframe[i])changed=1;}if((changed||hold||!xp_have)&&!frame_recheck(o,g,n,artifacts,anomalies,blueprints,f+3)){source_failure_note(0x400);hold_xp("frame changed between sources");return;}source_failure_note(0);
+ /* A changed selected campaign is a discontinuity even when its XP
+    increases or remains equal. It is not proof of a new live pawn. */
+ if(xp_have&&!hold&&last_death_enabled&&rates[39]&&!samebytes(last_death_id,death_binding.sample.id,16))
+  hold_xp("selected death campaign changed");
+ if(decrease&&!hold)hold_xp("source rollback");/* Equal XP totals do not establish equal confirmation provenance:
    a settings update, selected campaign change or clamped penalty can
    leave all nine exported numeric fields unchanged. */
 static D pending_generation;

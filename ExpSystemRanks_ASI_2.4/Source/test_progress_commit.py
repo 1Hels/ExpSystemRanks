@@ -111,3 +111,39 @@ with tempfile.TemporaryDirectory() as tmp:
   c.write_text(mock.replace("/* CONTEXT_INSERT */",context)+policy+"\n"+progress+continuity_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_CONTINUITY"] if label=="prior_continuity" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
+
+campaign_checks=checks[:checks.index("int main(void){")]+r'''
+int main(void){
+ rates[39]=100;deaths=1;death_binding.sample.id[0]=1;
+ for(int i=0;i<4;i++)sample();
+ assert(xp_have&&!hold&&lastxp==515&&last_death_id[0]==1);
+ death_binding.sample.id[0]=2;sample();
+#ifdef PRIOR_CAMPAIGN
+ assert(!hold&&last_death_id[0]==2&&exported==2);
+#else
+ assert(hold&&pending_count==1&&lastxp==515&&last_death_id[0]==1&&exported==1);
+ for(int i=0;i<2;i++)sample();assert(hold&&pending_count==3);
+ sample();assert(!hold&&last_death_id[0]==2&&exported==2);
+#endif
+ /* Normal gain on the same selected campaign is still immediate. */
+ artifact_count=3;sample();assert(!hold&&lastxp==575&&exported==2);
+ /* A lower death count in a different campaign may increase XP. */
+ death_binding.sample.id[0]=3;deaths=0;sample();
+#ifdef PRIOR_CAMPAIGN
+ assert(!hold&&lastxp==675&&last_death_id[0]==3);
+ puts("BASELINE NEGATIVE REPRO: selected campaign change commits immediately at equal or increasing XP");
+#else
+ assert(hold&&lastxp==575&&last_death_id[0]==2&&pending_count==1);
+ for(int i=0;i<3;i++)sample();
+ assert(!hold&&lastxp==675&&last_death_id[0]==3);
+ puts("PASS actual selected campaign transition: equal/increasing XP requires fresh confirmation; same campaign gain immediate");
+#endif
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,progress in (("prior_campaign",(root/"test_progress_campaign_baseline.inc").read_text()),("campaign",current)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock.replace("/* CONTEXT_INSERT */",context)+policy+"\n"+progress+campaign_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_CAMPAIGN"] if label=="prior_campaign" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)
