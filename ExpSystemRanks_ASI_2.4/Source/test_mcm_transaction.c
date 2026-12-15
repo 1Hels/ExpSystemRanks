@@ -73,6 +73,56 @@ static void execute_settings(int expected){
  mcm_report();assert(!mcm_job&&verified_status==expected);
  if(!expected)assert(settings_generation==generation&&!memcmp(before,rates,sizeof(before)));
 }
+/* ESR-006: move complete rows, preserving each setting's identity.
+   The new Trainee threshold equals the previous Experienced threshold. */
+static void rank_order_matrix(Row *rows,const D baseline[47]){
+ static const char *names[]={"Trainee","Experienced","Professional","Veteran","Expert","Master","Legend"};
+ static const D custom[]={3000,5000,8000,12000,17000,24000,30000};
+ unsigned order[]={0,1,2,3,4,5,6},count=0;
+ Row original[7],snapshot[48];
+ D expected[47];
+ memcpy(original,rows,sizeof original);
+ memcpy(expected,baseline,sizeof expected);
+ memcpy(expected+40,custom,sizeof custom);
+ for(unsigned i=0;i<7;i++)assert(!strcmp(names[i],mcm_ids[40+i]));
+ for(;;){
+  unsigned experienced=7;
+  for(unsigned i=0;i<7;i++){
+   rows[i]=original[6-order[i]];
+   rows[i].value=custom[order[i]];
+   if(order[i]==1)experienced=i;
+  }
+  assert(experienced<7);
+  D generation=settings_generation;
+  /* A tie must reject the entire batch, including a separate XP edit. */
+  rows[experienced].value=custom[0];
+  rows[46].value=baseline[0]+1;
+  memcpy(snapshot,rows,sizeof snapshot);
+  execute_settings(0);
+  assert(!memcmp(snapshot,rows,sizeof snapshot));
+  rows[46].value=baseline[0];
+  rows[experienced].value=custom[1];
+  memcpy(snapshot,rows,sizeof snapshot);
+  execute_settings(1);
+  assert(settings_generation==generation+1&&!memcmp(rates,expected,sizeof expected));
+  assert(!memcmp(snapshot,rows,sizeof snapshot));
+  for(unsigned i=0;i<7;i++)rows[i].value=baseline[40+order[i]];
+  execute_settings(1);
+  assert(settings_generation==generation+2&&!memcmp(rates,baseline,sizeof expected));
+  count++;
+  /* Lexicographic successor. */
+  unsigned k=6;
+  while(k&&order[k-1]>order[k])k--;
+  if(!k)break;
+  unsigned j=6;
+  while(order[j]<order[k-1])j--;
+  unsigned tmp=order[j];order[j]=order[k-1];order[k-1]=tmp;
+  for(j=6;k<j;k++,j--){tmp=order[k];order[k]=order[j];order[j]=tmp;}
+ }
+ memcpy(rows,original,sizeof original);
+ assert(count==5040);
+ puts("PASS ESR-006 native: 5040 rank orders, atomic tie rejection, recovery and default restore");
+}
 static void full_settings_matrix(void){
  D baseline[47];memcpy(baseline,rates,sizeof(baseline));
  McmHeader all={(U)(uintptr_t)calloc(48,sizeof(Row)),48,48};
@@ -106,6 +156,7 @@ static void full_settings_matrix(void){
  gen=settings_generation;execute_settings(1);assert(settings_generation==gen);
  for(unsigned i=0;i<47;i++)r[46-i].value=baseline[i];
  execute_settings(1);assert(!memcmp(rates,baseline,sizeof(baseline)));
+ rank_order_matrix(r,baseline);
  arr_clear(0,(U)(uintptr_t)&all);mcm_reset_candidates();
  puts("PASS actual full 47-setting scan/execute/report: 47 missing, 47 duplicate, 47 invalid, six nonascending, min/max batches, unchanged and restored values");
 }
