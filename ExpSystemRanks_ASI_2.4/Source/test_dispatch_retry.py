@@ -181,6 +181,7 @@ static void complete(int late){
 }
 int main(void){
  clock_ms=100;const U expected[]={2000,4000,8000,16000,16000};
+ (void)expected;
  for(unsigned i=0;i<5;i++){
   complete(1);
 #ifdef PRIOR_LATE
