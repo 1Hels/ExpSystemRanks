@@ -126,3 +126,6 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-030 staged `7b8bc48fe354` CI 49483251544 PASS after fixture correction; ESR-034 `ff7d23801a38` CI 49483381929 PASS, independent 75/0/0, corpus/AST/x64. ESR-031/042 active view and unique page fallback candidate pending CI.
 
 - Active page selection: new actual metadata_commit duplicate-page and unique-page controls; CI pending. No package.
+
+- ESR-031 OpenViews `0a16a567cc7f` CI 49483862012 and ambiguous/unique metadata page control `7087b85b86cd` CI 49484006233 PASS; independent 75/0/0, corpus/AST/x64. No package.
+- ESR-039 new actual sparse-map→stats→progression→export fixture `54fb0bcde69b` CI 49484456511 FAIL: Python syntax error in newly added extraction list (extra closing parenthesis); no result on new independent tests, existing suite/corpus/ownership/x64 passed. Correct syntax only, rerun mandatory. No production change.

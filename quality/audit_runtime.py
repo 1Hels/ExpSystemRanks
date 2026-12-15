@@ -308,7 +308,7 @@ static int rd(U address,void*out,U n){
  }
  return 0;
 }
-'''+"\n".join(line(s) for s in ["static U from(","static D u32(","static int active(","static int snapmap(")])+"\n"+stats_mock[s2:]
+'''+"\n".join(line(s) for s in ["static U from(","static D u32(","static int active(","static int snapmap("])+"\n"+stats_mock[s2:]
 stats_mock=stats_mock.replace("static int validate_sid_anchors(void){return 1;}","static int validate_sid_anchors(void);")
 stats_mock=stats_mock.replace("U x[]={1,2,3,4,1,1};memcpy(e,x,sizeof(x));","for(int i=0;i<6;i++)e[i]=external[i];")
 stats_mock=stats_mock.replace("static int frame_recheck(U o,const U*g,D n,D a,D b,D c,const U*e){(void)o;(void)g;(void)n;(void)a;(void)b;(void)c;(void)e;frame_checks++;return frame_match;}","")
