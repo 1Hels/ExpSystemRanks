@@ -26,6 +26,7 @@ python3 test_native_entry.py
 python3 test_parameter_guard.py
 python3 test_ui_cleanup.py
 python3 test_ui_mount.py
+python3 test_ui_layout_lifecycle.py
 python3 test_active_view.py
 python3 test_manager_scan.py
 python3 test_metadata_scan.py

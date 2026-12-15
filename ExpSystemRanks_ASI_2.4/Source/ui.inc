@@ -175,10 +175,11 @@ static void ui_paint(U card){U nodes[128];int n=ui_walk(ui_ptr(ui_ptr(card,"Widg
 static Binding layout_pair[2],layout_page;
 static D layout_attempts,layout_cooldown;
 static float layout_target[2];static unsigned char layout_written[2];
-static int layout_done;static unsigned layout_prepass_failed;
+static int layout_done,layout_refresh;static unsigned layout_prepass_failed;
 #include "ui_layout_policy.h"
-static void layout_reset(void){layout_pair[0]=(Binding){0};layout_pair[1]=(Binding){0};layout_page=(Binding){0};layout_attempts=layout_cooldown=0;layout_target[0]=layout_target[1]=0;layout_written[0]=layout_written[1]=0;layout_done=0;}
-static int layout_due(void){return ui_bound()&&ui_mounted()&&(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial||(!layout_done&&!layout_cooldown));}
+static int ui_same_binding(Binding a,Binding b){return a.obj==b.obj&&a.cls==b.cls&&a.item==b.item&&a.serial==b.serial&&a.index==b.index&&a.size==b.size;}
+static int layout_pair_valid(void){return valid_binding(layout_pair[0])&&valid_binding(layout_pair[1]);}
+static int layout_due(void){return ui_bound()&&ui_mounted()&&(!valid_binding(layout_page)||!ui_same_binding(layout_page,upage)||(layout_done&&!layout_pair_valid())||(!layout_done&&!layout_cooldown));}
 static U ui_named_child(U tree,const char*nm,const char*cls){U a[256],match=0;int n=ui_walk(ui_ptr(tree,"RootWidget"),a,256);for(int i=0;i<n;i++){char namebuf[256];if(objname(a[i],namebuf)&&eq(namebuf,nm)&&(!cls||derives(q(a[i]+0x10),cls))){if(match)return 0;match=a[i];}}return match;}
 /* Icon-only experiment: borrow existing UTexture2D resources, never copy
    SlateBrush ownership or edit original widgets. Discover struct metadata. */
@@ -210,15 +211,21 @@ static int layout_prepass(U page){
 }
 static void layout_apply(int fresh){
  if(!ui_bound()||!ui_mounted())return;
- if(!valid_binding(layout_page)||layout_page.obj!=upage.obj||layout_page.serial!=upage.serial){layout_reset();layout_page=upage;}
+ if(!valid_binding(layout_page)||!ui_same_binding(layout_page,upage)){
+  layout_page=upage;layout_refresh=1;layout_done=0;layout_attempts=layout_cooldown=0;
+ }else if(layout_done&&!layout_pair_valid()){layout_refresh=1;layout_done=0;layout_attempts=layout_cooldown=0;}
  if(layout_done||(!fresh&&layout_cooldown))return;
  if(layout_attempts<12)layout_attempts++;
  layout_cooldown=esr_layout_retry_ticks(layout_attempts);
  if(!ui_fn_ok(UF_DESIRED)||!ui_fn_ok(UF_HEIGHT)){str("UI_LAYOUT_PENDING missing reflected setters\r\n");return;}
- if(!valid_binding(layout_pair[0])||!valid_binding(layout_pair[1])){
+ if(layout_refresh||!layout_pair_valid()){
   U a=layout_find("StatsWeapon"),b=layout_find("StatsMutants");
   if(!a||!b||a==b){str("UI_LAYOUT_PENDING SizeBox_85 pair\r\n");return;}
-  U pair[2]={a,b};for(int i=0;i<2;i++){Binding fresh_binding=capture_binding(pair[i]);if(!fresh_binding.obj)return;if(layout_pair[i].obj!=fresh_binding.obj||layout_pair[i].serial!=fresh_binding.serial){layout_target[i]=0;layout_written[i]=0;}layout_pair[i]=fresh_binding;}
+  Binding pair[2]={capture_binding(a),capture_binding(b)};
+  if(!valid_binding(pair[0])||!valid_binding(pair[1]))return;
+  /* Preserve the baseline of a surviving box, even across a page rebind. */
+  for(int i=0;i<2;i++){if(!ui_same_binding(layout_pair[i],pair[i])){layout_target[i]=0;layout_written[i]=0;}layout_pair[i]=pair[i];}
+  layout_refresh=0;
  }
  /* First try to populate desired sizes now, in the same game-thread job
     which mounted the row. This is safe even if no view is open yet:
