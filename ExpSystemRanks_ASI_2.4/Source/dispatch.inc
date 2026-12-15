@@ -37,9 +37,9 @@ static int rank_function_ok(void){
 }
 /* Use the same console route as production 2.1, rather than unverified SetRank semantics. */
 static int command_ok(void){
- U f=command_fn.obj,owner=0,cdo=0,cls=0,p=0;unsigned short ps=0,ro=0;ParamSpan spans[8];unsigned count=0;
+ U f=command_fn.obj,owner=0,cdo=0,cls=0,p=0,owner2=0,cdo2=0,cls2=0;unsigned short ps=0,ro=0;ParamSpan spans[8];unsigned count=0;
  if(command_matches!=1||!valid_binding(command_fn)||!command_cdo||!rd(f+0x20,&owner,8)||!owner||
-    !rd(owner+0x110,&cdo,8)||cdo!=command_cdo||!rd(cdo+0x10,&cls,8)||cls!=owner||
+    !rd(owner+0x110,&cdo,8)||cdo!=command_cdo||!object_valid(cdo)||!rd(cdo+0x10,&cls,8)||cls!=owner||
     !function_params(f,0x2400,&ps,&ro,&p)||ps!=32||ro!=65535||
     !param_spans(p,ps,ro,spans,&count)||count!=3)return 0;
  D seen=0;
@@ -47,7 +47,8 @@ static int command_ok(void){
   D off=spans[i].off,sz=spans[i].size;
   if(off==0&&sz==8)seen|=1;else if(off==8&&sz==16)seen|=2;else if(off==24&&sz==8)seen|=4;else return 0;
  }
- return seen==7&&valid_binding(command_fn);
+ return seen==7&&valid_binding(command_fn)&&rd(f+0x20,&owner2,8)&&owner2==owner&&
+        rd(owner+0x110,&cdo2,8)&&cdo2==cdo&&rd(cdo+0x10,&cls2,8)&&cls2==owner&&object_valid(cdo);
 }
 typedef struct {U context; FString command; U player;} RankCommand;
 _Static_assert(sizeof(RankCommand)==32 && __builtin_offsetof(RankCommand,command)==8 && __builtin_offsetof(RankCommand,player)==24,"RankCommand ABI");
