@@ -14,6 +14,7 @@ on:
       - 'quality/audit_ownership.py'
       - 'quality/audit_distribution.py'
       - 'quality/verify_vortex_archive.py'
+      - 'quality/verify_source_archive.py'
       - 'quality/audit_static.py'
       - 'quality/audit_mcm_asset.py'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Blueprint.txt'
@@ -49,6 +50,8 @@ jobs:
         run: python3 quality/summarize_perf_log.py --self-test
       - name: Vortex archive verification fixture (no runtime package)
         run: python3 quality/verify_vortex_archive.py --self-test
+      - name: Corresponding-source inventory and inert ZIP fixture
+        run: python3 quality/verify_source_archive.py --self-test --commit "$GITHUB_SHA"
       - name: Existing regression suite
         run: python3 quality/audit_legacy_coverage.py
       - name: Adversarial acceptance of actual production code
