@@ -1,10 +1,6 @@
 /* Exact extracted production functions from a9f0da6be046a8157eb8a7d290d21840abbcdd0d ExpSystemRanks_ASI_2.4/Source/probe.c */
 static int eq(const char*a,const char*b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
-static int prefix(const char*s,const char*p);
-#include "locale_table.inc"
-#include "death_policy.inc"
-static D settings_generation,committed_generation;
-static D mutant_reward(D j){static const D ix[]={0,1,2,3,4,99,5,6,7,8,9,10,11,12,13,99,14,99};if(j==5)return 4;if(j==15||j==17)return 100;return rates[ix[j]];}
+static int prefix(const char*s,const char*p){while(*p)if(*s++!=*p++)return 0;return 1;}
 static int suffix(const char*s,const char*p){D n=0,m=0;while(s[n])n++;while(p[m])m++;return n>=m&&eq(s+n-m,p);}
 static D mutant_reward(D j){static const D ix[]={0,1,2,3,4,99,5,6,7,8,9,10,11,12,13,99,14,99};if(j==5)return 4;if(j==15||j==17)return 100;return rates[ix[j]];}
 static D npc_reward(const char*s){if(prefix(s,"PhantomNPC_")||eq(s,"JadedChimeraPhantom")||eq(s,"PseudoDogCombatSummon")||eq(s,"PseudoDogRetreatSummon")||eq(s,"Bayun_Collar_Clone"))return 0;if(prefix(s,"GeneralZombie_")||prefix(s,"AB_Zombie_")||prefix(s,"Zombie"))return rates[23];if(eq(s,"Pseudogigant_Collar")||eq(s,"PseudoGiant_Collar"))return 50;if(suffix(s,"_BandFallback"))return rates[15];if(suffix(s,"_BandSoft"))return rates[16];if(suffix(s,"_BandStandard"))return rates[17];if(suffix(s,"_BandReinforced"))return rates[18];if(suffix(s,"_BandHeavy"))return rates[19];if(suffix(s,"_BandExtreme"))return rates[20];return named_sid(s)?rates[21]:rates[22];}

@@ -226,3 +226,5 @@ Exact production functions from ASI 2.4 f9e913747cbe7f27c4b27032cb879544f0838eb3
 
 ## ESR-031 widget traversal completeness candidate
 Prior ui_walk silently stopped at cap and ui_children treated unavailable Slots/Content as empty, allowing selection from truncated traversal. Candidate distinguishes incomplete (-1), checks panel lineage, read/header/payload consistency, child parent, duplicates and exact capacity. Cosmetic callers do not mutate or select from incomplete walk; page discovery falls back rather than commits from partial tree. Old/current actual traversal under synthetic boundary controls added. Registry fallback still needs separate complete pass identity review. CI pending.
+
+- ESR-039 historical differential first CI 49488840647/job 152350177095 FAIL: 218 PASS (including 67 actual current-version cases), 0 FAIL, 2 ERROR (old fixture extraction selected prefix prototype plus unrelated includes instead of definition). Re-extract only exact complete definitions with unique anchored definition, not prototypes. No production changes in correction; historical cases not counted as passed yet. Retest pending.
