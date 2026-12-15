@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 s=(root/"mcm.inc").read_text()
-body=s[s.index("static Binding mcm_tx_save_owner;"):s.index("static void mcm_tx_release(void)")]
+body=s[s.index("static Binding mcm_tx_save_owner;"):s.index("/* Validate each temporary\u0027s reflected owner")]
 mock=r'''
 #include <assert.h>
 #include <stdint.h>
