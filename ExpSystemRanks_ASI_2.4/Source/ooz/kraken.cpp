@@ -784,7 +784,9 @@ int Huff_ReadCodeLengthsOld(BitReader *bits, uint8 *syms, uint32 *code_prefix) {
           return -1; // too big gamma value?
 
         int lz = CountLeadingZeros(bits->bits);
-        int v = BitReader_ReadBitsNoRefill(bits, lz + forced_bits + 1) + ((lz - 1) << forced_bits);
+        // forced_bits is a two-bit value; signed multiplication preserves
+        // the intended result also when lz is zero.
+        int v = BitReader_ReadBitsNoRefill(bits, lz + forced_bits + 1) + (lz - 1) * (1 << forced_bits);
         codelen = (-(int)(v & 1) ^ (v >> 1)) + ((avg_bits_x4 + 2) >> 2);
         if (codelen < 1 || codelen > 11)
           return -1;
