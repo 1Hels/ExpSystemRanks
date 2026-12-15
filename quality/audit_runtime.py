@@ -323,6 +323,25 @@ int main(void){
  artifact_count=anomaly_count=blueprint_count=0;for(unsigned i=0;i<18;i++)ids[i]=100+i;
  for(int i=0;i<4;i++)sample();
  check("DIFF-ZERO",xp_have&&!hold&&!lastxp&&emitted==0,"valid new zero-stat campaign");
+ /* T04: cumulative coupons must use complete 2500-coupon units.
+    Preserve fractional remainder through repeated samples and restore
+    the original fixture before exercising the other rewards. */
+ g[3]=2499;observe("COUPON-BOUNDARY",0,0);
+ g[3]=2500;observe("COUPON-BOUNDARY",1,1);
+ g[3]=2501;observe("COUPON-BOUNDARY",2,0);
+ g[3]=4999;observe("COUPON-BOUNDARY",3,0);
+ g[3]=5000;observe("COUPON-BOUNDARY",4,1);
+ g[3]=5001;observe("COUPON-BOUNDARY",5,0);
+ D coupon_rate=rates[37];rates[37]=0;settings_generation++;
+ int coupon_zero_ok=mcm_policy(rates);
+ for(int i=0;i<3;i++){sample();coupon_zero_ok=coupon_zero_ok&&hold&&lastxp==2;}
+ sample();check("DIFF-COUPON-RATE-ZERO",coupon_zero_ok&&!hold&&!lastxp&&!emitted,"zero reward is valid and removes only coupon XP after stable rebase");
+ rates[37]=100000;settings_generation++;
+ sample();check("DIFF-COUPON-RATE-MAX",mcm_policy(rates)&&!hold&&lastxp==200000&&emitted==200000,"maximum allowed coupon rate applies to complete units");
+ rates[37]=coupon_rate;g[3]=0;settings_generation++;
+ int coupon_restore_ok=1;
+ for(int i=0;i<3;i++){sample();coupon_restore_ok=coupon_restore_ok&&hold&&lastxp==200000;}
+ sample();check("DIFF-COUPON-RESTORE",coupon_restore_ok&&!hold&&!lastxp&&!emitted,"rollback restores original reward and zero-stat fixture");
  const D mutant[]={1,1,2,3,4,4,5,10,10,6,8,50,20,25,50,100,40,100};
  for(unsigned i=0;i<18;i++){
   counts[i]++;keys[n]=ids[i];vals[n++]=1;g[1]++;
