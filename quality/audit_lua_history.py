@@ -105,6 +105,37 @@ for i=2,8 do
     assert(XP_THRESHOLDS[i]==original[i])
 end
 print("PASS ESR-006 exact reported diagnostic; archived default ladder accepted in its own slots")
+-- ESR-006: synthetic ladder, in the order verified in audit_mcm_asset.py.
+-- Record the historical failure without changing the shipped handler.
+do
+    local target={0,3000,5000,8000,12000,17000,24000,30000}
+    local function submit(values,first,last,step)
+        local before=#messages
+        for i=first,last,step do
+            send("ESRSetRankThreshold",tostring(i),tostring(values[i]))
+        end
+        local rejected=0
+        for i=before+1,#messages do
+            if messages[i]:find("rejected rank ",1,true) then rejected=rejected+1 end
+        end
+        return rejected
+    end
+    local function restore()
+        assert(submit(original,2,8,1)==0)
+        for i=1,8 do assert(XP_THRESHOLDS[i]==original[i]) end
+    end
+    for pass=1,7 do
+        assert(submit(target,2,8,1)==7-pass)
+        for i=1,8 do
+            assert(XP_THRESHOLDS[i]==(i>=9-pass and target[i] or original[i]))
+        end
+    end
+    restore()
+    assert(submit(target,8,2,-1)==0)
+    for i=1,8 do assert(XP_THRESHOLDS[i]==target[i]) end
+    restore()
+    print("PASS ESR-006 historical order dependence reproduced: 6 initial rejections, 7 forward passes, 1 reverse pass")
+end
 send("ESRSetRankThreshold","2","3500")
 check("COMMAND-HIST-INTERMEDIATE-REJECT",XP_THRESHOLDS[2]==2000)
 send("ESRSetRankThreshold","3","4500")
