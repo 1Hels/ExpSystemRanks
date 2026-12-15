@@ -62,7 +62,7 @@ reader_imports=set(sum(report["binaries"]["DCRNativeMultiASI.dll"]["imports"].va
 assert not reader_imports.intersection({"WriteFile","MoveFileExW","VirtualProtect","ReadProcessMemory","CreateThread","LoadLibraryExW","GetProcAddress"})
 core=(win/"ESRNativeCore.dll").read_bytes()
 assert b"ESR Native Core 2.6.1 audit" in core
-assert "ExpSystemRanks.log".encode("utf-16le") in core
+assert b"ESR_LOG_FILE=ExpSystemRanks.log" in core
 assert "Win64/ExpSystemRanks.log" in (src/"main.lua").read_text()
 print("PASS four x64 binaries, exact exports, declared import set, read-only reader import restriction, version/log markers",flush=True)
 # Confirm required installation inputs are present, without staging any ZIP.

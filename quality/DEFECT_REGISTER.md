@@ -246,3 +246,5 @@ Add audit-only actual four-binary PE/export/import check, read-only death-reader
 
 ## ESR-039 cross-component MCM→analytics→PDA replay candidate
 Actual MCM report, sparse-map stats/progression/export, UI capture/update on same synthetic card identities. Both adapter identities, 15 cases each: pending startup, MCM rate and threshold generation change, coupon/blueprint increment, invalid source recovery, penalty and rollback, no identity churn. External game memory and UI setter mocked; actual MCM scan separately tested. No runtime edits; CI pending. This is not a full real worker/engine integration or measured game performance.
+
+- ESR-037/040 first provenance CI 49490085873/job 152354352075 FAIL at contiguous UTF-16 log filename search; exact exports, declared imports and preceding checks did not fail. Optimizer can split constant path stores; runtime actual-path replay already passes. Add explicit ASCII startup log filename marker and verify it in binary, preserving actual path test and exact version check. No policy change. Retest pending; asset/rebuild checks not yet reached.
