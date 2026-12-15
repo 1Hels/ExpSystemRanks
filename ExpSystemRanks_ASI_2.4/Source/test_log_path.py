@@ -8,7 +8,7 @@ import tempfile
 
 root = Path(__file__).parent
 source = (root / "probe.c").read_text()
-state = source[source.index("enum {CORE_COLD"):source.index("/* Only raw, validated sources under frozen bindings/rates.")]
+state = source[source.index("enum {CORE_COLD"):source.index("/* A failed context observation cannot be ignored")]
 start = source.index("static D worker(void*p){")
 end = source.index("\nint DllMain(", start)
 body = ((root / "adapter_state.inc").read_text() + state + source[start:end]).replace("__declspec(dllexport) ", "")
