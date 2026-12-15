@@ -29,4 +29,4 @@ def verify_coverage(results):
     duplicate = emitted + [other]
     if not all(coverage_errors(v, expected) for v in (missing, replaced, duplicate, [])):
         raise RuntimeError("coverage negative controls were not rejected")
-    print("PASS acceptance inventory: 382 observed cases (reviewed multiplicities); omitted, replaced, duplicated and empty streams rejected", flush=True)
+    print(f"PASS acceptance inventory: {len(emitted)} observed cases (reviewed multiplicities); omitted, replaced, duplicated and empty streams rejected", flush=True)

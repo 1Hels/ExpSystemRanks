@@ -326,6 +326,35 @@ int main(void){
  const U rank_xp[]={0,1999,2000,2999,3000,4999,5000,7999,8000,11999,12000,16999,17000,23999,24000,100000000};
  const D ranks[]={0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3};
  for(unsigned i=0;i<16;i++){char id[64];snprintf(id,sizeof(id),"DIFF-RANK-%u",i);check(id,rank_for_xp(rank_xp[i])==ranks[i],"actual historical shared rank mapping at boundaries");}
+
+ /* Exercise each mutable reward with exactly one contributing event in
+    the existing differential frame. Distinct increments make swapped,
+    ignored, or duplicated weights visible even when default rates match.
+    This is the committed-rate boundary, not a cooked Blueprint invocation. */
+ D initial_rates[47];memcpy(initial_rates,rates,sizeof(initial_rates));
+ U initial_xp=lastxp;
+ for(unsigned i=0;i<39;i++){
+  D increment=101+i;
+  rates[i]+=increment;settings_generation++;
+  observe("CUSTOM-RATE",i,increment);
+ }
+ /* Every adjustable threshold is transferred by actual progression even
+    when numeric XP does not change. Check both sides of the boundary. */
+ for(unsigned i=40;i<47;i++){
+  U previous=lastxp;rates[i]+=17+(i-40);settings_generation++;sample();
+  char id[64];snprintf(id,sizeof(id),"DIFF-CUSTOM-THRESHOLD-%u",i);
+  check(id,!hold&&lastxp==previous&&emitted==previous&&thresholds[i-39]==rates[i]&&
+        rank_for_xp((U)rates[i]-1)==(i-40)/2&&rank_for_xp(rates[i])==(i-39)/2,
+        "actual committed thresholds and rank mapping agree across revisions");
+ }
+ /* Restore the exact approved rates before the original MCM/death tests.
+    A decreasing reward total must require a stable four-sample rebase. */
+ U custom_xp=lastxp;memcpy(rates,initial_rates,sizeof(initial_rates));settings_generation++;
+ int restore_ok=custom_xp>initial_xp;
+ for(int i=0;i<3;i++){sample();restore_ok=restore_ok&&hold&&lastxp==custom_xp;}
+ sample();restore_ok=restore_ok&&!hold&&lastxp==initial_xp&&emitted==initial_xp;
+ for(unsigned i=40;i<47;i++)restore_ok=restore_ok&&thresholds[i-39]==initial_rates[i];
+ check("DIFF-CUSTOM-RESTORE",restore_ok,"restore all approved rewards/thresholds after four matching frames");
  U before=lastxp;rates[30]+=7;settings_generation++;observe("MCM",30,7);
  before=lastxp;rates[39]=25;deaths=2;settings_generation++;
  for(int i=0;i<4;i++)sample();
