@@ -67,7 +67,19 @@ assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;
  D j=0;assert(!mcm_id_kind("ExpSystemRanks","Unknown future setting",&j));assert(sizeof(named_catalog)/sizeof(*named_catalog)==1470);D h=2166136261u;for(D i=0;i<1470;i++){assert(named_sid(named_catalog[i]));if(i)assert(strcmp(named_catalog[i-1],named_catalog[i])<0);const char*s=named_catalog[i];do{h=(h^(unsigned char)*s)*16777619u;}while(*s++);}assert(h==0x8454a7f2u);assert(!named_sid("NotAnNPC_123"));assert(named_sid("Agata"));
  McmHeader live={(U)(uintptr_t)calloc(6,sizeof(Row)),6,6};Row*r=(Row*)(uintptr_t)live.data;r[0]=make_row("ExpSystemRanks","XP_Headshot",25);r[1]=make_row("OtherMod","XP_Headshot",999);r[2]=make_row("ExpSystemRanks","Master",17000);r[3]=make_row("ExpSystemRanks","Death_Penalty",6);r[4]=make_row("ExpSystemRanks","Future setting",22);r[5]=make_row("OtherMod","Rank_Master",123);
  McmArray a={(U)(uintptr_t)&live,(U)(uintptr_t)&ap,(U)(uintptr_t)&ip,0,sizeof(Row),offsetof(Row,mod),offsetof(Row,id),offsetof(Row,value)};McmTx*t=&mcm_tx[0];t->a=a;assert(mcm_scan(a,&t->before,0));assert(t->before.old==2&&t->before.ncurrent==1);assert(t->before.value[45]==17000);
+ /* The original fixture contains customized values with no current counterparts. */
+ assert(!mcm_legacy_safe(&t->before));
  McmHeader alias={0};int ready=0;shallow=1;assert(!mcm_clone(a,&alias,&ready)&&!ready);assert(live.num==6&&alias.data==live.data);alias=(McmHeader){0};shallow=0;
- assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));assert(mcm_compact(t));assert(mcm_verify_retained(t));assert(t->clean.num==4&&live.num==6);assert(mcm_clone(mcm_at(a,(U)(uintptr_t)&t->backup),&t->probe,&t->have_probe));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));
- t->attempted=1;assert(mcm_copy(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(live.num==4&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(mcm_rollback()&&live.num==6&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->backup));mcm_tx_release();arr_clear(0,(U)(uintptr_t)&live);
- puts("PASS actual cleaner selection, deep clone, alias rejection, retained rows, round-trip, rollback (mock Unreal property ABI); named catalog 1470/FNV 8454a7f2");return 0;}
+ assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));
+ assert(!mcm_compact(t)&&t->clean.num==6&&live.num==6);
+ mcm_tx_release();
+ /* A verified counterpart permits the original deep-copy/rollback path. */
+ r=(Row*)(uintptr_t)live.data;
+ r=(Row*)realloc(r,8*sizeof(Row));assert(r);live.data=(U)(uintptr_t)r;live.num=live.cap=8;
+ r[6]=make_row("ExpSystemRanks","Headshot",25);r[7]=make_row("ExpSystemRanks","Death Penalty",6);
+ t=&mcm_tx[0];t->a=a;assert(mcm_scan(a,&t->before,0)&&mcm_legacy_safe(&t->before));
+ r[6].value=26;McmSample changed;assert(mcm_scan(a,&changed,0)&&!mcm_legacy_safe(&changed));r[6].value=25;
+ McmSample aggregate={0};aggregate.old=1;aggregate.legacy_seen=1u<<14;aggregate.legacy_value[14]=25;aggregate.seen=1;aggregate.value[0]=25;assert(!mcm_legacy_safe(&aggregate));
+ assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));assert(mcm_compact(t));assert(mcm_verify_retained(t));assert(t->clean.num==6&&live.num==8);assert(mcm_clone(mcm_at(a,(U)(uintptr_t)&t->backup),&t->probe,&t->have_probe));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->clean));assert(mcm_copy(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));assert(mcm_ident(a.prop,(U)(uintptr_t)&t->probe,(U)(uintptr_t)&t->backup));
+ t->attempted=1;assert(mcm_copy(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(live.num==6&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->clean));assert(mcm_rollback()&&live.num==8&&mcm_ident(a.prop,a.addr,(U)(uintptr_t)&t->backup));mcm_tx_release();arr_clear(0,(U)(uintptr_t)&live);
+ puts("PASS actual cleaner refuses unproven migration, preserves custom/aggregate values; safe equivalents, deep clone, alias rejection, retained rows, round-trip, rollback; named catalog 1470/FNV 8454a7f2");return 0;}

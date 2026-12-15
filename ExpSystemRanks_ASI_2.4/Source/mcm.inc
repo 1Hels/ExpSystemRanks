@@ -10,7 +10,7 @@ static const char* mcm_savekey="AllSettings_12_4E52E2454EBD01BFA33E28B2D4A0A40C"
 typedef struct {U data;D num,cap;} McmHeader;
 _Static_assert(sizeof(McmHeader)==16,"TArray header ABI");
 typedef struct {U addr,prop,inner,st;D stride,mo,io,vo;} McmArray;
-typedef struct {McmHeader h;U seen;D old,ncurrent;D value[47];} McmSample;
+typedef struct {McmHeader h;U seen;D old,ncurrent;D value[47];D legacy_seen,legacy_value[24];} McmSample;
 static Binding mcm_manager,mcm_subsystem,mcm_actor;
 static D mcm_matches,mcm_sub_matches,mcm_actor_matches;
 static McmArray mcm_live;
@@ -44,7 +44,20 @@ static int mcm_header(McmArray a,McmHeader*out){return a.addr&&a.stride&&rd(a.ad
 static int mcm_string(U at,char*out){unsigned char h[16];W b[256];if(!rd(at,h,16))return 0;D n=u32(h+8),cap=u32(h+12);if(!n){out[0]=0;return cap<=65536;}if(n>256||cap<n||cap>65536||!rd(from(h),b,n*2)||b[n-1])return 0;for(D i=0;i<n;i++)out[i]=b[i]<128?(char)b[i]:'?';return 1;}
 /* 0=other mod/unknown ESR, 1=current ESR, 2=exact obsolete ESR. */
 static int mcm_row(McmArray a,U row,D*index){char mod[256],id[256];if(!mcm_string(row+a.mo,mod))return -1;if(!eq(mod,"ExpSystemRanks"))return 0;if(!mcm_string(row+a.io,id))return -1;return mcm_id_kind(mod,id,index);}
-static int mcm_scan(McmArray a,McmSample*out,int diag){McmHeader end;McmSample s={0};if(!mcm_header(a,&s.h))return 0;for(D i=0;i<s.h.num;i++){U row=s.h.data+(U)i*a.stride;D index=0;int k=mcm_row(a,row,&index);if(k<0)return 0;if(k==1){if(s.seen&(1ULL<<index)){if(diag){str("MCM_DUPLICATE_CURRENT ");str(mcm_ids[index]);str("\r\n");}return 0;}s.seen|=1ULL<<index;s.ncurrent++;if(!rd(row+a.vo,&s.value[index],4))return 0;}else if(k==2){s.old++;if(s.old>MCM_MAX_LEGACY)return 0;}}if(!mcm_header(a,&end)||!samebytes((unsigned char*)&s.h,(unsigned char*)&end,16))return 0;*out=s;if(diag){metric("MCM_ROWS=",s.h.num);metric("MCM_CURRENT=",s.ncurrent);metric("MCM_LEGACY=",s.old);}return 1;}
+static int mcm_scan(McmArray a,McmSample*out,int diag){McmHeader end;McmSample s={0};if(!mcm_header(a,&s.h))return 0;for(D i=0;i<s.h.num;i++){U row=s.h.data+(U)i*a.stride;D index=0;int k=mcm_row(a,row,&index);if(k<0)return 0;if(k==1){if(s.seen&(1ULL<<index)){if(diag){str("MCM_DUPLICATE_CURRENT ");str(mcm_ids[index]);str("\r\n");}return 0;}s.seen|=1ULL<<index;s.ncurrent++;if(!rd(row+a.vo,&s.value[index],4))return 0;}else if(k==2){if(index>=MCM_MAX_LEGACY||(s.legacy_seen&(1u<<index))||!rd(row+a.vo,&s.legacy_value[index],4))return 0;s.legacy_seen|=1u<<index;s.old++;}}if(!mcm_header(a,&end)||!samebytes((unsigned char*)&s.h,(unsigned char*)&end,16))return 0;*out=s;if(diag){metric("MCM_ROWS=",s.h.num);metric("MCM_CURRENT=",s.ncurrent);metric("MCM_LEGACY=",s.old);}return 1;}
+/* Preservation-only cleanup: a legacy value may be removed only if the
+   corresponding current row already carries exactly that value in THIS array.
+   Aggregate old kill rewards have no one-to-one equivalent; preserve them.
+   No automatic balance conversion and no overwriting current settings. */
+static int mcm_legacy_safe(const McmSample*s){
+ static const int map[24]={39,41,44,46,45,42,40,43,31,30,35,36,27,24,-1,-1,26,28,37,32,29,25,38,-1};
+ unsigned count=0;
+ for(unsigned i=0;i<24;i++)if(s->legacy_seen&(1u<<i)){
+  count++;int j=map[i];
+  if(j<0||!(s->seen&(1ULL<<j))||s->value[j]!=s->legacy_value[i])return 0;
+ }
+ return count==s->old;
+}
 static int mcm_same_layout(McmArray a,McmArray b){return a.st==b.st&&a.stride==b.stride&&a.mo==b.mo&&a.io==b.io&&a.vo==b.vo;}
 /* Cleaner runs only with the menu closed. FBoolProperty ABI from UE4SS dump. */
 static int mcm_hidden(void){U p=findprop(mcm_manager.cls,"UI Visible?");unsigned char meta[4],v;if(!p||d(p+0x34)!=1||d(p+0x30)!=1||!rd(p+0x70,meta,4)||meta[0]!=1||meta[1]!=0||!meta[3]||d(p+0x44)>=mcm_manager.size||!rd(mcm_manager.obj+d(p+0x44),&v,1))return 0;return !(v&meta[3]);}
@@ -64,9 +77,10 @@ static McmTx mcm_tx[3];static McmHeader mcm_defaults_backup;static McmArray mcm_
 static McmArray mcm_at(McmArray a,U addr){a.addr=addr;return a;}
 static int mcm_independent_strings(McmArray a,McmHeader src,McmHeader copy){if(src.num!=copy.num)return 0;for(D i=0;i<src.num;i++){U x=src.data+(U)i*a.stride,y=copy.data+(U)i*a.stride;const D off[2]={a.mo,a.io};for(int j=0;j<2;j++){U px=q(x+off[j]),py=q(y+off[j]);if(d(x+off[j]+8)>0&&(!px||!py||px==py))return 0;}}return 1;}
 static int mcm_clone(McmArray a,McmHeader*dst,int*ready){*dst=(McmHeader){0};*ready=0;if(!mcm_init(a.prop,(U)dst)||!mcm_copy(a.prop,(U)dst,a.addr))return 0;McmHeader src,copy;if(!mcm_header(a,&src)||!mcm_header(mcm_at(a,(U)dst),&copy)||src.num!=copy.num||(src.data&&src.data==copy.data)||!mcm_independent_strings(a,src,copy))return 0;/* Never destroy a possibly aliased scratch copy. */*ready=1;return mcm_ident(a.prop,a.addr,(U)dst);}
-static int mcm_compact(McmTx*t){McmArray a=mcm_at(t->a,(U)&t->clean);McmHeader h;if(!mcm_header(a,&h))return 0;D dst=0,removed=0;for(D i=0;i<h.num;i++){U src=h.data+(U)i*a.stride;D idx=0;int k=mcm_row(a,src,&idx);if(k<0)return 0;if(k==2){if(!mcm_destroy(a.inner,src))return 0;for(D j=0;j<a.stride;j++)((unsigned char*)src)[j]=0;removed++;continue;}U dest=h.data+(U)dst*a.stride;if(dest!=src){/* The destination has been destroyed/zeroed earlier in this pass. Use the actual reflected struct copy, not a shallow pointer move. */if(!mcm_init(a.inner,dest)||!mcm_copy(a.inner,dest,src)||!mcm_ident(a.inner,dest,src)||!mcm_destroy(a.inner,src))return 0;for(D j=0;j<a.stride;j++)((unsigned char*)src)[j]=0;}dst++;}t->clean.num=dst;return removed==t->before.old;}
+static int mcm_compact(McmTx*t){McmArray a=mcm_at(t->a,(U)&t->clean);McmHeader h;McmSample checked;if(!mcm_legacy_safe(&t->before)||!mcm_scan(a,&checked,0)||!mcm_legacy_safe(&checked)||!mcm_header(a,&h)||checked.old!=t->before.old)return 0;D dst=0,removed=0;for(D i=0;i<h.num;i++){U src=h.data+(U)i*a.stride;D idx=0;int k=mcm_row(a,src,&idx);if(k<0)return 0;if(k==2){if(!mcm_destroy(a.inner,src))return 0;for(D j=0;j<a.stride;j++)((unsigned char*)src)[j]=0;removed++;continue;}U dest=h.data+(U)dst*a.stride;if(dest!=src){/* The destination has been destroyed/zeroed earlier in this pass. Use the actual reflected struct copy, not a shallow pointer move. */if(!mcm_init(a.inner,dest)||!mcm_copy(a.inner,dest,src)||!mcm_ident(a.inner,dest,src)||!mcm_destroy(a.inner,src))return 0;for(D j=0;j<a.stride;j++)((unsigned char*)src)[j]=0;}dst++;}t->clean.num=dst;return removed==t->before.old;}
 static int mcm_verify_retained(McmTx*t){McmArray a=t->a;McmHeader h,b;if(!mcm_header(mcm_at(a,(U)&t->clean),&h)||!mcm_header(mcm_at(a,(U)&t->backup),&b)||b.num!=t->before.h.num||h.num!=b.num-t->before.old)return 0;D dst=0;for(D i=0;i<b.num;i++){U src=b.data+(U)i*a.stride;D idx=0;int k=mcm_row(a,src,&idx);if(k<0)return 0;if(k==2)continue;if(dst>=h.num||!mcm_ident(a.inner,h.data+(U)dst*a.stride,src))return 0;dst++;}return dst==h.num;}
 static int mcm_tx_apply(void){
+ for(int i=0;i<3;i++){McmSample checked;if(!mcm_scan(mcm_tx[i].a,&checked,0)||!mcm_legacy_safe(&checked)||checked.old!=mcm_tx[i].before.old)return 0;}
  if(!mcm_clone(mcm_defaults,&mcm_defaults_backup,&mcm_defaults_ready))return 0;
  for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_clone(t->a,&t->backup,&t->have_backup)||!mcm_clone(t->a,&t->clean,&t->have_clean))return 0;if(t->backup.data&&t->backup.data==t->clean.data){t->have_clean=0;t->have_backup=0;return 0;}/* On a compaction exception, deliberately abandon only scratch memory. */t->have_clean=0;if(!mcm_compact(t))return 0;t->have_clean=1;if(!mcm_verify_retained(t)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;
  if(!mcm_clone(mcm_at(t->a,(U)&t->backup),&t->probe,&t->have_probe))return 0;
@@ -92,7 +106,7 @@ static void mcm_cleaner(McmSample live){
  if(live.seen!=MCM_FULL){mcm_clean_status(3,"MCM_CLEAN_WAIT_CURRENT_SETTINGS");return;}
  int diag=mcm_clean_state!=4;McmArray pending,save;McmSample defaults,ps,ss;
  if(!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"DefaultSettings",&mcm_defaults,diag)||!mcm_resolve(mcm_manager.cls,mcm_manager.obj,mcm_manager.size,"PendingSettings",&pending,diag)||!mcm_save_array(&save,diag)||!mcm_same_layout(mcm_live,mcm_defaults)||!mcm_same_layout(mcm_live,pending)||!mcm_same_layout(mcm_live,save)||!mcm_scan(mcm_defaults,&defaults,diag)||defaults.seen!=MCM_FULL||defaults.old||!mcm_scan(pending,&ps,diag)||!mcm_scan(save,&ss,diag)){mcm_clean_status(4,"MCM_CLEAN_WAIT_VALIDATED_ARRAYS");return;}
- D total=live.old+ps.old+ss.old;if(!total){mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_pending_header=ps.h;mcm_clean_save_header=ss.h;mcm_clean_done=1;mcm_clean_status(5,"MCM_CLEAN_NO_LEGACY_ROWS");return;}
+ D total=live.old+ps.old+ss.old;if(total&&(!mcm_legacy_safe(&live)||!mcm_legacy_safe(&ps)||!mcm_legacy_safe(&ss))){mcm_clean_status(8,"MCM_CLEAN_DEFERRED_LEGACY_VALUES_NOT_PROVEN_MIGRATED");return;}if(!total){mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_pending_header=ps.h;mcm_clean_save_header=ss.h;mcm_clean_done=1;mcm_clean_status(5,"MCM_CLEAN_NO_LEGACY_ROWS");return;}
  mcm_tx[0].a=mcm_live;mcm_tx[0].before=live;mcm_tx[1].a=pending;mcm_tx[1].before=ps;mcm_tx[2].a=save;mcm_tx[2].before=ss;metric("MCM_CLEAN_PLAN_TOTAL=",total);
  int ok=0;__try {ok=mcm_tx_apply();}__except(1){str("MCM_CLEAN_TRANSACTION_EXCEPTION\r\n");}
  if(!ok){int restored=mcm_rollback();mcm_clean_failed=1;mcm_clean_status(6,restored?"MCM_CLEAN_ABORTED_ROLLBACK_OK":"MCM_CLEAN_ROLLBACK_FAILED_DO_NOT_SAVE");if(!restored){mcm_clean_unsafe=1;return;}}else{mcm_clean_pending_cache=pending;mcm_clean_save_cache=save;mcm_clean_done=mcm_header(pending,&mcm_clean_pending_header)&&mcm_header(save,&mcm_clean_save_header);mcm_clean_status(7,"MCM_CLEAN_SUCCESS_IN_MEMORY (normal game save only)");}

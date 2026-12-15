@@ -84,3 +84,6 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-038 sampling-aware queue lease candidate: expanded actual poll and claim tests, separate queued versus execution deadlines. No host/game PASS claimed before execution; game timings and ESR-010 remain open.
 
 - ESR-042 context consensus candidate: old/new actual context selection and admission replay added; no result asserted before CI. Battle Test 1 withdrawn from recommendation; no packaging during ongoing audit.
+
+- ESR-042 `ec1fba4d1561` CI 49476878650: baseline mismatch reproduced; new context tests, legacy suite, independent audit 64/0/0 and x64 cross-build PASS; actual game authority blocked. No package.
+- ESR-032 candidate: old native transaction test/source preserved as separate negative replay; new tests must refuse unmatched legacy settings and preserve prior deep-copy/rollback positive cases with equal current counterparts. CI pending; no claim of game migration.
