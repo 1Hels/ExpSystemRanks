@@ -76,7 +76,17 @@ static int mcm_legacy_safe(const McmSample*s){
 }
 static int mcm_same_layout(McmArray a,McmArray b){return a.st==b.st&&a.stride==b.stride&&a.mo==b.mo&&a.io==b.io&&a.vo==b.vo;}
 /* Cleaner runs only with the menu closed. FBoolProperty ABI from UE4SS dump. */
-static int mcm_hidden(void){U p=findprop(mcm_manager.cls,"UI Visible?");unsigned char meta[4],v;if(!p||d(p+0x34)!=1||d(p+0x30)!=1||!rd(p+0x70,meta,4)||meta[0]!=1||meta[1]!=0||!meta[3]||d(p+0x44)>=mcm_manager.size||!rd(mcm_manager.obj+d(p+0x44),&v,1))return 0;return !(v&meta[3]);}
+static int mcm_hidden(void){
+ Binding owner=mcm_manager;
+ if(!valid_binding(owner))return 0;
+ U p=findprop(owner.cls,"UI Visible?");D sz=0,dim=0,off=0;unsigned char meta[4],a=0,b=0;
+ if(!p||!rd(p+0x34,&sz,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||!rd(p+0x70,meta,4)||
+    sz!=1||dim!=1||off>=owner.size||meta[0]!=1||meta[1]!=0||!meta[3]||
+    (meta[3]!=(unsigned char)255&&(meta[3]&(meta[3]-1)))||!(meta[2]&meta[3])||
+    !rd(owner.obj+off,&a,1)||!rd(owner.obj+off,&b,1)||((a^b)&meta[3])||!valid_binding(owner)||
+    !mcm_same_binding(owner,mcm_manager))return 0;
+ return !(b&meta[3]);
+}
 static int mcm_save_array(McmArray*out,int diag){U p=findprop(mcm_subsystem.cls,"MCMSetting");D off=d(p+0x44),size=d(p+0x34);if(!p||!size||size>mcm_subsystem.size||off>mcm_subsystem.size-size||d(p+0x30)!=1)return 0;U at=mcm_subsystem.obj+off,st=q(p+0x70);if(object_valid(st)&&derives(q(st+0x10),"ScriptStruct")&&mcm_struct_size(st,size))return mcm_resolve(st,at,size,mcm_savekey,out,diag);if(size==8){U o=q(at);Binding b=capture_binding(o);if(b.obj)return mcm_resolve(b.cls,b.obj,b.size,mcm_savekey,out,diag);}if(diag){str("MCM_SAVE_STRUCT_REJECT\r\n");prop_list(mcm_subsystem.cls,1,0);}return 0;}
 /* Verified FProperty virtual slots from the exact game dump: Identical 0xc8,
    CopyValuesInternal 0x100, DestroyValueInternal 0x148, InitializeValueInternal 0x160.
@@ -107,7 +117,7 @@ static int mcm_tx_apply(void){
  if(!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup)||!mcm_verify_retained(t))return 0;
  metric("MCM_CLEAN_SCRATCH_OK=",i);}
  if(!mcm_hidden()||!valid_binding(mcm_manager)||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)||!mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup))return 0;
- for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;t->attempted=1;if(!mcm_copy(t->a.prop,t->a.addr,(U)&t->clean)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean))return 0;metric("MCM_CLEAN_REMOVED=",t->before.old);}
+ for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];if(!t->before.old)continue;if(!mcm_hidden()||!valid_binding(mcm_manager)||!valid_binding(mcm_subsystem)||!valid_binding(mcm_actor)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->backup))return 0;t->attempted=1;if(!mcm_copy(t->a.prop,t->a.addr,(U)&t->clean)||!mcm_ident(t->a.prop,t->a.addr,(U)&t->clean))return 0;metric("MCM_CLEAN_REMOVED=",t->before.old);}
  return mcm_ident(mcm_defaults.prop,mcm_defaults.addr,(U)&mcm_defaults_backup);
 }
 static int mcm_rollback(void){int ok=1;for(int i=2;i>=0;i--){McmTx*t=&mcm_tx[i];if(!t->attempted)continue;int restored=0;__try {restored=mcm_copy(t->a.prop,t->a.addr,(U)&t->backup)&&mcm_ident(t->a.prop,t->a.addr,(U)&t->backup);}__except(1){restored=0;}if(!restored)ok=0;metric("MCM_CLEAN_ROLLBACK=",restored);}return ok;}

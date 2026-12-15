@@ -41,6 +41,7 @@ python3 test_metadata_scan.py
 python3 test_f7.py
 python3 test_mcm_status.py
 python3 test_mcm_string.py
+python3 test_mcm_hidden.py
 clang -O1 -g -fsanitize=address,undefined test_mcm_legacy_baseline.c -o "$b/test_mcm_legacy_baseline"
 "$b/test_mcm_legacy_baseline"
 clang -O1 -g -fsanitize=address,undefined test_mcm_transaction.c -o "$b/test_mcm_transaction"

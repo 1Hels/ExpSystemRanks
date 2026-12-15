@@ -1,0 +1,1 @@
+static int mcm_hidden(void){U p=findprop(mcm_manager.cls,"UI Visible?");unsigned char meta[4],v;if(!p||d(p+0x34)!=1||d(p+0x30)!=1||!rd(p+0x70,meta,4)||meta[0]!=1||meta[1]!=0||!meta[3]||d(p+0x44)>=mcm_manager.size||!rd(mcm_manager.obj+d(p+0x44),&v,1))return 0;return !(v&meta[3]);}

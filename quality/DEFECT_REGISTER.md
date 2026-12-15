@@ -280,3 +280,8 @@ Actual dispatch_start previously admitted rank mutation before queued MCM valida
 
 ## ESR-017/005 exact MCM identity observation candidate
 Prior actual mcm_string accepted embedded zero before the declared final terminator, reducing a malformed ModID or SettingID to an accepted C-string prefix. Candidate rejects embedded zero, invalid extent and changed payload/header; preserves non-ASCII foreign identities as nonmatching, empty and exact known IDs. Actual old/new mcm_string+mcm_row replay with synthetic strings and injected torn observations; no change to 47 IDs or balance. CI pending. Extra reads have unmeasured game-thread timing impact.
+
+- ESR-017/005 `4d01c09be4cd`, CI 49505934583/job 152407984788 SUCCESS: actual old malformed identity acceptance and candidate stable exact observation PASS; 382/0/0, historical Lua 80/80, legacy/corpus/AST/x64/reproducibility PASS. Packaging skipped.
+
+## ESR-017 MCM menu visibility admission follow-up
+Prior mcm_hidden used d() zero fallback on failed metadata read, including offset; could classify unreadable/open menu as closed. Candidate checks reflected metadata and current owner identity, validates bool field mask and two stable flag observations, rejects uncertainty. Rechecks visibility and actor bindings immediately before each live migration copy, not merely once before loop. Actual old/new visibility reader replay covers missing offset, changed flag, malformed layout, native bool, identity loss/change; transaction-loop recheck added in source, separate actual orchestration replay still needed. CI pending. No rates/IDs changed.
