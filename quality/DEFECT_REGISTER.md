@@ -356,3 +356,8 @@ Added path-sensitive Clang static analyzer for the actual own C translation unit
 
 ## Acceptance harness case-inventory guard
 Previous audit_runtime exit condition counted only emitted FAIL/ERROR; a missing case or empty successful output could silently reduce coverage. Pin the exact 382 case-ID multiplicities (188 distinct IDs) from successful CI 49514153145, with its commit/job reference. Each run must emit cases; full inventory must match, even if a duplicated case masks a missing case in the total. New negative controls on observed results reject omission, substitution, duplication, and empty streams. This checks inventory, not semantic completeness or engine correctness. Future added/removed cases need explicit reviewed manifest update. No production changes. CI pending.
+
+- Compiler static diagnostics `0f683f0a54b41a6073ebab734939cd85b2164a3d` CI 49514347208/job 152436972702 SUCCESS: probe.c, death_reader.c, asi_loader.c and ue4ss_loader.c each exit=0, findings=0. Other host gates PASS; core SHA unchanged 475d3a00436e6819763574d468b6d79030c989570c3e5a547e8d33b4449f61a5. This is not a third-party decoder or independent security audit.
+
+## Historical Lua acceptance inventory guard
+The archived Lua replay previously checked process exit and printed case count but did not require the reviewed individual case IDs. Pin 80 distinct IDs from CI 49514347208/job 152436972702; validate exact coverage and process exit and record commit-keyed JSON. Omission, replacement, duplicate and empty-stream negative controls added. Runtime and historical Lua source unchanged; CI pending. No package.

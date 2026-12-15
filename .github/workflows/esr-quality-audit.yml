@@ -14,6 +14,7 @@ on:
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Settings.csv'
       - 'ExpSystemRanks_2.0_and_2.1/**/Stalker2/Content/Paks/**'
       - 'quality/audit_lua_history.py'
+      - 'quality/lua_history_case_manifest.json'
       - 'ExpSystemRanks_UE4SS_2.4/**'
       - 'quality/fixtures/**'
       - 'ExpSystemRanks_ASI_2.4/Source/**'
@@ -75,5 +76,6 @@ jobs:
             quality/ownership-report.json
             quality/distribution-inventory.json
             quality/static-analysis-report.json
+            quality/lua-history-report.json
           if-no-files-found: error
           retention-days: 90

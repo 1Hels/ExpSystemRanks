@@ -2,7 +2,8 @@
 """Replay exact archived UE4SS 2.4 Lua progression on the historical
 fixed reward corpus. No UE4SS runtime, reader or widget ABI is simulated."""
 from pathlib import Path
-import hashlib, subprocess, tempfile
+import hashlib, subprocess, tempfile, json
+from audit_coverage import coverage_errors
 root=Path(__file__).resolve().parents[1]
 path=root/"ExpSystemRanks_UE4SS_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/main.lua"
 data=path.read_bytes()
@@ -103,4 +104,23 @@ print("PASS historical UE4SS 2.4 actual Lua formula/tier and console corpus: "..
 with tempfile.TemporaryDirectory() as tmp:
     f=Path(tmp)/"history.lua"
     f.write_text(mock+body+commands+tests)
-    subprocess.run(["lua5.4",str(f)],check=True,timeout=30)
+    replay=subprocess.run(["lua5.4",str(f)],capture_output=True,text=True,timeout=30)
+    print(replay.stdout,end="",flush=True)
+    if replay.stderr:
+        print(replay.stderr,end="",flush=True)
+    contract=json.loads((root/"quality/lua_history_case_manifest.json").read_text())
+    expected={case:1 for case in contract["cases"]}
+    if len(expected)!=len(contract["cases"]):
+        raise RuntimeError("duplicate IDs in historical case manifest")
+    observed=[{"status":"PASS","id":line.split(" ",1)[1]} for line in replay.stdout.splitlines()
+              if line.startswith("LUA-HIST-PASS ")]
+    errors=coverage_errors(observed,expected)
+    controls=[observed[1:],observed[1:]+observed[1:2],observed+observed[:1],[]]
+    controls_pass=all(coverage_errors(v,expected) for v in controls)
+    report={"commit":subprocess.check_output(["git","rev-parse","HEAD"],cwd=root,text=True).strip(),
+            "observed":observed,"returncode":replay.returncode,"coverage_errors":errors,
+            "negative_controls_pass":controls_pass}
+    (root/"quality/lua-history-report.json").write_text(json.dumps(report,indent=2)+"\n")
+    if replay.returncode or errors or not controls_pass:
+        raise RuntimeError("historical Lua replay or reviewed case inventory failed")
+    print(f"PASS historical Lua case inventory: {len(observed)} cases; omission/replacement/duplicate/empty rejected",flush=True)
