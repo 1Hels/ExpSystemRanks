@@ -62,6 +62,7 @@ python3 test_ui_page.py
  python3 test_ui_ptr.py
  python3 test_ui_page_owner.py
  python3 test_object_valid.py
+ python3 test_binding_extent.py
 python3 test_ui_walk.py
 python3 test_ui_anchor.py
 python3 test_active_view.py

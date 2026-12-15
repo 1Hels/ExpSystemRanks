@@ -132,11 +132,12 @@ static D d(U a){
 }
 static int rd(U a,void*out,U n){
  if(readfail&&a==OBJ+8)return 0;
+ if(n==32&&a==image+profile->gobj+0x10){unsigned char h[32]={0};U chunks=CHUNKS;D one=1;memcpy(h,&chunks,8);memcpy(h+16,&one,4);memcpy(h+20,&one,4);memcpy(h+24,&one,4);memcpy(h+28,&one,4);memcpy(out,h,32);return 1;}
  if(n==8&&(a==OLD||a==NEW||a==OBJ+16||a==image+profile->gobj+0x10||a==CHUNKS)){U v=q(a);memcpy(out,&v,8);return 1;}
  if(n==4&&(a==OLD+0x10||a==NEW+0x10||a==OBJ+0xc||a==CLS+0x58||a==OBJ+8||a==image+profile->gobj+0x24||a==image+profile->gobj+0x2c)){D v=d(a);memcpy(out,&v,4);return 1;}
  return 0;
 }
-'''+line("static int valid_binding(")+r'''
+'''+line("static U from(")+line("static D u32(")+line("static int object_registry_header(")+line("static int valid_binding(")+r'''
 int main(void){
  Binding b={OBJ,CLS,OLD,7,0,0x830};
  check("BIND-01",valid_binding(b),"matching object/class/index/serial");

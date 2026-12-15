@@ -98,21 +98,29 @@ typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 static Binding managers[3];
 static const char* manager_names[]={"SaveLoadManager","TimeManager","WorldMapManager"};
 static const D manager_sizes[]={0x260,0x138,0x2a8};
+static int object_registry_header(const unsigned char *h,D idx){
+ D max=u32(h+16),num=u32(h+20),mc=u32(h+24),nc=u32(h+28);
+ return from(h)&&num&&num<=max&&max<=16000000&&nc&&nc<=mc&&mc<=1024&&
+        (U)nc*65536>=num&&idx<num&&idx/65536<nc;
+}
 static int valid_binding(Binding b){
  /* A cached item can remain readable after registry storage is replaced.
     Re-resolve the current chunk and reject failed reads (including zero
     serial/index fields). Do not require nonzero serial without ABI evidence. */
  if(!profile||!b.obj||!b.cls||!b.item||!b.size)return 0;
- U arr=image+profile->gobj+0x10,chunks=0,ch=0,obj=0,cls=0,chunks2=0,ch2=0;
- D num=0,nc=0,serial=0,index=0,size=0,flags=0;
- if(!rd(arr,&chunks,8)||!chunks||!rd(arr+0x14,&num,4)||b.index>=num||!rd(arr+0x1c,&nc,4)||nc>1024||b.index/65536>=nc)return 0;
- U loc=chunks+8ULL*(b.index/65536);
+ U arr=image+profile->gobj+0x10,ch=0,obj=0,cls=0,ch2=0;
+ D serial=0,index=0,size=0,flags=0;unsigned char hdr[32],hdr2[32];
+ if(!rd(arr,hdr,32)||!object_registry_header(hdr,b.index))return 0;
+ U chunks=from(hdr),loc=chunks+8ULL*(b.index/65536);
  if(!rd(loc,&ch,8)||!ch||ch+24ULL*(b.index%65536)!=b.item)return 0;
  if(!rd(b.item,&obj,8)||obj!=b.obj||!rd(b.item+0x10,&serial,4)||serial!=b.serial||
     !rd(b.obj+0xc,&index,4)||index!=b.index||!rd(b.obj+0x10,&cls,8)||cls!=b.cls||
     !rd(b.cls+0x58,&size,4)||size!=b.size||!rd(b.obj+8,&flags,4)||(flags&0x30))return 0;
- return rd(arr,&chunks2,8)&&chunks2==chunks&&rd(loc,&ch2,8)&&ch2==ch&&
-        rd(b.item,&obj,8)&&obj==b.obj&&rd(b.item+0x10,&serial,4)&&serial==b.serial;
+ return rd(arr,hdr2,32)&&object_registry_header(hdr2,b.index)&&from(hdr2)==chunks&&
+        rd(loc,&ch2,8)&&ch2==ch&&rd(b.item,&obj,8)&&obj==b.obj&&
+        rd(b.item+0x10,&serial,4)&&serial==b.serial&&
+        rd(b.obj+0xc,&index,4)&&index==b.index&&rd(b.obj+0x10,&cls,8)&&cls==b.cls&&
+        rd(b.cls+0x58,&size,4)&&size==b.size&&rd(b.obj+8,&flags,4)&&!(flags&0x30);
 }
 static U bound,boundcls,bounditem;static D boundserial,boundindex;static int auto_mode;static U lastxp,lastkills;static int xp_have,hold;static U pending_xp,pending_kills;static D pending_count,reject_count;static int exported; static U lastframe[9], pendingframe[9];
 #include "settings_status.h"

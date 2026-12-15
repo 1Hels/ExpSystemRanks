@@ -4,11 +4,6 @@ static int contains(const char*s,const char*p){for(;*s;s++)if(prefix(s,p))return
 static int objname(U o,char*s){U n;return rd(o+0x18,&n,8)&&name(n,s);}
 /* Registry identity observation also serves CDO/class readers, so unlike
    valid_binding it does not reject template flags or assume an instance size. */
-static int object_registry_header(const unsigned char *h,D idx){
- D max=u32(h+16),num=u32(h+20),mc=u32(h+24),nc=u32(h+28);
- return from(h)&&num&&num<=max&&max<=16000000&&nc&&nc<=mc&&mc<=1024&&
-        (U)nc*65536>=num&&idx<num&&idx/65536<nc;
-}
 static int object_valid(U o){
  if(!profile||!o)return 0;
  U cls=0,cls2=0,arr=image+profile->gobj+0x10,ch=0,ch2=0,observed=0;

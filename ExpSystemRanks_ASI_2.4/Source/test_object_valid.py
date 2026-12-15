@@ -4,7 +4,9 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 refl=(root/"reflection.inc").read_text()
-body=refl[refl.index("static int object_registry_header("):refl.index("static int derives(")]
+probe=(root/"probe.c").read_text()
+header=probe[probe.index("static int object_registry_header("):probe.index("static int valid_binding(")]
+body=header+refl[refl.index("static int object_valid("):refl.index("static int derives(")]
 mock=r'''
 #include <assert.h>
 #include <stdint.h>

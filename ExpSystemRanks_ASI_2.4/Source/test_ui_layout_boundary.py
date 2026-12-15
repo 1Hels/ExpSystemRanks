@@ -5,8 +5,8 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 s=(root/"ui.inc").read_text()
-refl=(root/"reflection.inc").read_text()
-header=refl[refl.index("static int object_registry_header("):refl.index("static int object_valid(")]
+probe=(root/"probe.c").read_text()
+header=probe[probe.index("static int object_registry_header("):probe.index("static int valid_binding(")]
 body=header+s[s.index("static int layout_read_override("):s.index("static int layout_same_override(")]
 mock=r'''
 #include <assert.h>
