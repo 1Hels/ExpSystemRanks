@@ -133,3 +133,46 @@ with tempfile.TemporaryDirectory() as tmp:
   c.write_text(mock+helper+source+binding_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_BINDING"] if label=="prior_binding" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
+
+
+# A transient context loss between due samples must not preserve a ready
+# publication or a partial confirmation. Exact parent overrun function.
+continuity_checks=r'''
+int main(void){
+ LoadSchedule load={0};
+ worker_overrun_sample(&load,&pending_export_next,4000);
+ assert(samples==1&&deaths==1&&!hold&&exported==2);
+ context=0;worker_overrun_sample(&load,&pending_export_next,4100);
+#ifdef PRIOR_CONTINUITY
+ assert(!hold&&exported==2&&death_binding.ready&&!holds);
+#else
+ assert(hold&&exported==1&&!death_binding.ready&&holds==1);
+#endif
+ assert(samples==1&&deaths==1);
+ context=1;worker_overrun_sample(&load,&pending_export_next,4200);
+ assert(samples==1&&deaths==1);
+ /* Independently inject an interrupted partial confirmation. */
+ load=(LoadSchedule){0};load.sampled=1;load.last_sample=8000;load.next=8500;
+ hold=1;pending_count=2;death_binding.ready=1;exported=1;holds=0;
+ context=0;worker_overrun_sample(&load,&pending_export_next,8100);
+#ifdef PRIOR_CONTINUITY
+ assert(pending_count==2&&death_binding.ready&&!holds);
+ puts("BASELINE NEGATIVE REPRO: inter-sample context loss preserves ready XP or partial confirmation");
+#else
+ assert(!pending_count&&!death_binding.ready&&holds==1&&hold);
+ worker_overrun_sample(&load,&pending_export_next,8200);
+ assert(holds==1); /* repeated unavailable polls do not repeat hold */
+ context=1;worker_overrun_sample(&load,&pending_export_next,8500);
+ assert(samples==2&&deaths==2&&!auto_mode);
+ puts("PASS actual overrun inter-sample context loss invalidates publication and partial confirmation, paced recovery");
+#endif
+ assert(ticket_state(request_ticket)==TICKET_RUNNING&&hook_installed==DISPATCH_IN_FLIGHT);
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ for label,source in (("prior_continuity",(root/"test_overrun_continuity_baseline.inc").read_text()),("continuity_candidate",body)):
+  c=Path(tmp)/(label+".c");exe=Path(tmp)/label
+  c.write_text(mock+helper+source+continuity_checks)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined","-I",str(root),*(["-DPRIOR_CONTINUITY"] if label=="prior_continuity" else []),str(c),"-o",str(exe)],check=True)
+  subprocess.run([str(exe)],check=True)

@@ -797,7 +797,14 @@ static void worker_overrun_sample(LoadSchedule *load,U *pending_export_next,U no
  pending_export_retry(pending_export_next,now);
  int context=load_player_ready();
  unsigned interval=load_interval(load,now,!xp_have||hold,context&&bound!=0,pending_count!=0,0);
- if(!load_due(load,now,interval))return;
+ if(!load_due(load,now,interval)){
+  /* Context continuity is independent of the raw sampling cadence. An
+     observed interruption must invalidate even an unfinished confirmation. */
+  if(!context&&(!hold||pending_count)){
+   death_binding=(DeathBinding){0};hold_xp("callback overrun: context lost");
+  }
+  return;
+ }
  if(!context||!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})){
   death_binding=(DeathBinding){0};
   hold_xp("callback overrun: source or context unavailable");return;
