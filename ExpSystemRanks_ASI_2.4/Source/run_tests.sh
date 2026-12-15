@@ -31,6 +31,10 @@ cc -O2 test_load_flap.c -o "$b/test_load_flap"
 "$b/test_load_flap"
 python3 test_tick_runtime.py
 python3 test_dispatch_publish.py
+clang -O1 -g -fsanitize=address,undefined -pthread -DPRIOR test_dispatch_ticket_threads.c -o "$b/test_ticket_threads_prior"
+"$b/test_ticket_threads_prior"
+clang -O1 -g -fsanitize=address,undefined -pthread test_dispatch_ticket_threads.c -o "$b/test_ticket_threads"
+"$b/test_ticket_threads"
 python3 test_rank_mcm_order.py
 python3 test_dispatch_retry.py
 python3 test_dispatch_completion.py
