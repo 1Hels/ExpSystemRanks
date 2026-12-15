@@ -5,6 +5,8 @@ on:
     paths:
       - 'quality/audit_runtime.py'
       - 'quality/audit_coverage.py'
+      - 'quality/audit_legacy_coverage.py'
+      - 'quality/legacy_execution_manifest.json'
       - 'quality/audit_case_manifest.json'
       - 'quality/audit_ownership.py'
       - 'quality/audit_distribution.py'
@@ -38,7 +40,7 @@ jobs:
           cc --version
           g++ --version
       - name: Existing regression suite
-        run: bash ExpSystemRanks_ASI_2.4/Source/run_tests.sh
+        run: python3 quality/audit_legacy_coverage.py
       - name: Adversarial acceptance of actual production code
         if: always()
         run: python3 quality/audit_runtime.py
@@ -77,5 +79,6 @@ jobs:
             quality/distribution-inventory.json
             quality/static-analysis-report.json
             quality/lua-history-report.json
+            quality/legacy-coverage-report.json
           if-no-files-found: error
           retention-days: 90
