@@ -211,7 +211,31 @@ static int mcm_rollback(void){
  }
  return ok;
 }
-static void mcm_tx_release(void){for(int i=0;i<3;i++){McmTx*t=&mcm_tx[i];__try {if(t->have_probe)mcm_destroy(t->a.prop,(U)&t->probe);if(t->have_clean)mcm_destroy(t->a.prop,(U)&t->clean);if(t->have_backup)mcm_destroy(t->a.prop,(U)&t->backup);}__except(1){str("MCM_CLEAN_SCRATCH_RELEASE_EXCEPTION\r\n");}*t=(McmTx){0};}__try{if(mcm_defaults_ready)mcm_destroy(mcm_defaults.prop,(U)&mcm_defaults_backup);}__except(1){str("MCM_CLEAN_DEFAULT_RELEASE_EXCEPTION\r\n");}mcm_defaults_ready=0;mcm_defaults_backup=(McmHeader){0};}
+/* Validate each temporary's reflected owner immediately before destruction.
+   A failed or exceptional destructor may already have modified the value.
+   Retain uncertain scratch bytes; permanently stop optional migration,
+   rather than retrying or silently forgetting an unverified release. */
+static int mcm_tx_release_value(int index,McmHeader *value,int *ready){
+ if(!*ready)return 1;
+ int ok=0;
+ __try {
+  U prop=index==3?mcm_defaults.prop:mcm_tx[index].a.prop;
+  if((index==3?mcm_tx_defaults_valid():mcm_tx_target_valid(index))&&mcm_destroy(prop,(U)value))ok=1;
+ }__except(1){ok=0;}
+ if(!ok){mcm_clean_failed=1;str("MCM_CLEAN_SCRATCH_RELEASE_QUARANTINED\r\n");return 0;}
+ *ready=0;*value=(McmHeader){0};return 1;
+}
+static void mcm_tx_release(void){
+ for(int i=0;i<3;i++){
+  McmTx*t=&mcm_tx[i];
+  if(!mcm_tx_release_value(i,&t->probe,&t->have_probe)||
+     !mcm_tx_release_value(i,&t->clean,&t->have_clean)||
+     !mcm_tx_release_value(i,&t->backup,&t->have_backup))return;
+  *t=(McmTx){0};
+ }
+ if(!mcm_tx_release_value(3,&mcm_defaults_backup,&mcm_defaults_ready))return;
+}
+
 static void mcm_cleaner(McmSample live){
  if(mcm_clean_failed)return;
  if(!mcm_same_binding(mcm_clean_manager,mcm_manager)||!mcm_same_binding(mcm_clean_sub,mcm_subsystem)||!mcm_same_binding(mcm_clean_actor,mcm_actor)){mcm_clean_done=0;mcm_clean_manager=mcm_manager;mcm_clean_sub=mcm_subsystem;mcm_clean_actor=mcm_actor;}

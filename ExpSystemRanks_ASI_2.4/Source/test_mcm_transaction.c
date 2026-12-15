@@ -136,7 +136,7 @@ assert(sizeof(mcm_old_ids)/sizeof(*mcm_old_ids)==24);for(D i=0;i<47;i++){D j=99;
  McmHeader alias={0};int ready=0;shallow=1;assert(!mcm_clone(a,&alias,&ready)&&!ready);assert(live.num==6&&alias.data==live.data);alias=(McmHeader){0};shallow=0;
  assert(mcm_clone(a,&t->backup,&t->have_backup));assert(mcm_clone(a,&t->clean,&t->have_clean));
  assert(!mcm_compact(t)&&t->clean.num==6&&live.num==6);
- mcm_tx_release();
+ bind_live_fixture(&a);t->a=a;assert(mcm_tx_target_valid(0));mcm_tx_release();assert(!mcm_clean_failed&&!t->have_backup&&!t->have_clean);
  /* A verified counterpart permits the original deep-copy/rollback path. */
  r=(Row*)(uintptr_t)live.data;
  r=(Row*)realloc(r,8*sizeof(Row));assert(r);live.data=(U)(uintptr_t)r;live.num=live.cap=8;
