@@ -536,6 +536,7 @@ a=progress_mock.index("static void stats(U o,D serial){")
 b=progress_mock.index("static U ui_owner_controller",a)
 progress_mock=progress_mock[:a]+"static void stats(U o,D serial);\n"+progress_mock[b:]
 xp_replace("static D desired_rank(void){return 3;}","static D thresholds[]={0,2000,3000,5000,8000,12000,17000,24000};\n#include \"rank_policy.inc\"\nstatic D desired_rank(void){return rank_for_xp(lastxp);}")
+xp_replace("enum {PERF_DEATH,PERF_STATS,PERF_UI_SEARCH,PERF_SCAN};","enum {PERF_DEATH,PERF_STATS,PERF_UI_SEARCH,PERF_SCAN,PERF_TICK_SEARCH};")
 xp_replace("static void Sleep(unsigned ms){","static void inject_second_mcm(void);\nstatic void Sleep(unsigned ms){")
 xp_replace(" loop_count++;now+=ms;"," loop_count++;now+=ms;\n if(scenario==8&&loop_count==11)inject_second_mcm();")
 progress_mock+=r'''
@@ -564,6 +565,28 @@ static int frame_recheck(U o,U*g,D n,D a,D z,D b,U*f){(void)g;(void)f;return o==
 static int source_failure_note(unsigned mask){unsigned old=xp_source_failure;xp_source_failure=mask;return old!=mask;}
 static U ui_jobxp;static D ui_job_generation,ui_job_thresholds[8];static int ui_job_ready;
 #include "ui_policy.h"
+/* Real dispatch_start runs against a deterministic, valid native
+   signature and slot. The engine is not executed by this replay. */
+typedef void* H;
+typedef unsigned short W;
+static struct {U tick;} profile_storage={17},*profile=&profile_storage;
+static U dispatch_failed_engine,dispatch_failed_vt;
+static unsigned dispatch_no_work;
+static Binding sync_analytics,sync_managers[3];
+static int ui_language_ready(void){return 0;}
+static int ui_needs_job(void){return 0;}
+static int resolve_tick_slot(U vt,U entry,U now,int force,U*slot,U*original){
+ (void)now;(void)force;assert(vt==64&&entry==17);*slot=64;*original=entry;return 1;
+}
+static int code_page(U a){return a==17;}
+static D u32(const unsigned char*p){return (D)p[0]|((D)p[1]<<8)|((D)p[2]<<16)|((D)p[3]<<24);}
+static int rd(U a,void*out,U n){
+ static const unsigned char valid[32]={0x41,0x57,0x41,0x56,0x41,0x55,0x41,0x54,0x56,0x57,0x55,0x53,0x48,0x81,0xec,0xe8,0,0,0};
+ assert(a==17&&n==32);memcpy(out,valid,32);return 1;
+}
+static void tick_diagnose(U a,U b){(void)a;(void)b;assert(!"unexpected signature rejection");}
+static int tick_direct_thunk(U a,U b){(void)a;(void)b;return 0;}
+static int GetModuleHandleExW(D flags,const W*address,H*p){assert(flags==5&&address==(const W*)(U)&rank_tick);*p=(H)1;return 1;}
 '''
 xp_policy="".join(c_function(n) for n in ("eq","prefix","suffix","mutant_reward"))+'#include "named_catalog.inc"\n'+c_function("npc_reward")+'#include "xp_gate.inc"\n'
 xp_stats=r'''
@@ -574,11 +597,20 @@ static void stats(U o,D serial){
 }
 '''
 xp_admit=integration_admit[:integration_admit.index("int main(void){")]
-# Capture the actual UI snapshot at the worker's admission boundary.
-xp_admit=xp_admit.replace(" dispatch_calls++;"," dispatch_calls++;ui_capture_job_data();")
+# Replace the earlier simplified admission with the actual production
+# dispatch_start and ui_prepare_job. Mock only engine validation and UI
+# discovery; count admission without changing its decision.
+ui_prepare_body=next(l for l in reflection.splitlines() if l.startswith("static int ui_prepare_job("))
+actual_dispatch_start=d[d.index("static void dispatch_start(void){"):d.index("static void dispatch_poll(void){")].replace("static void dispatch_start(void){","static void actual_dispatch_start(void){",1)
+xp_admit=ui_prepare_body+"\n"+actual_dispatch_start+r'''
+static void dispatch_start(void){
+ dispatch_calls++;unsigned before=dispatch_queued;actual_dispatch_start();
+ installs+=dispatch_queued-before;
+}
+'''+xp_admit[xp_admit.index("static void init_dispatch("):]
 xp_checks=r'''
 static void setup_xp(unsigned new_rate,unsigned count){
- init_dispatch(0,TICKET_DONE,count);
+ init_dispatch(0,TICKET_DONE,count);dispatch_failed_engine=rank_engine.obj;dispatch_failed_vt=64;dispatch_no_work=0;
  rates[30]=60;mcm_candidate_values[0]=rates[0];mcm_candidate_values[30]=new_rate;
  for(unsigned i=1;i<8;i++)thresholds[i]=rates[39+i];
  memset(lastframe,0,sizeof(lastframe));memset(pendingframe,0,sizeof(pendingframe));
@@ -612,7 +644,7 @@ int main(void){
  /* Decreased reward must have four matching actual samples. */
  setup_xp(10,15);run_integrated();
  assert(stats_calls==3&&pending_count==3&&hold&&lastxp==6000&&!committed_generation);
- assert(file_status==1&&!ready_writes&&!installs&&!ui_job_ready);
+ assert(file_status==1&&!ready_writes&&!installs&&!ui_job_ready&&!ui_data_ready());
  setup_xp(10,16);run_integrated();
  assert(stats_calls==4&&!hold&&!pending_count&&lastxp==1000&&committed_generation==1);
  assert(file_xp==1000&&file_generation==1&&ready_writes==1&&installs==1&&queued_target==0&&queued_generation==1);
