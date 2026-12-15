@@ -34,8 +34,9 @@ static void str(const char*s){(void)s;}
 static int eq(const char*a,const char*b){return !strcmp(a,b);}
 static int contains(const char*a,const char*b){return strstr(a,b)!=0;}
 static int ui_page_owner_ok(U o){(void)o;return 1;}
-static int ui_bound(void){return 1;}
-static void ui_bind_page(U o,D n){(void)o;(void)n;}
+static int bound_ui=1;static unsigned page_binds;
+static int ui_bound(void){return bound_ui;}
+static void ui_bind_page(U o,D n){(void)n;page_binds++;ui_pending_page.obj=o;}
 static void ui_report_page(void){}
 static void ui_lifecycle_candidate(U o,const char*s){(void)o;(void)s;}
 static void mcm_reset_candidates(void){mcm_resets++;mcm_manager=mcm_subsystem=mcm_actor=(Binding){0};mcm_matches=mcm_sub_matches=mcm_actor_matches=0;}
@@ -116,7 +117,10 @@ int main(void){
  reset();mode=5;assert(!metadata_scan_step(1000)&&reads==64&&!rank_fn.obj);
  reset();mode=1;assert(finish()==-1&&!rank_fn.obj);
  reset();assert(!metadata_scan_step(1000));count=8193;assert(finish()==1&&reads==8193&&rank_fn.obj==obj(0));
- puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth");
+ reset();MetadataScan pages={0};pages.page=capture_binding(obj(6));pages.pages=2;bound_ui=0;page_binds=0;metadata_page_requested=1;
+ assert(metadata_commit(&pages,1000)&&!page_binds&&metadata_page_requested);
+ pages.pages=1;assert(metadata_commit(&pages,1001)&&page_binds==1&&!metadata_page_requested&&ui_pending_page.obj==obj(6));
+ puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth; ambiguous pages not bound");
 }
 '''
 with tempfile.TemporaryDirectory() as tmp:

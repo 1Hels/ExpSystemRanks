@@ -188,3 +188,5 @@ Prior actual export hardcodes ASI/version 1.0.1 for both adapters. Candidate int
 
 ## ESR-031/042 active PDA view candidate
 Prior OpenViews reader compared header only, skipped unreadable non-null entries, and retained stale active view on failed reads. Candidate checks reflected layout, repeats payload/header, rejects unknown entry/multiple views, marks observed uncertainty sticky until complete stable observation, caches property by class binding identity, no arbitrary first-page fallback (request complete staged metadata scan or use known active view). Anchor fallback capped at 4096 items/15ms target; failed chunk read retries rather than silently skipping. Actual old/new OpenViews replay added. This does not prove local-player authority or complete widget tree lifecycle; full integration and real latency still open. First editing script stopped before commit due duplicate anchor; corrected extraction. CI pending.
+
+- ESR-031 follow-up: actual metadata_commit negative control with 2 matching pages must retain request without binding; unique positive control binds pending page and clears request. Test-only change, no game claim. CI pending.

@@ -124,3 +124,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-034 provenance candidate: actual adapter admission, loader edition handoff, export metadata tests added; preserve format 1. No package; CI pending.
 
 - ESR-030 staged `7b8bc48fe354` CI 49483251544 PASS after fixture correction; ESR-034 `ff7d23801a38` CI 49483381929 PASS, independent 75/0/0, corpus/AST/x64. ESR-031/042 active view and unique page fallback candidate pending CI.
+
+- Active page selection: new actual metadata_commit duplicate-page and unique-page controls; CI pending. No package.
