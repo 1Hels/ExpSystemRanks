@@ -286,7 +286,7 @@ static void dispatch_start(void){
   str("TICK_ORIGINAL_CHANGED; safe dispatch quarantine\r\n");hook_installed=DISPATCH_QUARANTINED;return;
  }
  static H pinned=0;if(!pinned&&!GetModuleHandleExW(5,(const W*)(U)&rank_tick,&pinned)){str("RANK_PROBE_REJECT module pin\r\n");dispatch_backoff(now);return;}
- sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_rank_allowed=queued_rank_probe&&rank_function_ok()&&command_ok();queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();queued_ui=ui_prepare_job();if(!__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))__atomic_store_n(&tick_original,original,__ATOMIC_RELEASE);tick_calls=0;result_code=-1;result_rank=-1;
+ sync_analytics=(Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830};for(int i=0;i<3;i++)sync_managers[i]=managers[i];queued_target=desired_rank();queued_generation=committed_generation;queued_mcm=mcm_prepare_job();queued_rank_allowed=queued_rank_probe&&!queued_mcm&&rank_function_ok()&&command_ok();queued_ui=ui_prepare_job();if(!__atomic_load_n(&tick_original,__ATOMIC_ACQUIRE))__atomic_store_n(&tick_original,original,__ATOMIC_RELEASE);tick_calls=0;result_code=-1;result_rank=-1;
  dispatch_install_prepared(original,now);
 }
 static void dispatch_poll(void){

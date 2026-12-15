@@ -177,3 +177,5 @@ Runtime Alpha2 not accepted. No game execution in the host audit environment. CI
 - ESR-014 reflected override boundary host test added; checked setter size and null-profile guard corrected during source review. CI pending.
 
 - ESR-014 first CI 49503333924 FAIL: stale parameter-guard fixture missing UF_CLEAR_HEIGHT. Other gates PASS. Update synthetic fixture and add clear argument positive/negative controls; retest.
+
+- ESR-033 rank/MCM ordering candidate: same-job MCM validation defers rank write; read-only query and subsequent normal admission tested. Actual old/new payload replay pending. Unverified-MCM fallback policy remains open.

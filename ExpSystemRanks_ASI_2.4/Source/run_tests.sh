@@ -9,6 +9,7 @@ for f in test_combined test_gate test_rank_policy test_mcm test_death_policy tes
 done
 python3 test_tick_runtime.py
 python3 test_dispatch_publish.py
+python3 test_rank_mcm_order.py
 python3 test_dispatch_retry.py
 python3 test_dispatch_completion.py
 python3 test_dispatch_followups.py
