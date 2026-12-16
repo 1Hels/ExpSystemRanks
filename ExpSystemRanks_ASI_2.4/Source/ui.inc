@@ -8,7 +8,7 @@ static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535
 static int ui_active_view_conflict;
 static Binding uf[UF_COUNT],upage,utree,usample,upanel,uartifact,umounted,urank,uxp,utext[4],ui_active_view;
 static D ui_job_thresholds[8],ui_job_generation,ui_locale_index,ui_locale_generation;
-static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static D ui_lasttier,ui_lastgen,ui_lastlang;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;
+static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static D ui_lasttier,ui_lastgen,ui_lastlang;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;static unsigned ui_create_fail;
 static __attribute__((unused)) void ui_reset_functions(void){for(int i=0;i<UF_COUNT;i++){uf[i]=(Binding){0};uf_matches[i]=0;}}
 static __attribute__((unused)) void ui_capture_fn(U o,const char*owner,const char*fn){for(int i=0;i<UF_COUNT;i++)if(eq(owner,ui_owners[i])&&eq(fn,ui_funcs[i])){Binding b=capture_binding(o);if(b.obj){uf[i]=b;uf_matches[i]++;}}}
 static int ui_fn_ok(int i){
@@ -23,6 +23,31 @@ static int ui_fn_ok(int i){
 }
 static U ui_cdo(int i){U cls=q(uf[i].obj+0x20),o=q(cls+0x110);return object_valid(o)&&q(o+0x10)==cls?o:0;}
 static int ui_call(int i,U o,void*p){if(!ui_fn_ok(i)||!object_valid(o)||!owner_matches(q(o+0x10),q(uf[i].obj+0x20)))return 0;return native_process_call(o,uf[i].obj,p);}
+/* Reflected property lookup is the hot path of PDA tree traversal and owner
+   validation. Resolve each (class,property) once per process, never caching
+   failed reads; a miss performs the full fail-closed findprop traversal. */
+#define UI_PROP_CACHE 1024u
+typedef struct {U cls; U prop; char name[32];} UiPropCacheEntry;
+static UiPropCacheEntry ui_prop_cache[UI_PROP_CACHE];
+#define UI_PANEL_CACHE 256u
+typedef struct {U cls; signed char panel;} UiPanelCacheEntry;
+static UiPanelCacheEntry ui_panel_cache[UI_PANEL_CACHE];
+static __attribute__((unused)) void ui_prop_cache_clear(void){
+ for(unsigned i=0;i<UI_PROP_CACHE;i++){ui_prop_cache[i].cls=0;ui_prop_cache[i].prop=0;ui_prop_cache[i].name[0]=0;}
+ for(unsigned i=0;i<UI_PANEL_CACHE;i++){ui_panel_cache[i].cls=0;ui_panel_cache[i].panel=0;}
+}
+static U ui_prop_cached(U cls,const char *target,int *hit){
+ if(hit)*hit=0;
+ if(!cls||!target)return 0;
+ unsigned len=0;U h=1469598103934665603ULL;
+ while(target[len]){if(len>=31)return findprop(cls,target);h^=(unsigned char)target[len];h*=1099511628211ULL;len++;}
+ unsigned slot=(unsigned)((((cls>>4)^(cls>>13)) ^ (h>>7))&(UI_PROP_CACHE-1));
+ UiPropCacheEntry *e=&ui_prop_cache[slot];
+ if(e->cls==cls&&eq(e->name,target)){if(hit)*hit=1;return e->prop;}
+ U p=findprop(cls,target);
+ if(p){e->cls=cls;e->prop=p;for(unsigned i=0;i<=len;i++)e->name[i]=target[i];}
+ return p;
+}
 static int ui_pointer_layout(U p,D size,D *off){
  D width=0,dim=0,o=0;
  if(!p||!rd(p+0x34,&width,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&o,4)||
@@ -34,10 +59,11 @@ static int ui_pointer_observe(U o,const char*pn,U *out){
  *out=0;
  Binding owner=capture_binding(o);
  if(!owner.obj)return 0;
- U p=findprop(owner.cls,pn),v=0,v2=0;D off=0,off2=0;
+ int cached=0;U p=ui_prop_cached(owner.cls,pn,&cached),v=0,v2=0;D off=0,off2=0;
  if(!ui_pointer_layout(p,owner.size,&off)||!rd(o+off,&v,8))return 0;
  Binding child=v?capture_binding(v):(Binding){0};
- if((v&&!child.obj)||!valid_binding(owner)||findprop(owner.cls,pn)!=p||
+ U p2=cached?p:findprop(owner.cls,pn);
+ if((v&&!child.obj)||!valid_binding(owner)||p2!=p||
     !ui_pointer_layout(p,owner.size,&off2)||off2!=off||!rd(o+off,&v2,8)||v2!=v||
     !valid_binding(owner)||(v&&!valid_binding(child)))return 0;
  *out=v;return 1;
@@ -98,7 +124,17 @@ static int ui_bound(void){return ui_bindings_valid(upage,utree,usample,upanel,ua
 static int ui_mounted(void){return valid_binding(umounted)&&valid_binding(upanel)&&ui_parent(umounted.obj)==upanel.obj&&valid_binding(urank)&&valid_binding(uxp)&&ui_parent(urank.obj)==umounted.obj&&ui_parent(uxp.obj)==umounted.obj;}
 static int ui_text_stale(void){if(!ui_mounted())return 0;for(int i=0;i<4;i++)if(!valid_binding(utext[i]))return 1;return 0;}
 static U ui_add(int i,U parent,U child){U p[2]={child,0};if(!ui_call(i,parent,p)||!object_valid(p[1]))return 0;return p[1];}
-static U ui_create(U pc,U cls){U p[4]={pc,cls,pc,0};if(!ui_call(UF_CREATE,ui_cdo(UF_CREATE),p)||!object_valid(p[3])||q(p[3]+0x10)!=cls)return 0;return p[3];}
+static U ui_create(U pc,U cls){
+ U p[4]={pc,cls,pc,0};ui_create_fail=0;
+ if(!ui_fn_ok(UF_CREATE)||!valid_binding(uf[UF_CREATE])){ui_create_fail=1;return 0;}
+ U f=uf[UF_CREATE].obj,cdo=ui_cdo(UF_CREATE);
+ if(!cdo){ui_create_fail=2;return 0;}
+ if(!owner_matches(q(cdo+0x10),q(f+0x20))){ui_create_fail=3;return 0;}
+ if(!native_process_call(cdo,f,p)){ui_create_fail=4;return 0;}
+ if(!object_valid(p[3])){ui_create_fail=5;return 0;}
+ if(q(p[3]+0x10)!=cls){ui_create_fail=6;return 0;}
+ return p[3];
+}
 /* W_Text_C wraps a native text widget. Find SetText by inheritance on the actual
    instance; Blueprint UFunctions are accepted only with the verified 16-byte ABI. */
 static U ui_find_method(U cls,const char*fn){
@@ -236,19 +272,26 @@ static int ui_update(U xp,int fresh){
 /* Negative means incomplete, not an empty leaf. Do not select or paint
    from a partially traversed tree. */
 static int ui_panel_class(U cls){
- for(unsigned i=0;cls&&i<32;i++){
+ if(!cls)return 0;
+ unsigned slot=(unsigned)(((cls>>4)^(cls>>13))&(UI_PANEL_CACHE-1));
+ UiPanelCacheEntry *e=&ui_panel_cache[slot];
+ if(e->cls==cls&&e->panel>=0)return e->panel;
+ U cur=cls;
+ for(unsigned i=0;cur&&i<32;i++){
   char nm[256];U next=0;
-  if(!objname(cls,nm)||!rd(cls+0x40,&next,8)||next==cls)return -1;
-  if(eq(nm,"PanelWidget"))return 1;
-  cls=next;
+  if(!objname(cur,nm)||!rd(cur+0x40,&next,8)||next==cur)return -1;
+  if(eq(nm,"PanelWidget")){e->cls=cls;e->panel=1;return 1;}
+  cur=next;
  }
- return cls?-1:0;
+ int result=cur?-1:0;
+ if(result>=0){e->cls=cls;e->panel=(signed char)result;}
+ return result;
 }
 static int ui_children(U o,U*out,int cap){
  Binding owner=capture_binding(o);if(!valid_binding(owner)||cap<0||cap>64)return -1;
  int panel=ui_panel_class(owner.cls);if(panel<0)return -1;
  if(!panel)return 0;
- U p=findprop(owner.cls,"Slots");D sz=0,dim=0,off=0;
+ U p=ui_prop_cached(owner.cls,"Slots",0);D sz=0,dim=0,off=0;
  if(!p||!rd(p+0x34,&sz,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||sz!=16||dim!=1||off>owner.size||owner.size-off<16)return -1;
  unsigned char a[16],b[16];U slots[64],verify[64];
  if(!rd(o+off,a,16))return -1;
@@ -539,8 +582,18 @@ static void layout_apply(int fresh){
  else if(fresh)str("UI_LAYOUT_DEFERRED_AFTER_MOUNT\r\n");
 }
 static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_controller();if(!owner_pc)return;if(ui_cleanup_needed()){if(!ui_cleanup_tracked(&pending_mount,&pending_parent)||!ui_cleanup_tracked(&ui_stale_row,&ui_stale_parent)){ui_result=8;ui_attempted=30;str("UI_CLEANUP_PENDING\r\n");return;}str("UI_TRACKED_ROWS_CLEARED\r\n");}if(!ui_mounted()&&umounted.obj){Binding cleanup_parent=upanel;if(!ui_cleanup_tracked(&umounted,&cleanup_parent)){ui_result=8;ui_attempted=30;return;}urank=(Binding){0};uxp=(Binding){0};}if(!ui_mounted()&&!layout_restore_all())str("UI_LAYOUT_RESTORE_PENDING; retain claim, allow card mount\r\n");if(!ui_bound()||!dispatch_followup_ready())return;if(ui_mounted()){int changed=0;if(!ui_bind_texts(urank.obj,uxp.obj,&changed)){ui_result=7;ui_rebind_requested=1;ui_attempted=30;return;}if(changed)str("UI_TEXT_REBOUND\r\n");if(!dispatch_followup_ready())return;ui_result=!changed&&!ui_job_values_dirty(ui_job_ready)?0:ui_update(ui_jobxp,changed)?0:7;if(!ui_result){if(dispatch_followup_ready())layout_apply(0);if(dispatch_followup_ready())icon_apply();}else{ui_rebind_requested=1;ui_attempted=30;}return;}if(ui_attempted)return;ui_attempted=30;
- for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i)){ui_result=10+i;return;}}U pc=owner_pc,cls=usample.cls;
- U a=ui_create(pc,cls),b=0;if(a&&dispatch_followup_ready())b=ui_create(pc,cls);if(!a||!b){ui_result=2;return;}int text_changed=0;if(!ui_bind_texts(a,b,&text_changed)){ui_result=3;return;}
+ for(int i=0;i<UF_COUNT;i++){if(i>=UF_BORDER_STYLE||i==UF_SET||i==UF_PARENT||i==UF_BRUSH||i==UF_IMAGE)continue;if(!ui_fn_ok(i)){ui_result=10+i;return;}}
+ if(!dispatch_followup_ready()){metric("UI_MOUNT_DEFERRED_LEASE_MS=",(D)dispatch_lease_left_ms());ui_result=9;ui_attempted=0;str("UI_MOUNT_DEFERRED_LEASE\r\n");return;}
+ U pc=owner_pc,cls=usample.cls;
+ unsigned fail_a=0,fail_b=0;int after_a=0;
+ U a=ui_create(pc,cls);if(a)fail_a=ui_create_fail;
+ U b=0;
+ if(a){after_a=dispatch_followup_ready();if(after_a){b=ui_create(pc,cls);if(!b)fail_b=ui_create_fail;}}
+ if(!a||!b){
+  if(a&&!after_a){metric("UI_CREATE_LEASE_EXPIRED_OWNER=",owner_pc?1:0);metric("UI_CREATE_LEASE_LEFT_MS=",(D)dispatch_lease_left_ms());ui_result=9;ui_attempted=0;str("UI_MOUNT_LEASE_EXPIRED\r\n");return;}
+  metric("UI_CREATE_FAIL_STAGE=",a?fail_b:fail_a);metric("UI_CREATE_HAD_FIRST=",a?1:0);metric("UI_CREATE_AFTER_A=",(D)after_a);
+  ui_result=2;return;
+ }int text_changed=0;if(!ui_bind_texts(a,b,&text_changed)){ui_result=3;return;}
  style_brushes=style_colors=style_fallbacks=0;ui_paint(a);ui_paint(b);if(!ui_update(ui_jobxp,1)){ui_result=7;return;}str("UI_TEXT_READY_BEFORE_ATTACH\r\n");
  U hcls=q(uf[UF_ADDH].obj+0x20),p[3]={hcls,utree.obj,0};if(!ui_call(UF_SPAWN,ui_cdo(UF_SPAWN),p)||!object_valid(p[2])||q(p[2]+0x10)!=hcls){ui_result=4;return;}U hb=p[2];U sa=ui_add(UF_ADDH,hb,a),sb=ui_add(UF_ADDH,hb,b);if(!sa||!sb){ui_result=5;return;}struct{float value;unsigned char rule,pad[3];}sz={1.f,1,{0}};unsigned char align=3;float gap[4]={-2,0,12,0},inset[4]={-10,10,0,-10};for(int i=0;i<2;i++){U slot=i?sb:sa;if(!ui_call(UF_SIZE,slot,&sz)||!ui_call(UF_HALIGN,slot,&align)||!ui_call(UF_VALIGN,slot,&align)){ui_result=5;return;}}if(!ui_call(UF_HPAD,sa,gap)){ui_result=5;return;}pending_mount=capture_binding(hb);pending_parent=upanel;if(!pending_mount.obj||!ui_bound()||ui_owner_controller()!=owner_pc||!valid_binding(pending_parent)||!dispatch_followup_ready()){ui_result=6;return;}U vs=ui_add(UF_ADDV,upanel.obj,hb);if(!vs){ui_result=6;return;}if(!dispatch_followup_ready()||!ui_call(UF_VPAD,vs,inset)||!dispatch_followup_ready()||!ui_call(UF_VHALIGN,vs,&align)){ui_cleanup_tracked(&pending_mount,&pending_parent);ui_result=6;return;}umounted=pending_mount;urank=capture_binding(a);uxp=capture_binding(b);
  ui_result=ui_mounted()?0:8;

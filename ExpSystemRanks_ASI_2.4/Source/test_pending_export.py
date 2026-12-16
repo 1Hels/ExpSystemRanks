@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory() as tmp:
 # Actual ordinary worker tail, from recovery completion through dispatch.
 # External engine/reader calls are mocked to inject a context loss at
 # each boundary. Scheduling uses the production load policy.
-worker_tail=s[s.index("  /* Re-observe context after recovery"):s.index("  Sleep(100);\n }\n return 0;",s.index("  /* Re-observe context after recovery"))]
+worker_tail=s[s.index("  /* Re-observe context after recovery"):s.index("  Sleep((manager_scan.active||metadata_scan.active)?1u:100u);\n }\n return 0;",s.index("  /* Re-observe context after recovery"))]
 tail_mock=mock+r'''
 typedef unsigned D;
 #include "load_schedule.h"
@@ -248,7 +248,7 @@ static int rebind_pawn_ready(void){return 0;}
 static int metadata_scan_step(U time){(void)time;meta_slices++;return 1;}
 static int scan(U b){assert(b==1);scans++;return 0;}
 static void Sleep(unsigned ms){
- assert(ms==100);
+ assert(ms==100||ms==1);
  loop_count++;now+=ms;
  if((scenario==3||scenario==6)&&loop_count==3){hook_installed=DISPATCH_QUARANTINED;request_ticket=TICKET_IDLE;dispatch_degraded=0;}
  if(scenario==7&&loop_count==1){settings_generation=1;exported=0;}

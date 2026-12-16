@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 ui=(root/"ui.inc").read_text()
-body=ui[ui.index("static int ui_pointer_layout("):ui.index("static U ui_parent(")]+ui[ui.index("static int ui_page_owner_ok("):ui.index("static Binding ui_early_pc")]
+body=ui[ui.index("/* Reflected property lookup"):ui.index("static U ui_parent(")]+ui[ui.index("static int ui_page_owner_ok("):ui.index("static Binding ui_early_pc")]
 mock=r'''
 #include <assert.h>
 #include <stdint.h>
@@ -45,7 +45,14 @@ static int rd(U a,void*out,U n){
 }
 static U q(U a){U v=0;rd(a,&v,8);return v;}
 static D d(U a){D v=0;rd(a,&v,4);return v;}
-static void reset(D m){mode=m;ptr_reads=page_outer_reads=tree_outer_reads=view_cls_reads=tree_cls_reads=page_flags_reads=cdo_reads=0;ui_active_view=(Binding){0};ui_active_view_conflict=0;}
+#if !defined(PRIOR) && !defined(PRIOR_CHAIN)
+static void ui_prop_cache_clear(void);
+#endif
+static void reset(D m){mode=m;ptr_reads=page_outer_reads=tree_outer_reads=view_cls_reads=tree_cls_reads=page_flags_reads=cdo_reads=0;ui_active_view=(Binding){0};ui_active_view_conflict=0;
+#if !defined(PRIOR) && !defined(PRIOR_CHAIN)
+ui_prop_cache_clear();
+#endif
+}
 '''
 checks=r'''
 int main(void){
@@ -94,7 +101,7 @@ int main(void){
  return 0;
 }
 '''
-ptr=ui[ui.index("static int ui_pointer_layout("):ui.index("static U ui_parent(")]
+ptr=ui[ui.index("/* Reflected property lookup"):ui.index("static U ui_parent(")]
 prior_chain="#define PRIOR_CHAIN 1\n"+mock+ptr+(root/"test_ui_page_chain_baseline.inc").read_text()+chain_checks
 new_chain=mock+body+chain_checks
 

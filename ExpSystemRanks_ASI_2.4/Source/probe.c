@@ -688,6 +688,38 @@ typedef struct {
 static ManagerScan manager_scan;
 #define MANAGER_SCAN_ITEMS 4096u
 #define MANAGER_SCAN_US 15000u
+/* Class metadata is static per class object. Cache it so a registry scan pays
+   one class validation/name call instead of one per object. */
+#define MANAGER_CLASS_SETS 4096u
+#define MANAGER_CLASS_WAYS 4u
+typedef struct {U cls,cdo,size;U name_id; signed char kind; unsigned char matched;} ManagerClass;
+static ManagerClass manager_classes[MANAGER_CLASS_SETS][MANAGER_CLASS_WAYS];
+static unsigned manager_class_clock;
+static const char *manager_class_error;
+static __attribute__((unused)) void manager_class_cache_clear(void){
+ for(unsigned s=0;s<MANAGER_CLASS_SETS;s++)for(unsigned w=0;w<MANAGER_CLASS_WAYS;w++)manager_classes[s][w]=(ManagerClass){0};
+ manager_class_clock=0;manager_class_error=0;
+}
+static ManagerClass *manager_class_get(U cls){
+ unsigned set=(unsigned)(((cls>>4)^(cls>>17))&(MANAGER_CLASS_SETS-1));
+ ManagerClass *base=manager_classes[set];
+ for(unsigned w=0;w<MANAGER_CLASS_WAYS;w++)if(base[w].cls==cls)return &base[w];
+ U first=0,cdo=0,size=0,id=0;
+ if(!rd(cls,&first,8)||!first||!rd(cls+0x58,&size,4)||!rd(cls+0x110,&cdo,8)){manager_class_error="object metadata changed";return 0;}
+ int kind=-1;for(int k=0;k<3;k++)if(size==manager_sizes[k])kind=k;
+ if(size==0x830)kind=3;
+ unsigned char matched=0;
+ if(kind>=0){
+  char cn[256];
+  if(!rd(cls+0x18,&id,8)||!name(id,cn)){manager_class_error="candidate name unresolved";return 0;}
+  matched=(unsigned char)eq(cn,kind==3?"AnalyticsManager":manager_names[kind]);
+ }
+ ManagerClass *slot=0;
+ for(unsigned w=0;w<MANAGER_CLASS_WAYS;w++)if(!base[w].cls){slot=&base[w];break;}
+ if(!slot)slot=&base[(manager_class_clock++)&(MANAGER_CLASS_WAYS-1)];
+ *slot=(ManagerClass){cls,cdo,size,id,(signed char)kind,matched};
+ return slot;
+}
 static int manager_scan_reject(const char *why){
  manager_scan.active=0;scan_incomplete=1;str("MANAGER_SCAN_INCOMPLETE ");str(why);str("\r\n");return 0;
 }
@@ -719,22 +751,24 @@ static int scan(U base){
   s->seen_chunks[ci]=chunk;
   for(D j=0;j<n;j++){
    U o=from(items+24*j);if(!o)continue;
-   D idx=0,sz=0,flags=0;U cls=0;
-   if(!rd(o+0xc,&idx,4)||idx!=s->cursor+j||!rd(o+0x10,&cls,8)||!cls||!q(cls)||!rd(cls+0x58,&sz,4)||!rd(o+8,&flags,4))return manager_scan_reject("object metadata changed");
+   unsigned char ob[16];U cls=0;D flags=0,idx=0;
+   /* flags+index+class in one guarded read; per-class fields are cached. */
+   if(!rd(o+8,ob,16))return manager_scan_reject("object metadata changed");
+   flags=u32(ob);idx=u32(ob+4);cls=from(ob+8);
+   if(idx!=s->cursor+j||!cls)return manager_scan_reject("object metadata changed");
    s->valid++;
-   if(flags&0x30||q(cls+0x110)==o)continue;
-   int kind=-1;for(int k=0;k<3;k++)if(sz==manager_sizes[k])kind=k;
-   if(sz==0x830)kind=3;
-   if(kind<0)continue;
-   char cn[256];U id=0;
-   if(!rd(cls+0x18,&id,8)||!name(id,cn))return manager_scan_reject("candidate name unresolved");
-   if(kind==3)s->candidates++;
-   if(!eq(cn,kind==3?"AnalyticsManager":manager_names[kind]))continue;
+   if(flags&0x30)continue;
+   manager_class_error=0;
+   ManagerClass *mc=manager_class_get(cls);
+   if(!mc)return manager_scan_reject(manager_class_error?manager_class_error:"object metadata changed");
+   if(mc->cdo==o||mc->kind<0)continue;
+   if(mc->kind==3)s->candidates++;
+   if(!mc->matched)continue;
    U item=chunk+24ULL*(off+j);D serial=0;
    if(!rd(item+0x10,&serial,4))return manager_scan_reject("candidate serial unavailable");
-   Binding b={o,cls,item,serial,idx,sz};
+   Binding b={o,cls,item,serial,idx,mc->size};
    if(!valid_binding(b))return manager_scan_reject("candidate binding changed");
-   if(kind==3){s->analytics=b;s->identified++;}else{s->found[kind]=b;s->matches[kind]++;}
+   if(mc->kind==3){s->analytics=b;s->identified++;}else{s->found[mc->kind]=b;s->matches[mc->kind]++;}
   }
   s->cursor+=n;budget-=n;
   if(started&&perf_elapsed(started,perf_clock())>=MANAGER_SCAN_US)break;
@@ -886,7 +920,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
    int missing=!valid_binding((Binding){bound,boundcls,bounditem,boundserial,boundindex,0x830})||!valid_binding(managers[0])||!valid_binding(managers[1])||!valid_binding(managers[2]);
    unsigned cause=manager_recovery_cause(missing,reject_count,xp_source_failure)|(scan_incomplete?8u:0u);
    if(manager_scan.active||recovery_due(&manager_recovery,now,cause,context)){
-    if(!manager_scan.active){metric("XP_MANAGER_SCAN_AT_MS=",now);metric("XP_MANAGER_RECOVERY_CAUSE=",cause);metric("XP_MANAGER_RETRY_DELAY_MS=",manager_recovery.delay);}
+    if(!manager_scan.active){metric("XP_MANAGER_SCAN_AT_MS=",GetTickCount64());metric("XP_MANAGER_RECOVERY_CAUSE=",cause);metric("XP_MANAGER_RETRY_DELAY_MS=",manager_recovery.delay);}
     auto_mode=1;U started=perf_clock();int changed=scan(base);perf_finish(PERF_SCAN,started);auto_mode=0;
     if(!manager_scan.active)manager_recovery.next=GetTickCount64()+manager_recovery.delay;
     if(changed)load.next=0;
@@ -929,7 +963,7 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
   /* The sole normal dispatch point, after all worker-side recovery. */
   if(context&&!load_player_ready()){context=0;worker_context_unavailable();}
   if(game_jobs&&context&&engine_matches==1&&valid_binding(rank_engine)){diagnostic_verbose=force_dispatch;dispatch_queue_limit=load.next;dispatch_start();diagnostic_verbose=0;}
-  Sleep(100);
+  Sleep((manager_scan.active||metadata_scan.active)?1u:100u);
  }
  return 0;
 }

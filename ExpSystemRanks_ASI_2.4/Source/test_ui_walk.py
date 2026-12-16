@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 s=(root/"ui.inc").read_text()
-body=s[s.index("static int ui_panel_class("):s.index("static D style_brushes")]
+body=s[s.index("/* Reflected property lookup"):s.index("static int ui_pointer_layout(")]+s[s.index("static int ui_panel_class("):s.index("static D style_brushes")]
 mock=r'''
 #include <assert.h>
 #include <stdint.h>
@@ -41,7 +41,14 @@ static int rd(U a,void*out,U n){
  if(a==10000&&n==count*8){payload_reads++;if(mode==3)return 0;for(unsigned i=0;i<count&&i<2;i++)w64((char*)out+i*8,mode==4&&payload_reads>1&&i==1?400:slot[i]);return 1;}
  if(n==4){w32(out,d(a));return 1;}if(n==8){w64(out,q(a));return 1;}return 0;
 }
-static void reset(void){mode=0;count=2;payload_reads=header_reads=0;child[0]=200;child[1]=300;}
+#ifndef OLD_BASELINE
+static void ui_prop_cache_clear(void);
+#endif
+static void reset(void){mode=0;count=2;payload_reads=header_reads=0;child[0]=200;child[1]=300;
+#ifndef OLD_BASELINE
+ui_prop_cache_clear();
+#endif
+}
 '''
 old=mock+(root/"test_ui_walk_baseline.inc").read_text()+r'''
 int main(void){
@@ -68,5 +75,5 @@ int main(void){
 with tempfile.TemporaryDirectory() as tmp:
  for label,code in (("baseline",old),("candidate",new)):
   c=Path(tmp)/(label+".c");exe=Path(tmp)/label;c.write_text(code)
-  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
+  subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DOLD_BASELINE"] if label=="baseline" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)

@@ -100,6 +100,7 @@ static int rd(U a,void*out,U n){
 }
 static U perf_clock(void){return mode==5?++clock_calls*100000:1;}
 static U perf_elapsed(U a,U b){return b-a;}
+static __attribute__((unused)) U GetTickCount64(void){return 1000;}
 '''
 old=mock+(root/"test_metadata_scan_baseline.inc").read_text()+r'''
 int main(void){
@@ -135,8 +136,8 @@ int main(void){
  metadata_classes[32767]=(MetaClass){(Binding){0xdead,0x1,0x2,3,4,5},1,metadata_scan_epoch+1,0};
  assert(finish()==1&&rank_fn.obj==obj(0)&&metadata_classes[32767].binding.obj!=0xdead);
  reset();mode=12;assert(finish()==-1&&!rank_fn.obj);
- reset();{D oh=(D)(((0x720000>>4)^(0x720000>>17))&(META_OWNER_CACHE-1));
-  metadata_owners[oh]=(MetaOwner){0x720000,1,metadata_scan_epoch,0};
+ reset();{D set=(D)(((0x720000>>4)^(0x720000>>17))&(META_OWNER_SETS-1));
+  metadata_owners[set*META_OWNER_WAYS]=(MetaOwner){0x720000,1,metadata_scan_epoch,0};
   assert(!metadata_scan_step(1000));assert(finish()==1&&uf[0].obj==obj(2));}
  reset();MetadataScan pages={0};pages.page=capture_binding(obj(6));pages.pages=2;bound_ui=0;page_binds=0;metadata_page_requested=1;
  assert(metadata_commit(&pages,1000)&&!page_binds&&metadata_page_requested);

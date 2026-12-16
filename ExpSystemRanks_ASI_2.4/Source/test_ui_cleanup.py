@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 ui=(root/"ui.inc").read_text()
-layout=ui[ui.index("static int ui_pointer_layout("):ui.index("/* A stable null")]
+layout=ui[ui.index("/* Reflected property lookup"):ui.index("/* A stable null")]
 body=layout+ui[ui.index("static int ui_tracked_parent("):ui.index("static int ui_cleanup_needed(")]
 mock=r'''
 #include <assert.h>
@@ -17,6 +17,7 @@ static Binding row={100,10,1,1,1,64},parent={200,20,2,2,2,64},slot={300,30,3,3,3
 static Binding ui_stale_row,ui_stale_parent,umounted,upanel;
 static int remove_mode,read_fail,invalid_row,invalid_parent,removed,retired_row;
 static int layout_identity_retired(Binding b){return b.obj==100&&retired_row;}
+static int eq(const char*a,const char*b){return !strcmp(a,b);}
 static U slot_ptr=300,parent_ptr=200;
 static int valid_binding(Binding b){return b.obj&&!(b.obj==100&&invalid_row)&&!(b.obj==200&&invalid_parent);}
 static Binding capture_binding(U o){return o==300?slot:(Binding){0};}

@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 ui=(root/"ui.inc").read_text()
-body=ui[ui.index("static int ui_pointer_layout("):ui.index("static U ui_parent(")]
+body=ui[ui.index("/* Reflected property lookup"):ui.index("static U ui_parent(")]
 mock=r'''
 #include <assert.h>
 #include <stdint.h>
@@ -12,12 +12,13 @@ mock=r'''
 #include <string.h>
 typedef uint32_t D;typedef uint64_t U;
 typedef struct {U obj,cls,item;D serial,index,size;} Binding;
-static D mode,prop_reads,ptr_reads,owner_validations;
+static D mode,prop_reads,ptr_reads,owner_validations,lookup_calls;
 static int object_valid(U o){return o==0x1000||o==0x2000||o==0x3000;}
 static Binding capture_binding(U o){
  if(!object_valid(o))return (Binding){0};
  return (Binding){o,0x4000,o+0x100,1,(D)o,128};
 }
+static int eq(const char*a,const char*b){return !strcmp(a,b);}
 static int valid_binding(Binding b){
  if(!b.obj)return 0;
  if(b.obj==0x1000&&mode==7&&++owner_validations==2)return 0;
@@ -25,6 +26,7 @@ static int valid_binding(Binding b){
  return 1;
 }
 static U findprop(U cls,const char*pn){
+ lookup_calls++;
  if(cls!=0x4000||strcmp(pn,"WidgetTree"))return 0;
  prop_reads++;
  return mode==6&&prop_reads>1?0x6000:0x5000;
@@ -43,7 +45,14 @@ static int rd(U a,void*out,U n){
 }
 static U q(U a){U v=0;rd(a,&v,8);return v;}
 static D d(U a){D v=0;rd(a,&v,4);return v;}
-static void reset(D m){mode=m;prop_reads=ptr_reads=owner_validations=0;}
+#ifndef PRIOR
+static void ui_prop_cache_clear(void);
+#endif
+static void reset(D m){mode=m;prop_reads=ptr_reads=owner_validations=lookup_calls=0;
+#ifndef PRIOR
+ui_prop_cache_clear();
+#endif
+}
 '''
 checks=r'''
 int main(void){
@@ -67,7 +76,11 @@ int main(void){
 #ifdef PRIOR
  puts("BASELINE NEGATIVE REPRO: UI property read admits failed offset, wrapping extent, torn pointer, replaced property and stale owner/child");
 #else
- puts("PASS actual UI property reader: checked metadata/extent, stable pointer and binding, failure/recovery");
+ reset(0);assert(ui_ptr(0x1000,"WidgetTree")==0x2000&&lookup_calls==2);
+ assert(ui_ptr(0x1000,"WidgetTree")==0x2000&&lookup_calls==2);
+ reset(0);assert(!ui_ptr(0x1000,"NoSuchProperty")&&lookup_calls==1);
+ assert(!ui_ptr(0x1000,"NoSuchProperty")&&lookup_calls==2);
+ puts("PASS actual UI property reader: checked metadata/extent, stable pointer and binding, failure/recovery, repeated class/property resolved once and failed lookup not cached");
 #endif
 }
 '''

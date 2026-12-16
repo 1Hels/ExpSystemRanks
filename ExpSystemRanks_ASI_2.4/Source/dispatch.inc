@@ -80,6 +80,9 @@ static int rank_poll_due(U now,int force){
 static int dispatch_followup_ready(void){
  return GetTickCount64()<dispatch_deadline&&dispatch_context_ready()&&GetTickCount64()<dispatch_deadline;
 }
+static __attribute__((unused)) int dispatch_lease_left_ms(void){
+ U now=GetTickCount64();return now<dispatch_deadline?(int)(dispatch_deadline-now):0;
+}
 static int dispatch_rank_followup_ready(void){
  return GetTickCount64()<dispatch_deadline&&dispatch_rank_context_ready()&&GetTickCount64()<dispatch_deadline;
 }

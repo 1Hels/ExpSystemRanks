@@ -58,6 +58,7 @@ static int rd(U a,void*out,U n){
  if(a>=chunk&&a<chunk+24ULL*count&&n%24==0){chunk_reads++;objects_read+=n/24;if(fail_read)return 0;D first=(D)((a-chunk)/24);
   for(unsigned k=0;k<(duplicate?5:4);k++)if(ix(k)>=first&&ix(k)<first+n/24)w64((char*)out+24ULL*(ix(k)-first),obj(k));
   return 1;}
+ if(n==16){for(unsigned k=0;k<5;k++)if(a==obj(k)+8){w32((char*)out,0);w32((char*)out+4,ix(k));w64((char*)out+8,cls(k));return 1;}return 0;}
  if(n==4){w32(out,d(a));return 1;}if(n==8){w64(out,q(a));return 1;}return 0;
 }
 '''
@@ -66,7 +67,11 @@ int main(void){assert(scan(0x10000)&&bound==obj(3)&&objects_read==8192);
  puts("BASELINE NEGATIVE REPRO: actual source scan reads full 8192-item registry in one worker iteration");}
 '''
 new=mock+body+r'''
-static void reset(void){manager_scan=(ManagerScan){0};bound=0;for(int i=0;i<3;i++)managers[i]=(Binding){0};objects_read=chunk_reads=holds=clock_mode=fail_name=fail_read=duplicate=clock_calls=0;scan_incomplete=0;count=8192;chunk=0x200000;header_reads=bad_header_at=bad_header_mode=0;}
+static void reset(void){manager_scan=(ManagerScan){0};bound=0;for(int i=0;i<3;i++)managers[i]=(Binding){0};objects_read=chunk_reads=holds=clock_mode=fail_name=fail_read=duplicate=clock_calls=0;scan_incomplete=0;count=8192;chunk=0x200000;header_reads=bad_header_at=bad_header_mode=0;
+#ifndef PRIOR_HEADER
+manager_class_cache_clear();
+#endif
+}
 int main(void){
  reset();assert(!scan(0x10000)&&manager_scan.active&&objects_read==4096&&!bound&&!managers[0].obj);
  assert(scan(0x10000)&&!manager_scan.active&&bound==obj(3)&&managers[0].obj==obj(0)&&objects_read==8192);

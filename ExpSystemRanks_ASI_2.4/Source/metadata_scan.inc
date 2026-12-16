@@ -2,11 +2,15 @@
    and rank. No candidate bindings are published during a partial pass.
    F7 requests this same staged pass; no separate publication path. */
 static Binding load_pc_hint;static D load_pc_offset;static int load_early_conflict;
-#define META_CACHE 32768u
+#define META_CACHE_WAYS 4u
+#define META_CACHE_SETS 16384u
+#define META_CACHE (META_CACHE_SETS*META_CACHE_WAYS)
 #define META_ITEMS 4096u
 #define META_US 60000u
 typedef struct {Binding binding;U name_id;D epoch;unsigned type;} MetaClass;
-#define META_OWNER_CACHE 8192u
+#define META_OWNER_WAYS 4u
+#define META_OWNER_SETS 4096u
+#define META_OWNER_CACHE (META_OWNER_SETS*META_OWNER_WAYS)
 typedef struct {U owner,id;D epoch;unsigned flags;} MetaOwner;
 static MetaOwner metadata_owners[META_OWNER_CACHE];
 typedef struct {
@@ -18,16 +22,18 @@ typedef struct {
 } MetadataScan;
 static MetadataScan metadata_scan;
 static MetaClass metadata_classes[META_CACHE];
+static unsigned metadata_class_clock,metadata_owner_clock;
 static D metadata_scan_epoch;
 static int metadata_reject(const char *why){
  metadata_scan.active=0;str("METADATA_PASS_REJECT ");str(why);str("\r\n");return -1;
 }
 static int metadata_class_type_depth(U cls,unsigned *out,int depth){
  if(!cls||depth>=32)return 0;
- D h=(D)(((cls>>4)^(cls>>19))&(META_CACHE-1));
- MetaClass *c=&metadata_classes[h];
+ D set=(D)(((cls>>4)^(cls>>19))&(META_CACHE_SETS-1));
+ MetaClass *base=&metadata_classes[set*META_CACHE_WAYS],*c=0;
+ for(unsigned w=0;w<META_CACHE_WAYS;w++)if(base[w].binding.obj==cls){c=&base[w];break;}
  U id=0;
- if(c->binding.obj==cls){
+ if(c){
   if(c->epoch==metadata_scan_epoch){*out=c->type;return 1;}
   if(!rd(cls+0x18,&id,8))return 0;
   if(c->name_id==id){c->epoch=metadata_scan_epoch;*out=c->type;return 1;}
@@ -47,7 +53,11 @@ static int metadata_class_type_depth(U cls,unsigned *out,int depth){
   if(super&&super!=cls){unsigned st=0;if(!metadata_class_type_depth(super,&st,depth+1))return 0;if(st==3)t=3;}
  }
  if(!valid_binding(b))return 0;
- c=&metadata_classes[h];*c=(MetaClass){b,id,metadata_scan_epoch,t};*out=t;return 1;
+ MetaClass *slot=c;
+ if(!slot)for(unsigned w=0;w<META_CACHE_WAYS;w++)if(!base[w].binding.obj){slot=&base[w];break;}
+ if(!slot)for(unsigned w=0;w<META_CACHE_WAYS;w++)if(base[w].epoch!=metadata_scan_epoch){slot=&base[w];break;}
+ if(!slot)slot=&base[(metadata_class_clock++)&(META_CACHE_WAYS-1)];
+ *slot=(MetaClass){b,id,metadata_scan_epoch,t};*out=t;return 1;
 }
 static int metadata_class_type(U cls,unsigned *out){return metadata_class_type_depth(cls,out,0);}
 static unsigned metadata_owner_flags(const char*own){
@@ -68,19 +78,23 @@ static int metadata_collect(MetadataScan *s,U o,D index){
  if(t==1){
   char fn[256],own[256];U owner=from(ob+0x20);int wanted_fn=0;
   if(!owner)return 0;
-  D oh=(D)(((owner>>4)^(owner>>17))&(META_OWNER_CACHE-1));
-  MetaOwner *oc=&metadata_owners[oh];
+  D set=(D)(((owner>>4)^(owner>>17))&(META_OWNER_SETS-1));
+  MetaOwner *base=&metadata_owners[set*META_OWNER_WAYS],*oc=0;
+  for(unsigned w=0;w<META_OWNER_WAYS;w++)if(base[w].owner==owner){oc=&base[w];break;}
   unsigned of;
-  if(oc->owner==owner&&oc->epoch==metadata_scan_epoch)of=oc->flags;
+  if(oc&&oc->epoch==metadata_scan_epoch)of=oc->flags;
   else{
    U oid=0;if(!rd(owner+0x18,&oid,8))return 0;
-   if(oc->owner==owner&&oc->id==oid)of=oc->flags;
+   if(oc&&oc->id==oid)of=oc->flags;
    else{
     if(!objname(owner,own))return 0;
     of=metadata_owner_flags(own);
+    if(!oc)for(unsigned w=0;w<META_OWNER_WAYS;w++)if(!base[w].owner){oc=&base[w];break;}
+    if(!oc)for(unsigned w=0;w<META_OWNER_WAYS;w++)if(base[w].epoch!=metadata_scan_epoch){oc=&base[w];break;}
+    if(!oc)oc=&base[(metadata_owner_clock++)&(META_OWNER_WAYS-1)];
     *oc=(MetaOwner){owner,oid,metadata_scan_epoch,of};
    }
-   oc->epoch=metadata_scan_epoch;
+   if(oc)oc->epoch=metadata_scan_epoch;
   }
   if(!of)return 1;
   if(!objname(o,fn))return 0;
@@ -121,16 +135,18 @@ static int metadata_collect(MetadataScan *s,U o,D index){
 }
 static int metadata_unique(Binding b,D n){return n!=1||valid_binding(b);}
 static int metadata_same(Binding a,Binding b){return a.obj==b.obj&&a.cls==b.cls&&a.item==b.item&&a.serial==b.serial&&a.index==b.index&&a.size==b.size;}
+static unsigned metadata_commit_reason;
 static int metadata_commit(MetadataScan *s,U now){
- U cdo=0,owner=0;
- if(!metadata_unique(s->pc,s->pcs)||!metadata_unique(s->pawn,s->pcs)||
-    (s->pcs==1&&!ui_controller_valid(s->pc,s->pawn,s->poff))||
-    !metadata_unique(s->hint,s->hints)||!metadata_unique(s->engine,s->engines)||
-    !metadata_unique(s->manager,s->managers_found)||!metadata_unique(s->getrank,s->rank_count)||
-    !metadata_unique(s->command,s->command_count)||!metadata_unique(s->page,s->pages))return 0;
- for(unsigned i=0;i<UF_COUNT;i++)if(!metadata_unique(s->functions[i],s->function_count[i]))return 0;
- for(unsigned i=0;i<3;i++)if(!metadata_unique(s->mcm[i],s->mcm_count[i]))return 0;
- if(s->command_count==1&&(!rd(s->command.obj+0x20,&owner,8)||!owner||!rd(owner+0x110,&cdo,8)))return 0;
+ (void)now;U cdo=0,owner=0;metadata_commit_reason=0;
+ if(!metadata_unique(s->pc,s->pcs)||!metadata_unique(s->pawn,s->pcs)){metadata_commit_reason=1;return 0;}
+ if(s->pcs==1&&!ui_controller_valid(s->pc,s->pawn,s->poff)){metadata_commit_reason=2;return 0;}
+ if(!metadata_unique(s->hint,s->hints)||!metadata_unique(s->engine,s->engines)||
+    !metadata_unique(s->manager,s->managers_found)){metadata_commit_reason=3;return 0;}
+ if(!metadata_unique(s->getrank,s->rank_count)||
+    !metadata_unique(s->command,s->command_count)||!metadata_unique(s->page,s->pages)){metadata_commit_reason=4;return 0;}
+ for(unsigned i=0;i<UF_COUNT;i++)if(!metadata_unique(s->functions[i],s->function_count[i])){metadata_commit_reason=16+i;return 0;}
+ for(unsigned i=0;i<3;i++)if(!metadata_unique(s->mcm[i],s->mcm_count[i])){metadata_commit_reason=0x100+i;return 0;}
+ if(s->command_count==1&&(!rd(s->command.obj+0x20,&owner,8)||!owner||!rd(owner+0x110,&cdo,8))){metadata_commit_reason=0x200;return 0;}
  /* Single worker publication, never during an in-flight game callback. */
  rank_pc=s->pcs==1?s->pc:(Binding){0};rank_pawn=s->pcs==1?s->pawn:(Binding){0};rank_pawn_offset=s->pcs==1?s->poff:0;pc_matches=s->pcs;
  rank_fn=s->rank_count==1?s->getrank:(Binding){0};fn_matches=s->rank_count;
@@ -142,7 +158,7 @@ static int metadata_commit(MetadataScan *s,U now){
  for(unsigned i=0;i<UF_COUNT;i++){uf[i]=s->function_count[i]==1?s->functions[i]:(Binding){0};uf_matches[i]=s->function_count[i];}
  Binding new_mcm=s->mcm_count[0]==1?s->mcm[0]:(Binding){0};
  if(mcm_matches!=s->mcm_count[0]||!metadata_same(mcm_manager,new_mcm)){
-  mcm_reset_candidates();if(new_mcm.obj)metric("XP_MCM_DISCOVERED_AT_MS=",now);
+  mcm_reset_candidates();if(new_mcm.obj)metric("XP_MCM_DISCOVERED_AT_MS=",GetTickCount64());
  }
  mcm_manager=new_mcm;mcm_matches=s->mcm_count[0];
  mcm_sub_matches=s->mcm_count[1];mcm_subsystem=mcm_sub_matches==1?s->mcm[1]:(Binding){0};
@@ -202,6 +218,6 @@ static int metadata_scan_step(U now){
  D finalmax=u32(hdr+16),finalnum=u32(hdr+20),finalmc=u32(hdr+24),finalnc=u32(hdr+28);
  if(!finalnum||finalnum>finalmax||finalmax>16000000||!finalnc||finalnc>finalmc||finalmc>1024||(U)finalnc*65536<finalnum)return metadata_reject("registry layout changed before publish");
  if(u32(hdr+20)>s->limit)return 0;
- if(!metadata_commit(s,now))return metadata_reject("candidate identity changed before publish");
- s->active=0;metric("METADATA_PASS_COMPLETE=",now);return 1;
+ if(!metadata_commit(s,now)){metric("METADATA_COMMIT_REASON=",metadata_commit_reason);return metadata_reject("candidate identity changed before publish");}
+ s->active=0;metric("METADATA_PASS_COMPLETE=",GetTickCount64());return 1;
 }

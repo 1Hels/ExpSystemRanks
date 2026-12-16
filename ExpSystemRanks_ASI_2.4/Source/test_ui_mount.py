@@ -18,10 +18,12 @@ static Binding uf[UF_COUNT],upanel={50},utree={51},usample={52,53},umounted,uran
 static int ui_job=1,ui_result,ui_attempted,ui_job_ready=1,ui_rebind_requested,layout_done;
 static D style_brushes,style_colors,style_fallbacks,layout_cooldown;
 static U ui_jobxp=123;
+static unsigned ui_create_fail;
 static U next=100,attached[64];
 static unsigned count,creates,step,fail,binds,layouts,icons,cleanup_block,after_attach_failure,side_effect_failure,owner_lost,update_fail;
 static unsigned lease_lost,lease_expire_at,expire_on_attach,expire_on_icon;
 static int dispatch_followup_ready(void){return !lease_lost;}
+static int dispatch_lease_left_ms(void){return lease_lost?0:3000;}
 static int pass(void){++step;if(lease_expire_at==step)lease_lost=1;return step!=fail;}
 static Binding capture_binding(U o){return (Binding){o,53,o+1000,1,1,128};}
 static int valid_binding(Binding b){return b.obj!=0;}
@@ -147,3 +149,50 @@ with tempfile.TemporaryDirectory() as tmp:
   c.write_text(mock+source+lease_checks)
   subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",*(["-DPRIOR_LEASE"] if label=="prior_lease" else []),str(c),"-o",str(exe)],check=True)
   subprocess.run([str(exe)],check=True)
+
+# Actual ui_create admission stages: each engine-level guard is exercised
+# separately, and the success path must return the created widget.
+create_source=s[s.index("static U ui_create(U pc,U cls){"):s.index("/* W_Text_C wraps")]
+create_mock=r'''
+#include <assert.h>
+#include <stdio.h>
+#include <stdint.h>
+typedef uint32_t D;typedef uint64_t U;
+typedef struct {U obj,cls,item;D serial,index,size;} Binding;
+enum{UF_CREATE};
+static Binding uf[1]={{77,88,99,1,2,3}};static unsigned ui_create_fail,stage;
+static int ui_fn_ok(int i){assert(i==0);return stage!=1;}
+static int valid_binding(Binding b){assert(b.obj==77);return stage!=2;}
+static U ui_cdo(int i){assert(i==0);return stage==3?0:50;}
+static int owner_matches(U a,U b){return stage!=4&&a==b;}
+static int native_process_call(U o,U f,void*p){
+ if(stage==5)return 0;
+ ((U*)p)[3]=60;return 1;
+}
+static int object_valid(U o){return o!=0&&stage!=6;}
+static U q(U a){
+ if(a==60+0x10)return stage==7?61:88;
+ if(a==50+0x10)return 88;
+ if(a==77+0x20)return 88;
+ return 0;
+}
+'''
+create_checks=r'''
+int main(void){
+ stage=1;assert(!ui_create(50,88)&&ui_create_fail==1);
+ stage=2;assert(!ui_create(50,88)&&ui_create_fail==1);
+ stage=3;assert(!ui_create(50,88)&&ui_create_fail==2);
+ stage=4;assert(!ui_create(50,88)&&ui_create_fail==3);
+ stage=5;assert(!ui_create(50,88)&&ui_create_fail==4);
+ stage=6;assert(!ui_create(50,88)&&ui_create_fail==5);
+ stage=7;assert(!ui_create(50,88)&&ui_create_fail==6);
+ stage=0;assert(ui_create(50,88)==60&&ui_create_fail==0);
+ puts("PASS actual ui_create admission: signature/binding, CDO, owner, native entry, returned object and class guard plus success");
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory() as tmp:
+ c=Path(tmp)/"create.c";exe=Path(tmp)/"create"
+ c.write_text(create_mock+create_source+create_checks)
+ subprocess.run(["clang","-O1","-g","-fsanitize=address,undefined",str(c),"-o",str(exe)],check=True)
+ subprocess.run([str(exe)],check=True)
