@@ -119,3 +119,11 @@ Owner explicitly directed continuation without the five-configuration archive; n
 - Неподтверждённый край: ранний возврат `mcm.inc:243` доверяет кэшу заголовков Pending/Save при `mcm_clean_done&&!live.old`; in-place замена строки при том же `num/cap/data` не продемонстрирована как достижимая production-последовательность. Код не менялся, тест «на всякий случай» не добавлялся. Реальные UE ABI и игровые сценарии по-прежнему не проверены офлайн.
 - Блокеры без изменений: A07/D01, A08/D02, D03, D04, Q05/D05, ESR-059; G01–G05, P02, R01/R02 — NOT RUN. ESR-006/007/037/058 не закрыты.
 - Отчёт: [2026-12-16-production-source-audit-checkpoint.md](results/2026-12-16-production-source-audit-checkpoint.md).
+
+## 2026-12-16 — ESR-060: CI-триггер аудита для упаковываемых ASI-ресурсов
+
+**Прогресс:** 68/100 → 68/100; до боевого теста 66/75 (88%); стадия 4/7, завершено 3/7; рекомендуемый уровень размышлений — высокий. Новых баллов нет: исправлен шлюз доказательств, игровой код, баланс, MCM/UI и runtime-бинарники не менялись.
+
+- ESR-060 P1 зарегистрирован в [реестре](DEFECT_REGISTER.md) и [Issue #11](https://github.com/1Hels/ExpSystemRanks/issues/11) до исправления. Причина: `esr-quality-audit.yml` запускается по явному allowlist, в котором не было `ExpSystemRanks_ASI_2.4/Stalker2/**` и корневых `OOZ_COPYING.txt`/`THIRD_PARTY_NOTICES.md`; `build-esr-asi.yml` такие изменения упаковывает, но выполняет только `run_tests.sh` и `audit_runtime.py`, без `audit_mcm_asset.py` и `audit_distribution.py`.
+- Fail-before: новый `quality/verify_ci_triggers.py` на реальном workflow дал 8 `MISSING` (иконки, cooked MCM pak, установочный `main.lua`, `DCR_platform.txt`, notices, сам checker) и exit 1. Исправление: фильтр расширен до `ExpSystemRanks_ASI_2.4/**`, checker добавлен в workflow и список путей. Локальный PASS: 37 входов, 24 шаблона, exact-path положительный контроль, narrow-path отрицательный контроль (36 missing); YAML parse PASS.
+- CI на точном SHA — pending; статус FIXED-SOURCE локально, не CLOSED. Отчёт: [2026-12-16-ESR-060-ci-trigger-gap.md](results/2026-12-16-ESR-060-ci-trigger-gap.md).

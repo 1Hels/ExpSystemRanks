@@ -3,8 +3,9 @@
 **Дата:** 2026-12-16
 **Ветка:** `dev/2.6.1-quality-audit`
 **HEAD регистрации:** `a22e80cb1b8689ebb0a3d8a2ec598bcc89ef0944`
-**Статус:** REPRO/CODE (статическая конфигурация); FIXED-SOURCE ожидает CI; не CLOSED
+**Статус:** REPRO/CODE (статическая конфигурация); FIXED-SOURCE локально, ожидает CI; не CLOSED
 **Приоритет:** P1 для шлюза доказательств и упаковки; это не игровой runtime-дефект
+**Issue:** [#11](https://github.com/1Hels/ExpSystemRanks/issues/11)
 
 ## Симптом
 
@@ -69,6 +70,22 @@ missing: [
    контроль ( workflow без широкого пути должен быть отклонён).
 3. Добавить шаг проверки в `esr-quality-audit.yml` и сам скрипт в список путей.
 4. Не менять игровой код, баланс, MCM-политику, UI и runtime-бинарники.
+
+## Локальное подтверждение исправления
+
+До исправления новый `quality/verify_ci_triggers.py` на реальном workflow дал
+8 строк `MISSING` (включая сам проверяющий скрипт) и exit 1. После расширения
+фильтра и добавления скрипта:
+
+```
+PASS CI trigger coverage: 37 audited inputs matched by 24 patterns;
+exact-path positive control and narrow-path negative control (36 missing)
+behaved as required
+```
+
+YAML-файл разбирается Python `yaml.safe_load` без ошибок. Изменены только
+`.github/workflows/esr-quality-audit.yml` и `quality/`-проверки; игровой код,
+runtime-бинарники и упаковочный workflow не менялись.
 
 ## Регрессия и критерий закрытия
 

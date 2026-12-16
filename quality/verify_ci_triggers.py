@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Guard the acceptance workflow trigger allowlist against audited inputs.
+
+`esr-quality-audit.yml` runs only when a push matches its `on.push.paths`.
+An omitted packaged asset or evidence input silently bypasses the audit.
+This check evaluates the checked-in workflow patterns directly; it does not
+simulate GitHub event delivery and does not prove runtime behavior.
+"""
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/esr-quality-audit.yml"
+
+REQUIRED = {
+    "acceptance harness": [
+        "quality/audit_runtime.py",
+        "quality/audit_coverage.py",
+        "quality/audit_case_manifest.json",
+        "quality/fixtures/dispatch_alpha2_admission.c",
+    ],
+    "legacy suite": [
+        "ExpSystemRanks_ASI_2.4/Source/run_tests.sh",
+        "ExpSystemRanks_ASI_2.4/Source/test_dispatch_publish.py",
+        "quality/legacy_execution_manifest.json",
+    ],
+    "historical Lua": [
+        "ExpSystemRanks_UE4SS_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/main.lua",
+        "quality/lua_history_case_manifest.json",
+    ],
+    "MCM assets": [
+        "ExpSystemRanks_2.0_and_2.1/ExpSystemRanks_2.1/MCM_Blueprint.txt",
+        "ExpSystemRanks_2.0_and_2.1/ExpSystemRanks_2.1/MCM_Settings.csv",
+        "ExpSystemRanks_ASI_2.4/Stalker2/Content/Paks/~mods/ExpSystemRanksMCMStalker2-Windows-NewContent.pak",
+        "ExpSystemRanks_UE4SS_2.4/Stalker2/Content/Paks/~mods/ExpSystemRanksMCMStalker2-Windows-NewContent.pak",
+    ],
+    "distribution assets": [
+        "ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRIcons/1.png",
+        "ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/DCR_platform.txt",
+        "ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/main.lua",
+        "ExpSystemRanks_ASI_2.4/Stalker2/Content/Paks/~mods/ExpSystemRanksMCMStalker2-Windows-NewContent.utoc",
+        "ExpSystemRanks_ASI_2.4/OOZ_COPYING.txt",
+        "ExpSystemRanks_ASI_2.4/THIRD_PARTY_NOTICES.md",
+    ],
+    "source and policy": [
+        "ExpSystemRanks_ASI_2.4/Source/probe.c",
+        "ExpSystemRanks_ASI_2.4/Source/death_reader.c",
+        "ExpSystemRanks_ASI_2.4/Source/asi_loader.c",
+        "ExpSystemRanks_ASI_2.4/Source/ue4ss_loader.c",
+        "ExpSystemRanks_ASI_2.4/Source/mcm_policy.inc",
+    ],
+    "evidence tools": [
+        "quality/audit_legacy_coverage.py",
+        "quality/audit_lua_history.py",
+        "quality/audit_mcm_asset.py",
+        "quality/audit_ownership.py",
+        "quality/audit_static.py",
+        "quality/audit_distribution.py",
+        "quality/verify_vortex_archive.py",
+        "quality/verify_source_archive.py",
+        "quality/summarize_game_log.py",
+        "quality/summarize_perf_log.py",
+        "quality/Measure-ESRProcess.ps1",
+        "quality/verify_ci_triggers.py",
+        ".github/workflows/esr-quality-audit.yml",
+    ],
+}
+
+
+def parse_paths(text):
+    start = text.index("  push:")
+    block = text[start:text.index("permissions:", start)]
+    return re.findall(r"^\s*-\s*'([^']+)'\s*$", block, re.M)
+
+
+def glob_to_regex(pattern):
+    out = []
+    i = 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if ch == "*":
+            if i + 1 < len(pattern) and pattern[i + 1] == "*":
+                out.append(".*")
+                i += 2
+                if i < len(pattern) and pattern[i] == "/":
+                    i += 1
+            else:
+                out.append("[^/]*")
+                i += 1
+        elif ch == "?":
+            out.append("[^/]")
+            i += 1
+        else:
+            out.append(re.escape(ch))
+            i += 1
+    return re.compile("^" + "".join(out) + "$")
+
+
+def missing(patterns, required):
+    compiled = [glob_to_regex(p) for p in patterns]
+    return [entry for entry in required if not any(rx.match(entry[1]) for rx in compiled)]
+
+
+def check(text, required):
+    patterns = parse_paths(text)
+    if not patterns:
+        raise ValueError("workflow has no quoted on.push.paths entries")
+    return patterns, missing(patterns, required)
+
+
+def main():
+    entries = [(group, path) for group, paths in REQUIRED.items() for path in paths]
+    actual_text = WORKFLOW.read_text(encoding="utf-8")
+    patterns, absent = check(actual_text, entries)
+    if absent:
+        print(f"FAIL CI trigger coverage: {len(absent)} audited inputs are not matched", flush=True)
+        for group, path in absent:
+            print(f"  MISSING {path} ({group})", flush=True)
+        return 1
+
+    # Positive control for the matcher itself, independent of the real list.
+    exact = list(dict.fromkeys(path for _, path in entries))
+    if missing(exact, entries):
+        print("FAIL CI trigger coverage: exact-path positive control was not matched", flush=True)
+        return 1
+
+    # Negative control: a workflow with only one narrow path must be rejected.
+    narrow = "on:\n  push:\n    paths:\n      - 'quality/audit_runtime.py'\npermissions:\n  contents: read\n"
+    _, rejected = check(narrow, entries)
+    if not rejected:
+        print("FAIL CI trigger coverage: negative control was not rejected", flush=True)
+        return 1
+
+    print(
+        f"PASS CI trigger coverage: {len(entries)} audited inputs matched by "
+        f"{len(patterns)} patterns; exact-path positive control and narrow-path negative "
+        f"control ({len(rejected)} missing) behaved as required",
+        flush=True,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

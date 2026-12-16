@@ -17,6 +17,7 @@ on:
       - 'quality/verify_source_archive.py'
       - 'quality/audit_static.py'
       - 'quality/audit_mcm_asset.py'
+      - 'quality/verify_ci_triggers.py'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Blueprint.txt'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Settings.csv'
       - 'ExpSystemRanks_2.0_and_2.1/**/Stalker2/Content/Paks/**'
@@ -24,7 +25,7 @@ on:
       - 'quality/lua_history_case_manifest.json'
       - 'ExpSystemRanks_UE4SS_2.4/**'
       - 'quality/fixtures/**'
-      - 'ExpSystemRanks_ASI_2.4/Source/**'
+      - 'ExpSystemRanks_ASI_2.4/**'
       - '.github/workflows/esr-quality-audit.yml'
 permissions:
   contents: read
@@ -36,6 +37,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Verify acceptance workflow trigger coverage
+        run: python3 quality/verify_ci_triggers.py
       - name: Toolchain
         run: |
           sudo apt-get update
