@@ -19,7 +19,6 @@ typedef struct {
 static MetadataScan metadata_scan;
 static MetaClass metadata_classes[META_CACHE];
 static D metadata_scan_epoch;
-static void metadata_cache_clear(void){for(D i=0;i<META_CACHE;i++){metadata_classes[i].binding.obj=0;metadata_classes[i].epoch=0;}}
 static int metadata_reject(const char *why){
  metadata_scan.active=0;str("METADATA_PASS_REJECT ");str(why);str("\r\n");return -1;
 }
