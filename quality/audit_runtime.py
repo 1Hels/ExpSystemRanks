@@ -5,9 +5,15 @@ evidence of an unmet contract, not an expected-pass regression test.
 """
 from pathlib import Path
 from audit_coverage import verify_coverage
+from verify_build_marker import read_provenance
 import tempfile, subprocess, re, json, os, sys
 root=Path(__file__).resolve().parents[1]
 src=root/"ExpSystemRanks_ASI_2.4"/"Source"
+runtime_version, build_stage = read_provenance(src/"adapter_provenance.h")
+def c_string(value):
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+export_version = c_string(runtime_version)
+export_stage = c_string(build_stage)
 p=(src/"probe.c").read_text()
 results=[]
 def section(a,b):
@@ -206,7 +212,7 @@ static int frame_recheck(U o,const U*g,D n,D a,D b,D c,const U*e){(void)o;(void)
 static int death_adjust(U base,D rate,U*out){if(rate&&!death_ready)return 0;death_total=deaths*rate;*out=base>death_total?base-death_total:0;return 1;}
 '''
 progression_mock=progression_mock.replace("/* ACTUAL_EXPORT_INSERT */",'#include "rank_policy.inc"\n'+export_fn)
-run("progression",progression_mock+"\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',progression])+r'''
+progression_code=(progression_mock+"\n".join([line("static int eq("),line("static int prefix("),line("static int suffix("),line("static D mutant_reward("),'#include "named_catalog.inc"',line("static D npc_reward("),'#include "xp_gate.inc"',progression])+r'''
 static void sample(void){
  U g[14]={0},counts[18]={0};g[1]=2;g[10]=2;g[8]=1;g[9]=1;g[12]=1;g[11]=2;g[3]=5000;
  for(D i=0;i<18;i++)ids[i]=100+i;counts[3]=1;keys[0]=ids[3];keys[1]=999;vals[0]=vals[1]=1;
@@ -231,15 +237,17 @@ int main(void){
  before=exports;artifact_count=5;fail_write=1;sample();fail_write=0;sample();
  check("EXP-02",exports>=before+2&&emitted==595,"failed actual state WriteFile retries unchanged candidate");
  check("EXP-03",strstr(temp_text,"concurrent callback diagnostic")==0,"diagnostic writes never enter state payload");
- check("META-01",strstr(temp_text,"edition=unknown\r\nversion=2.6.1\r\nbuild_stage=audit\r\n")!=0&&strstr(temp_text,"format_version=1\r\n"),"export explicitly distinguishes unknown adapter and audit version without changing format");
+ check("META-01",strstr(temp_text,"edition=unknown\r\n" "version=__ESR_EXPORT_VERSION__\r\n" "build_stage=__ESR_EXPORT_STAGE__\r\n")!=0&&strstr(temp_text,"format_version=1\r\n"),"export explicitly distinguishes unknown adapter and source version/stage without changing format");
  check("META-02",adapter_claim(ESR_ADAPTER_UE4SS)&&!adapter_claim(ESR_ADAPTER_ASI),"adapter provenance cannot change after first admission");export_state(lastframe,1);
- check("META-03",strstr(temp_text,"edition=UE4SS\r\nversion=2.6.1\r\n")!=0,"actual export reports UE4SS instead of hardcoded ASI");
+ check("META-03",strstr(temp_text,"edition=UE4SS\r\n" "version=__ESR_EXPORT_VERSION__\r\n")!=0,"actual export reports UE4SS instead of hardcoded ASI");
  unsigned prior_checks=frame_checks;sample();check("FRAME-01",frame_checks==prior_checks,"unchanged committed XP avoids second frame-wide read");
  artifact_count=6;frame_match=0;sample();check("FRAME-02",hold&&lastxp==595&&source_failure==0x400,"changed frame cannot commit when cross-source recheck rejects");
  frame_match=1;for(int i=0;i<4;i++)sample();check("FRAME-03",!hold&&lastxp==655,"four stable frames restore correct XP after incoherent read");
  return 0;
 }
 ''')
+progression_code=progression_code.replace("__ESR_EXPORT_VERSION__",export_version).replace("__ESR_EXPORT_STAGE__",export_stage)
+run("progression",progression_code)
 
 
 # Actual pre-recheck progression under a frame mismatch; no candidate helper substituted.
