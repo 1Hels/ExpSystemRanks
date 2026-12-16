@@ -116,6 +116,18 @@ YAML-разбор обоих workflow. Runtime-каталоги локально
 - Release workflow run `49771832596` skipped на audit-ветке; фактическая публикация artifact не выполнялась.
 - Дополнительный security screen run `49771832613` (source-screen job `153332300122`, binary-screen job `153332299458`) SUCCESS, потому что изменились `Source/package_alpha5.sh` и новый `Source/package_source.sh`.
 
+Дополнение (follow-up) `59b900863c23ff834e16695682362a15edc4e762`: корневые документы
+исходного архива (`RELEASE-2.5.md`, `CHANGELOG-2.5.md`, `RELEASE-2.6.md`,
+`CHANGELOG-2.6.md`, `AGENTS.md`) добавлены в `on.push.paths` quality-audit и в
+`REQUIRED` проверки `verify_ci_triggers.py`, потому что новый dry-run staging
+копирует и проверяет их. [CI 49772722238](https://github.com/1Hels/ExpSystemRanks/actions/runs/49772722238),
+SHA `59b900863c23ff834e16695682362a15edc4e762`: audit job `153335333820` и
+windows-perf-capture `153335334307` SUCCESS; журнал 10:15:11Z
+`PASS CI trigger coverage: 46 audited inputs matched by 31 patterns ... (45 missing)`;
+10:17:19Z dry-run staging снова дал ASI 22, UE4SS 24, source 304,
+`structure_and_hashes: PASS`; 672/0/0, 99 legacy, 80 Lua, четыре бинарника
+побайтно воспроизведены. Release workflow skipped, upload не выполнялся.
+
 Это HOST-PASS шлюза staging/доказательств, не GAME-PASS и не разрешение на release.
 
 ## Регрессия и критерий закрытия
