@@ -294,3 +294,13 @@ Owner explicitly directed continuation without the five-configuration archive; n
 **Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
 
 - Владелец прислал оба лога BT9: ASI (`ExpSystemRanks — копия (2).log`, 436 строк) и UE4SS (`ExpSystemRanks.log`, 387 строк; UE4SS.log подтверждает Lua-мод `ExpSystemRanks` и bootstrap). Оба на GOG 2.1: UI/лейаут/язык/MCM/XP/ранг работают; открытие/закрытие КПК без cause=64-циклов (ESR-070 подтверждён). Осталась только Steam 2.1 ASI/UE4SS; при отсутствии Steam — внешний блокер.
+
+
+## 2026-12-16 — ESR-071 (Steam 2.1.1) исправлен, Battle Test 10
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Steam-версия игры обновлена до 2.1.1; BT9 отклонялся как `UNKNOWN_LAYOUT` (динамический discovery и ASI preflight проходили). Причина — отсутствие профиля Steam 2.1.1 и FText ABI для него.
+- Исправление `f0fbe43` (dev): третий профиль Steam 2.1.1, платформа/лог по проверенному вектору, третий FText ABI из фактического exe, тесты обновлены. Dev audit 49853911435 / security 49853911145 SUCCESS.
+- Кандидат BT10 `cdff653` (`candidate/2.6.1-battle-test-10`): build 49854768075 / audit 49854768276 / security 49854768135 SUCCESS; 672/0/0, marker `ESR Native Core 2.6.1 Battle Test 10`, Core SHA256 `cd3503f6a1da980ebcc544590cda21d38ce62df580724f34ced4fd85b647ec7d`; ZIP проверены и лежат в `Downloads\\ESR-Battle-Test-10`. Отчёты: [ESR-071](results/2026-12-16-ESR-071-steam-2-1-1-profile.md), [BT10](results/2026-12-16-battle-test-10-candidate.md).
+- Следующее: реальные логи Steam 2.1.1 ASI и UE4SS на BT10; ESR-071 не закрыт.

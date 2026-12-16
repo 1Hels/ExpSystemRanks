@@ -725,3 +725,13 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 - ASI (`ExpSystemRanks — копия (2).log`, 436 строк, `ESR_ADAPTER=ASI`, marker BT9): `UI_RESULT=0`/`UI_NATIVE_OK`/`UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`LANGUAGE ru`/`MCM_SETTINGS_READY`/`DONE`/`XP_STABLE_COMMIT`/`XP_COMBINED` 26691 tier8; open/close КПК без cause=64-циклов.
 - UE4SS (`ExpSystemRanks.log`, 387 строк, `ESR_ADAPTER=UE4SS`, marker BT9; `UE4SS.log` v3.0.1 `Starting Lua mod 'ExpSystemRanks'`): те же маркеры + `XP_COMBINED` 26691→26699→26707→26715→26723→26731; `LAYOUT_ABI_PREFLIGHT_UNVERIFIED` ожидаем из-за hook; open/close КПК без cause=64-циклов.
 - Осталось: Steam 2.1 ASI + Steam 2.1 UE4SS. ESR-067/068/069/070 GAME-VERIFIED на GOG 2.1 ASI/UE4SS, не CLOSED.
+
+
+## 2026-12-16 — ESR-071: Steam 2.1.1 (BT9 FAIL → BT10 fix, ожидает реального теста)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7.
+
+- **BT9, Steam 2.1.1, ASI:** FAIL — discovery полный, `LAYOUT_OBJECT_ARRAY_OK`, `LAYOUT_ABI_PREFLIGHT_OK` (backlinks 128, rejects 0), затем `UNKNOWN_LAYOUT read-only; active ESR disabled` (нет профиля Steam 2.1.1).
+- **BT9, Steam 2.1.1, UE4SS:** FAIL — то же, `LAYOUT_ABI_PREFLIGHT_UNVERIFIED` (hook ProcessEvent), `UNKNOWN_LAYOUT`. S2AE.log: поддерживается 2.1.0, обнаружена 2.1.1. В старом логе ESR 2.6 — та же картина.
+- **Исправление `f0fbe43`:** добавлен профиль Steam 2.1.1 (PE-отпечаток, вектор, платформа) и FText ABI из фактического exe; dev CI 49853911435/49853911145 SUCCESS (672/0/0, 99 legacy, static 0, ownership PASS).
+- **Кандидат BT10 `cdff653`:** CI 49854768075/49854768276/49854768135 SUCCESS; ZIP проверены, `Downloads\\ESR-Battle-Test-10`. Ожидается реальный тест Steam 2.1.1 ASI + UE4SS: `PROFILE STEAM 2.1.1 layout`, `UI_RESULT=0`, `UI_NATIVE_OK`, `XP_COMBINED`. GOG 2.1.0 BT9 ASI+UE4SS — PASS (без изменений).
