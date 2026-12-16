@@ -23,6 +23,7 @@ common+=struct(kr,"typedef struct BitReader {","} BitReader;")
 common+=struct(kr,"struct TansData {","};")
 common+=struct(kr,"struct TansLutEnt {","};")+function(kr,"uint32 BSR(")+function(kr,"uint32 BSF(")
 gamma=function(kr,"int BitReader_ReadGamma(")
+gammax=function(kr,"int BitReader_ReadGammaX(")
 mask=next(l for l in bk.splitlines() if "uint32 mask = ~7u <<" in l)
 zigzag=next(l for l in kr.splitlines() if "v = average_div4 + ((v & 1)" in l)
 tans=function(kr,"void Tans_InitLut(")
@@ -49,6 +50,25 @@ int main(){
  for(unsigned lz=11;lz<33;lz++){
   BitReader b={};b.bits=lz==32?0:0x80000000u>>lz;b.bitpos=-8;
   unsigned old=b.bits;CHECK(BitReader_ReadGamma(&b)==-1&&b.bits==old&&b.bitpos==-8);
+ }
+}
+''')
+ run(tmp,"gammax_current",gammax+r'''
+int main(){
+ BitReader b={};unsigned old=0;
+ b.bits=0;b.bitpos=-8;CHECK(BitReader_ReadGammaX(&b,0)==0&&b.bits==0&&b.bitpos==-8);
+ for(int forced=-1;forced<=8;forced++){
+  b.bits=0x80000000u;b.bitpos=-8;old=b.bits;
+  CHECK(BitReader_ReadGammaX(&b,forced)==0&&b.bits==old&&b.bitpos==-8);
+ }
+ for(unsigned lz=1;lz<=23;lz++){
+  b.bits=0x80000000u>>lz;b.bitpos=-8;old=b.bits;
+  int r=int(old>>(31-lz-2))+((int(lz)-1)<<2);
+  CHECK(BitReader_ReadGammaX(&b,2)==r&&b.bits==(old<<(lz+3))&&b.bitpos==-8+int(lz)+3);
+ }
+ for(unsigned lz=24;lz<32;lz++){
+  b.bits=0x80000000u>>lz;b.bitpos=-8;old=b.bits;
+  CHECK(BitReader_ReadGammaX(&b,0)==0&&b.bits==old&&b.bitpos==-8);
  }
 }
 ''')

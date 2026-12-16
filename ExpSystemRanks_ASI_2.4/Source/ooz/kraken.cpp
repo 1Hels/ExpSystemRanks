@@ -326,7 +326,7 @@ int BitReader_ReadGammaX(BitReader *bits, int forced) {
   if (bits->bits != 0) {
     _BitScanReverse(&bitresult, bits->bits);
     int lz = 31 - bitresult;
-    assert(lz < 24);
+    if (lz < 1 || lz >= 24 || forced < 0 || forced > 7 || 31 - lz - forced < 0 || lz + forced + 1 >= 32) return 0;
     r = (bits->bits >> (31 - lz - forced)) + ((lz - 1) << forced);
     bits->bits <<= lz + forced + 1;
     bits->bitpos += lz + forced + 1;
