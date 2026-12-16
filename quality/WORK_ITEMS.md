@@ -265,3 +265,12 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 
 
 - Независимое ревью `c028895..a8bed6f` (субагент): блокирующих замечаний нет; 4 некритичных остаточных риска записаны в отчёте BT7 и реестре. BT7 допущен к частному боевому тесту; ожидается лог владельца.
+
+
+## 2026-12-16 — Battle Test 7 (реальный лог): ESR-069 ProcessEvent hook UE4SS
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7. GAME-PASS не присвоен; D05 будет переоформлен на BT8 после CI.
+
+- Реальный BT7 (`5f0d522`, ASI/GOG 2.1): metadata-пасс быстрый (UI page bound 130419484, complete 130419500; 20с больше нет), manager scan завершён (`validObjects~431k`, managers 1/1/1, `identified_live=1`, `DONE`), MCM готов, XP работает (`STATS_OK`, `XP_STABLE_COMMIT`, `XP_COMBINED`, `total_xp_candidate=26691/26727/26763`). Но `UI_CREATE_FAIL_STAGE=4` на каждом UI job, `rank_probe_result=2`/`RANK_SYNC_REJECT`, нет виджетов/ранга/языка.
+- Причина: UE4SS (`dwmapi.dll`, `HookUObjectProcessEvent=1`) хукает пролог ProcessEvent ≤16 байт; строгий `native_entry_ready(1)` отклонял вызов. Зарегистрирован **ESR-069 P1** ([Issue #20](https://github.com/1Hels/ExpSystemRanks/issues/20)); отчёт [2026-12-16-ESR-069-processevent-hook.md](results/2026-12-16-ESR-069-processevent-hook.md).
+- Исправление: hook-aware проверка ProcessEvent (сигнатура с байта 16 обязательна; разрешены только распознанные переходы на исполняемую память), FName остаётся strict; `test_native_entry.py` расширен. Локально `test_native_entry.py` PASS, `probe.c` боевая компиляция PASS. Ожидается CI и кандидат BT8.

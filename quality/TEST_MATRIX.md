@@ -682,3 +682,12 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 **Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
 
 - `candidate/2.6.1-battle-test-7`, SHA `5f0d522708e7e51a762debd34e5d34590069b411`; CI build 49830653683, audit 49830653831, security 49830653768 SUCCESS (672/0/0, 99 legacy, static 0, ownership PASS, clean rebuild identity, marker `ESR Native Core 2.6.1 Battle Test 7`, staging PASS). ZIP скачаны/сверены; локально `Downloads\ESR-Battle-Test-7`; отчёт [2026-12-16-battle-test-7-candidate.md](results/2026-12-16-battle-test-7-candidate.md). Ожидается боевой тест владельца после удаления старого PreDeepSeek/audit-билда.
+
+
+## 2026-12-16 — Battle Test 7 (реальный тест) и ESR-069
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7.
+
+- BT7 (`5f0d522`, ASI/GOG 2.1, приватный лог 617 строк): metadata быстрый (пасс ~12 с, UI page — за 16 мс до complete), manager scan завершён (`validObjects=0x69501`, managers 1/1/1, `identified_live=1`, `DONE`), MCM готов, XP работает (`STATS_OK`, `XP_STABLE_COMMIT`, `XP_COMBINED`, 26691/26727/26763, tier 8). UI: `UI_CREATE_FAIL_STAGE=4`/`UI_RESULT=2`; rank: `rank_probe_result=2`/`RANK_SYNC_REJECT`; виджетов/ранга/языка нет.
+- Причина: UE4SS hook (`HookUObjectProcessEvent=1`) меняет пролог ProcessEvent ≤16 байт, строгая проверка `native_entry_ready(1)` отклоняла все вызовы `native_process_call`. Зарегистрирован ESR-069 (#20), отчёт [2026-12-16-ESR-069-processevent-hook.md](results/2026-12-16-ESR-069-processevent-hook.md).
+- Исправление: hook-aware ProcessEvent validation (strict FName); `test_native_entry.py` PASS локально; `probe.c` компиляция PASS. CI и BT8 ожидаются.

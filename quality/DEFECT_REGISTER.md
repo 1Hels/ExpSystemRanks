@@ -768,3 +768,12 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 ## ESR-067/068 — независимое ревью BT7 (2026-12-16)
 
 - Ревью диффа `c028895..a8bed6f` отдельным субагентом (read-only): блокирующих замечаний нет. Отмечены некритичные остаточные риски: identity-валидация кэша классов менеджеров между проходами, process-lifetime кэши свойств UI без проверки identity класса, lease-окно после второго `ui_create` до `UF_SPAWN`, пробелы в mock-тестах. Исправления относятся к следующей итерации/финальной закалке; BT7 допущен к частному боевому тесту, ESR-067/068 не CLOSED.
+
+
+## ESR-069 P1 — ProcessEvent guard отклоняет hook UE4SS; UI/ранг/язык не работают при рабочем XP (2026-12-16)
+
+- **Дата/среда:** 2026-12-16, Battle Test 7 (`candidate/2.6.1-battle-test-7`, SHA `5f0d522708e7e51a762debd34e5d34590069b411`), ASI, GOG 2.1; приватный лог владельца 617 строк; глобально установлен UE4SS (`dwmapi.dll` proxy, `HookUObjectProcessEvent=1`) и S2AE (`winmm.dll`).
+- **Симптомы BT7:** metadata и manager scan работают быстро, MCM готов, XP считается (`STATS_OK`, `XP_STABLE_COMMIT`, `XP_COMBINED`, `total_xp_candidate=26691/26727/26763`, `preview_tier=8`); но каждый UI job `UI_CREATE_FAIL_STAGE=4`/`UI_RESULT=2`, каждый rank probe `rank_probe_result=2`/`RANK_SYNC_REJECT`, нет `LANGUAGE` и виджетов.
+- **Причина (CODE):** `native_entry_ready(1)` требовал точного совпадения первых 80 байт ProcessEvent; UE4SS ставит inline-hook на пролог ≤16 байт (сигнатура с байта 16 совпадает, `PROCESS_EVENT_MATCH_COUNT=1`/RVA ожидаемый), поэтому `native_process_call()` отказывал всем вызовам ProcessEvent. FName работает (`native_entry_ready(0)` strict).
+- **Исправление:** FName strict; ProcessEvent допускает изменённый 16-байтный пролог только при сохранной сигнатуре с байта 16 и распознанном переходе на исполняемую память (`E9`, `EB`, `FF25`, `48 B8/B9/BA ... FF E0/E1/E2`), иначе fail-closed. `test_native_entry.py` покрывает положительные и отрицательные формы.
+- **Статус:** REPORT/REPRO по BT7; FIXED-SOURCE/HOST-PASS ожидается; #20. Не CLOSED до боевого BT8. ESR-067/068 по BT7: slowness/manager scan подтверждены исправленными в игре, но UI/ранг блокировались ESR-069; окончательное закрытие после BT8.
