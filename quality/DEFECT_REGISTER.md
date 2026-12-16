@@ -798,3 +798,8 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 ## ESR-066/067/068/069 — реальный тест Battle Test 8 (GOG 2.1 ASI + UE4SS hook) (2026-12-16)
 
 - Лог BT8 (526 строк, ASI, GOG 2.1, Core SHA256 `05abc48c...`): metadata-пасс ~10 с (привязка страницы за 31 мс до complete), ранние reject `class cache identity changed` восстановились; manager scan завершён (`validObjects=0x67150`, managers 1/1/1, `identified_live=1`, `DONE`); XP/UI/MCM/ранг работают: `XP_STABLE_COMMIT`/`XP_COMBINED`, `UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`UI_RESULT=0`/`UI_NATIVE_OK`, `LANGUAGE ru`, `MCM_SETTINGS_READY`, `MCM_CHANGED Death Penalty=220`/`MCM_SETTINGS_APPLIED=1`/`MCM_RECALC_COMMITTED=1`, `DEATH_COUNT=234`, `rank_before=3`→`actual_game_rank=0`/`target_game_rank=0`/`RANK_SYNC_OK`. Владелец подтвердил работу. Для ESR-067/068/069 это GAME-VERIFIED на GOG 2.1 ASI (с активным UE4SS hook); полная матрица GOG/Steam ASI/UE4SS ещё требуется, поэтому не CLOSED.
+
+
+## ESR-070 — фикс и кандидат Battle Test 9 (2026-12-16)
+
+- Исправление `9e47a7c`: `ui_active_view_closed` + сброс `metadata_page_requested` при `pages==0`, тесты active view/anchor/metadata; dev CI 49840553183/49840553185 SUCCESS. Кандидат BT9 `ad63e29`: CI 49841162032/49841161952/49841161954 SUCCESS; ZIP проверены, локально `Downloads\ESR-Battle-Test-9`; отчёт [2026-12-16-battle-test-9-candidate.md](results/2026-12-16-battle-test-9-candidate.md). ESR-070 не CLOSED до лога BT9/матрицы.

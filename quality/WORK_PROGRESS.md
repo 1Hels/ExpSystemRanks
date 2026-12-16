@@ -280,3 +280,10 @@ Owner explicitly directed continuation without the five-configuration archive; n
 
 - BT8 ASI GOG 2.1 (`05abc48c...`) подтверждён в реальной игре при активном UE4SS hook: UI виджеты/лейаут (`UI_RESULT=0`, `UI_NATIVE_21_ROW_OK`, `UI_LAYOUT_21_OK`, `UI_NATIVE_OK`), `LANGUAGE ru`, MCM change (`Death Penalty=220`, `MCM_SETTINGS_APPLIED=1`, `MCM_RECALC_COMMITTED=1`), смерть/штраф (`DEATH_COUNT=234`, `death_penalty_total=51480`, `total_xp=0` — корректно по настройке), `RANK_SYNC_OK` (3→0), XP `XP_STABLE_COMMIT`/`XP_COMBINED`. ESR-067/068/069 GAME-VERIFIED на GOG ASI; впереди матрица Steam/UE4SS.
 - Зарегистрирован ESR-070 (#21): после закрытия КПК повторные metadata-пассы cause=64 каждые ~3–6 с; исправление в dev (`ui_active_view_closed`, сброс `metadata_page_requested` при `pages==0`), тесты PASS, CI ожидается.
+
+
+## 2026-12-16 — Battle Test 9 (ESR-070)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Кандидат BT9 `candidate/2.6.1-battle-test-9`, SHA `ad63e29` (код `9e47a7c`): фикс ESR-070 (нет повторных metadata-пассов при закрытом КПК), CI build 49841162032/audit 49841161952/security 49841161954 SUCCESS; ZIP проверены, локально `Downloads\ESR-Battle-Test-9`; отчёт [2026-12-16-battle-test-9-candidate.md](results/2026-12-16-battle-test-9-candidate.md). Следующее — матрица GOG UE4SS + Steam ASI/UE4SS.

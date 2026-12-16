@@ -706,3 +706,10 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 
 - BT8 `8da769c` (ASI, GOG 2.1, Core `05abc48c...`, приватный лог 526 строк) при активном UE4SS hook (ESR-069): metadata-пасс ~10 с с привязкой страницы; manager scan завершён (`validObjects=0x67150`, managers 1/1/1, `identified_live=1`, `DONE`); `XP_STABLE_COMMIT`/`XP_COMBINED`; `LANGUAGE ru`; `UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`UI_RESULT=0`/`UI_NATIVE_OK`; MCM `MCM_SETTINGS_READY`, `MCM_CHANGED Death Penalty=220`, `MCM_SETTINGS_APPLIED=1`, `MCM_RECALC_COMMITTED=1`; смерть `DEATH_COUNT=234`, `death_penalty_total=51480`, `total_xp_candidate=0`/`preview_tier=1`; ранг `rank_before=3`→`actual_game_rank=0`/`RANK_SYNC_OK`. Владелец подтвердил работу. Ограничение: проверена только GOG ASI; Steam/UE4SS матрица впереди.
 - Обнаружен ESR-070 (#21): после `UI_PDA_VIEW_CLOSED` — повторные metadata-пассы `cause=64` каждые ~3–6 с; исправление в dev, тесты PASS, CI ожидается.
+
+
+## 2026-12-16 — Battle Test 9 (ESR-070 fix)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7.
+
+- BT9 `candidate/2.6.1-battle-test-9`, SHA `ad63e29eaf6b6bbbc4f7b14f13f69138fa87fc2a`; CI build 49841162032 / audit 49841161952 / security 49841161954 SUCCESS (672/0/0, 99 legacy, active-view/metadata/anchor PASS, static 0, ownership/staging PASS); ZIP проверены; локально `Downloads\ESR-Battle-Test-9`; отчёт [2026-12-16-battle-test-9-candidate.md](results/2026-12-16-battle-test-9-candidate.md). Ожидается матрица: GOG UE4SS, Steam ASI, Steam UE4SS.
