@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'dev/2.6.1-quality-audit'
+      - 'candidate/2.6.1-battle-test-10'
     paths:
       - 'quality/audit_external_screen.py'
       - 'ExpSystemRanks_ASI_2.4/Source/**'
