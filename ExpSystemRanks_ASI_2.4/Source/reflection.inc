@@ -133,9 +133,10 @@ static int ui_read_active_views(Binding manager,U p,Binding *found,D *matches){
  if(n&&(!rd(data,verify,n*8)||!samebytes((unsigned char*)views,(unsigned char*)verify,n*8)))return 0;
  return rd(at,h2,16)&&samebytes(h,h2,16)&&valid_binding(manager)&&(*matches!=1||valid_binding(*found));
 }
-static void ui_view_uncertain(void){ui_active_view_conflict=1;ui_active_view=(Binding){0};ui_pending_reset();}
+static void ui_view_uncertain(void){ui_active_view_conflict=1;ui_active_view_closed=0;ui_active_view=(Binding){0};ui_pending_reset();}
 static void ui_check_active_view(void){
  if(ui_manager_matches!=1||!valid_binding(ui_manager)){
+  ui_active_view_closed=0;
   if(ui_manager_matches||ui_active_view.obj)ui_view_uncertain();
   return;
  }
@@ -152,7 +153,8 @@ static void ui_check_active_view(void){
  ui_view_diag=0;
  if(matches>1){ui_view_uncertain();return;}
  ui_active_view_conflict=0;
- if(!matches){if(ui_active_view.obj)str("UI_PDA_VIEW_CLOSED\r\n");ui_active_view=(Binding){0};return;}
+ if(!matches){ui_active_view_closed=1;if(ui_active_view.obj)str("UI_PDA_VIEW_CLOSED\r\n");ui_active_view=(Binding){0};return;}
+ ui_active_view_closed=0;
  if(ui_active_view.obj==found.obj&&ui_active_view.item==found.item&&ui_active_view.serial==found.serial)return;
  ui_active_view=found;field("UI_PDA_ACTIVE_VIEW=",found.obj);metric("UI_PDA_VIEW_OPEN_AT_MS=",GetTickCount64());ui_pending_reset();
  U page=ui_ptr(found.obj,"StatisticPage");
@@ -202,7 +204,7 @@ static int ui_anchor_step(U now){
  return ui_anchor_reject("incomplete or rejected candidates");
 }
 static int ui_auto_discover(void){
- if(ui_bound()){metadata_page_requested=0;return 1;}if(ui_active_view_conflict)return 0;
+ if(ui_bound()){metadata_page_requested=0;return 1;}if(ui_active_view_conflict||ui_active_view_closed)return 0;
  U arr=image+profile->gobj+0x10;D num=d(arr+0x14);
  if(ui_pending_page.obj&&(!ui_page_owner_ok(ui_pending_page.obj)||!valid_binding(ui_pending_page)||!valid_binding(ui_pending_tree)||ui_ptr(ui_pending_page.obj,"WidgetTree")!=ui_pending_tree.obj))ui_pending_reset();
  if(ui_pending_page.obj)return ui_anchor_step(GetTickCount64());

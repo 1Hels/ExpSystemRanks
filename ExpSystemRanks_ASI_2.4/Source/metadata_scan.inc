@@ -166,7 +166,7 @@ static int metadata_commit(MetadataScan *s,U now){
  ui_manager=s->managers_found==1?s->manager:(Binding){0};ui_manager_matches=s->managers_found;
  metric("UI_EARLY_CONTROLLERS=",s->pcs);metric("UI_EARLY_ENGINES=",s->engines);metric("UI_EARLY_PAGES=",s->pages);
  if(s->pages==1&&!ui_bound()){ui_bind_page(s->page.obj,s->limit);if(ui_pending_page.obj||ui_bound())metadata_page_requested=0;}
- else if(ui_bound())metadata_page_requested=0;
+ else if(ui_bound()||s->pages==0)metadata_page_requested=0;
  ui_report_page();return 1;
 }
 static int metadata_scan_step(U now){

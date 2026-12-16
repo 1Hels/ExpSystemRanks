@@ -282,3 +282,11 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 
 - Dev `59a2bcc` (hook-aware ProcessEvent, strict FName): audit 49835047973 / security 49835048004 SUCCESS. Кандидат **Battle Test 8**: `candidate/2.6.1-battle-test-8`, SHA `8da769c7025dcdfc90299d3745afbc56c02ca1b8`; build 49835675570 job 153555334514, audit 49835675450 jobs 153555334261/153555334887, security 49835675587 jobs 153555339578/153555340255 SUCCESS; 672/0/0, 99 legacy, native entry PASS, static 0, ownership/staging/clean rebuild PASS; marker `ESR Native Core 2.6.1 Battle Test 8`; Core SHA256 `05abc48c21f3f09497f331f8c1b9918dd1e0dd2d64b8ff445cd48cf769f7203c`.
 - ZIP скачаны/сверены и сохранены в `Downloads\ESR-Battle-Test-8`: ASI `17018380603` (743937 байт, `d5e6a6a4...`), UE4SS `17018535484` (744971, `a55c1bff...`), Source `17018630307` (995229, `4a2bf4d8...`). Отчёт: [2026-12-16-battle-test-8-candidate.md](results/2026-12-16-battle-test-8-candidate.md). Ожидается боевой тест BT8; ESR-069 не CLOSED.
+
+
+## 2026-12-16 — BT8 реальный успех GOG ASI; ESR-070 (повторные сканы при закрытом КПК)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7. GAME-PASS не присвоен (нужна матрица Steam/UE4SS).
+
+- Владелец подтвердил работу BT8 на GOG 2.1 ASI (`05abc48c...`, лог 526 строк) при активном UE4SS hook: metadata быстрый, manager scan завершён, XP/UI/MCM/ранг работают (`UI_RESULT=0`/`UI_NATIVE_OK`/`UI_LAYOUT_21_OK`, `RANK_SYNC_OK` 3→0, `MCM_CHANGED Death Penalty=220`→`death_penalty_total=51480`/`total_xp=0` — корректный пересчёт по настройке). ESR-067/068/069 — GAME-VERIFIED на GOG ASI; не CLOSED до оставшейся матрицы.
+- Обнаружен **ESR-070 P2** ([Issue #21](https://github.com/1Hels/ExpSystemRanks/issues/21)): после закрытия КПК повторные полные metadata-пассы cause=64 каждые ~3–6 с (14/8 с CPU за окна). Исправление в dev: `ui_active_view_closed`, сброс `metadata_page_requested` при `pages==0`, тесты active_view/anchor/metadata. Локальные тесты и компиляция PASS; dev CI ожидается. Отчёт [2026-12-16-ESR-070-pda-closed-scan-loop.md](results/2026-12-16-ESR-070-pda-closed-scan-loop.md).

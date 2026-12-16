@@ -787,3 +787,14 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 ## ESR-069 — независимое ревью фикса (2026-12-16)
 
 - Ревью `59a2bcc` отдельным субагентом: блокирующих замечаний нет; отмечены low-пробелы тестов и остаточный риск неизвестной точной кодировки hook UE4SS (BT8 — первая реальная проверка). При повторном отказе ProcessEvent добавить диагностику первых 16 байт. BT8 остаётся актуальным.
+
+
+## ESR-070 P2 — повторные полные metadata-сканы при закрытом КПК (2026-12-16)
+
+- **Наблюдение:** BT8 (`8da769c`, ASI, GOG 2.1, приватный лог): UI/XP/ранг/MCM работают, но после `UI_PDA_VIEW_CLOSED` идут циклы `METADATA_RECOVERY_CAUSE=64`/`METADATA_PASS_BEGIN`/`UI_EARLY_PAGES=0`/`COMPLETE` каждые ~3–6 с; `PERF ui_search` 14.0/8.0 с CPU за окна; один раз `UI_LAYOUT_RESTORE_RETIRED`×2 + `UI_RESULT=1`.
+- **Причина (CODE):** `ui_auto_discover` запрашивает metadata при любом отсутствии bound-страницы, даже когда `OpenViews` достоверно пуст; `metadata_commit` не сбрасывает `metadata_page_requested` при `pages==0`.
+- **Исправление:** `ui_active_view_closed` в `ui_check_active_view`/`ui_auto_discover`; сброс `metadata_page_requested` при `pages==0`; тесты active view/anchor/metadata. Локальные тесты и компиляция `probe.c` PASS; dev CI ожидается. [Issue #21](https://github.com/1Hels/ExpSystemRanks/issues/21). Не CLOSED.
+
+## ESR-066/067/068/069 — реальный тест Battle Test 8 (GOG 2.1 ASI + UE4SS hook) (2026-12-16)
+
+- Лог BT8 (526 строк, ASI, GOG 2.1, Core SHA256 `05abc48c...`): metadata-пасс ~10 с (привязка страницы за 31 мс до complete), ранние reject `class cache identity changed` восстановились; manager scan завершён (`validObjects=0x67150`, managers 1/1/1, `identified_live=1`, `DONE`); XP/UI/MCM/ранг работают: `XP_STABLE_COMMIT`/`XP_COMBINED`, `UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`UI_RESULT=0`/`UI_NATIVE_OK`, `LANGUAGE ru`, `MCM_SETTINGS_READY`, `MCM_CHANGED Death Penalty=220`/`MCM_SETTINGS_APPLIED=1`/`MCM_RECALC_COMMITTED=1`, `DEATH_COUNT=234`, `rank_before=3`→`actual_game_rank=0`/`target_game_rank=0`/`RANK_SYNC_OK`. Владелец подтвердил работу. Для ESR-067/068/069 это GAME-VERIFIED на GOG 2.1 ASI (с активным UE4SS hook); полная матрица GOG/Steam ASI/UE4SS ещё требуется, поэтому не CLOSED.

@@ -272,3 +272,11 @@ Owner explicitly directed continuation without the five-configuration archive; n
 **Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
 
 - После BT7 (XP/MCM/metadata/manager scan работают, но `UI_CREATE_FAIL_STAGE=4`/`rank_probe_result=2` из-за ProcessEvent hook UE4SS) выпущен BT8: `candidate/2.6.1-battle-test-8`, SHA `8da769c` (код `59a2bcc`); CI build 49835675570, audit 49835675450, security 49835675587 SUCCESS; ZIP проверены, локально `Downloads\ESR-Battle-Test-8`; отчёт [2026-12-16-battle-test-8-candidate.md](results/2026-12-16-battle-test-8-candidate.md). Ждём лог BT8; независимое ревью фикса запущено.
+
+
+## 2026-12-16 — BT8 подтверждён владельцем (GOG ASI) и ESR-070
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- BT8 ASI GOG 2.1 (`05abc48c...`) подтверждён в реальной игре при активном UE4SS hook: UI виджеты/лейаут (`UI_RESULT=0`, `UI_NATIVE_21_ROW_OK`, `UI_LAYOUT_21_OK`, `UI_NATIVE_OK`), `LANGUAGE ru`, MCM change (`Death Penalty=220`, `MCM_SETTINGS_APPLIED=1`, `MCM_RECALC_COMMITTED=1`), смерть/штраф (`DEATH_COUNT=234`, `death_penalty_total=51480`, `total_xp=0` — корректно по настройке), `RANK_SYNC_OK` (3→0), XP `XP_STABLE_COMMIT`/`XP_COMBINED`. ESR-067/068/069 GAME-VERIFIED на GOG ASI; впереди матрица Steam/UE4SS.
+- Зарегистрирован ESR-070 (#21): после закрытия КПК повторные metadata-пассы cause=64 каждые ~3–6 с; исправление в dev (`ui_active_view_closed`, сброс `metadata_page_requested` при `pages==0`), тесты PASS, CI ожидается.

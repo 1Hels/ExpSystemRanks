@@ -698,3 +698,11 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 **Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
 
 - BT8 `candidate/2.6.1-battle-test-8`, SHA `8da769c7025dcdfc90299d3745afbc56c02ca1b8`: CI build 49835675570 / audit 49835675450 / security 49835675587 SUCCESS (672/0/0, 99 legacy, native entry PASS, ownership/static/staging PASS); ZIP скачаны/сверены; локально `Downloads\ESR-Battle-Test-8`; отчёт [2026-12-16-battle-test-8-candidate.md](results/2026-12-16-battle-test-8-candidate.md). Ожидается боевой тест BT8.
+
+
+## 2026-12-16 — Battle Test 8: реальный успех GOG 2.1 ASI; ESR-070
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7.
+
+- BT8 `8da769c` (ASI, GOG 2.1, Core `05abc48c...`, приватный лог 526 строк) при активном UE4SS hook (ESR-069): metadata-пасс ~10 с с привязкой страницы; manager scan завершён (`validObjects=0x67150`, managers 1/1/1, `identified_live=1`, `DONE`); `XP_STABLE_COMMIT`/`XP_COMBINED`; `LANGUAGE ru`; `UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`UI_RESULT=0`/`UI_NATIVE_OK`; MCM `MCM_SETTINGS_READY`, `MCM_CHANGED Death Penalty=220`, `MCM_SETTINGS_APPLIED=1`, `MCM_RECALC_COMMITTED=1`; смерть `DEATH_COUNT=234`, `death_penalty_total=51480`, `total_xp_candidate=0`/`preview_tier=1`; ранг `rank_before=3`→`actual_game_rank=0`/`RANK_SYNC_OK`. Владелец подтвердил работу. Ограничение: проверена только GOG ASI; Steam/UE4SS матрица впереди.
+- Обнаружен ESR-070 (#21): после `UI_PDA_VIEW_CLOSED` — повторные metadata-пассы `cause=64` каждые ~3–6 с; исправление в dev, тесты PASS, CI ожидается.

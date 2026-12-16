@@ -142,6 +142,8 @@ int main(void){
  reset();MetadataScan pages={0};pages.page=capture_binding(obj(6));pages.pages=2;bound_ui=0;page_binds=0;metadata_page_requested=1;
  assert(metadata_commit(&pages,1000)&&!page_binds&&metadata_page_requested);
  pages.pages=1;assert(metadata_commit(&pages,1001)&&page_binds==1&&!metadata_page_requested&&ui_pending_page.obj==obj(6));
+ pages.pages=0;pages.page=(Binding){0};bound_ui=0;metadata_page_requested=1;
+ assert(metadata_commit(&pages,1002)&&!metadata_page_requested);
  puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth; ambiguous pages not bound");
 }
 '''

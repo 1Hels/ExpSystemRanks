@@ -75,3 +75,19 @@ GAME-PASS не присвоен; нужен реальный бой GOG/Steam AS
 ## Независимое ревью фикса ESR-069 (субагент, read-only)
 
 Ревью `59a2bcc` / `native_entry.inc` и `test_native_entry.py`: **блокирующих замечаний нет**. Подтверждены корректность strict-сигнатуры с байта 16, знакового rel32/rel8, RIP-relative `FF 25`, пар регистров mov-jmp, запрета null/self/неисполняемой цели, строгости FName и наличия отрицательных контролей в тестах. Отмечены только low-пробелы покрытия (`B9/E1`, `BA/E2`, отрицательный `EB`, self-target, ненулевой `disp32`, внешняя trampoline-страница вне образа) и остаточный риск: фактическая кодировка hook UE4SS в BT7 не логировалась, поэтому BT8 — первая реальная проверка; при повторном отказе ProcessEvent нужно добавить диагностику первых 16 байт. BT8 остаётся актуальным без пересборки.
+
+
+## Реальный тест Battle Test 8 — GOG 2.1 ASI: подтверждено владельцем
+
+Приватный лог владельца 526 строк/14823 байт, `ESR Native Core 2.6.1 Battle Test 8`, `ESR_ADAPTER=ASI`, `PROFILE GOG 2.1 layout`; установленный `ESRNativeCore.dll` SHA256 `05abc48c21f3f09497f331f8c1b9918dd1e0dd2d64b8ff445cd48cf769f7203c` (BT8). В игре одновременно активны UE4SS (`HookUObjectProcessEvent=1`) и S2AE; ESR-069 фикс сработал.
+
+Подтверждённые маркеры:
+- metadata: ранние пассы 0.36–0.5 с; финальный `METADATA_PASS_BEGIN=131996281` → `UI_PAGE_BOUND_AT_MS=132006062` → `METADATA_PASS_COMPLETE=132006093`; ранние reject `class cache identity changed` (строки 57, 80) восстановились;
+- MCM: `MCM_MANAGER_FOUND`, `MCM_SUBTYPE/ACTOR_MATCHES=1`, `MCM_ROWS=291`, `MCM_CURRENT=47`, `MCM_LEGACY=0`, `MCM_SETTINGS_READY`; позже `MCM_CHANGED Death Penalty=220`, `MCM_SETTINGS_APPLIED=1`, `MCM_RECALC_COMMITTED=1`;
+- UI: `LANGUAGE ru`, `UI_DATA_PENDING`, `UI_TEXT_READY_BEFORE_ATTACH`, `UI_TEXT_REBOUND_AFTER_ATTACH`, `UI_NATIVE_21_ROW_OK`, `UI_ROW_MOUNT_AT_MS=132007593`, `UI_LAYOUT_PREPASS` ×2, `UI_LAYOUT_21_OK`, `UI_LAYOUT_READY_AT_MS=132008859`, `UI_RESULT=0`, `UI_NATIVE_OK`; при данных `UI_DATA_READY`, `UI_RESULT=0`/`UI_NATIVE_OK` (строки 239–249 и далее);
+- manager scan/XP: `validObjects=0x67150`, `identified_live=1`, `MANAGER SaveLoadManager/TimeManager/WorldMapManager matches=1`, `DONE`, `STATS_OK`/`SID_ALL_18_VERIFIED`, `XP_STABLE_SAMPLE` ×3, `XP_STABLE_COMMIT`, `XP_COMBINED` (`total_xp_candidate=26693`; после перезагрузки/ребазы `26691`, `XP_REBASE_CONFIRMED`);
+- смерть/штраф/ранг: `MCM_CHANGED Death Penalty=220` → `DEATH_SELECTED_SLOT=0`, `DEATH_COUNT=234`, `DEATH_BINDING_READY`, `XP_COMBINED` с `death_penalty_total=51480` (234×220), `total_xp_candidate=0`, `preview_tier=1`, `rank_before=3`, `actual_game_rank=0`, `target_game_rank=0`, `rank_command_sent=1`, `RANK_SYNC_OK`. Владелец подтвердил: «теперь работает».
+
+Важно: владелец менял `Death Penalty=220` в MCM, поэтому `death_penalty_total=51480` превысил XP и `total_xp_candidate=0`/ранг 0 — это корректный пересчёт по выставленной настройке, а не дефект; после теста вернуть настройку к прежнему значению.
+
+Остаточное наблюдение после закрытия КПК (ESR-070): `UI_PDA_VIEW_CLOSED` → повторные `METADATA_RECOVERY_CAUSE=64`/`METADATA_PASS_BEGIN`/`UI_EARLY_PAGES=0`/`METADATA_PASS_COMPLETE` каждые ~3–6 с (6+ пассов за ~70 с), `PERF ui_search` 14.0 с и 8.0 с CPU за 60-секундные окна; один раз `UI_LAYOUT_RESTORE_RETIRED` ×2 и `UI_RESULT=1`/`UI_NATIVE_PENDING_OR_REJECT`. Исправление — в `2026-12-16-ESR-070-pda-closed-scan-loop.md` (dev, CI ожидается). На BT8 функциональность UI/XP/ранг/MCM подтверждена на GOG 2.1 ASI; матрица Steam/UE4SS ещё требует проверки.

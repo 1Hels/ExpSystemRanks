@@ -18,7 +18,7 @@ typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 static Binding ui_pending_page={1},ui_pending_tree={2},ui_pending_sample,ui_pending_panel,ui_pending_artifact,upage,ui_active_view;
 static D ui_anchor_cursor,ui_anchor_limit;
 static U ui_anchor_chunks,ui_anchor_started,ui_anchor_seen[1024];
-static int metadata_page_requested,ui_anchor_conflict,ui_active_view_conflict,names_ok=1;
+static int metadata_page_requested,ui_anchor_conflict,ui_active_view_conflict,ui_active_view_closed,names_ok=1;
 static U image=0x10000,chunk=0x200000,chunks=0x12000,clock_ms=1000;
 static struct {U gobj;} cfg={0x1000};
 #define profile (&cfg)
@@ -84,6 +84,7 @@ int main(void){
  reset();mode=4;assert(!ui_auto_discover()&&reads==64&&!commits&&ui_pending_page.obj);
  reset();count=8193;assert(!ui_auto_discover()&&!commits&&!ui_pending_page.obj);
  reset();assert(!ui_auto_discover());clock_ms+=60001;assert(!ui_auto_discover()&&!commits&&!ui_pending_page.obj);
+ reset();ui_active_view_closed=1;assert(!ui_auto_discover()&&!metadata_page_requested&&!commits);
  puts("PASS actual staged anchor fallback: complete-only publication, growth/replacement/read/expiry rejection and bounded step");
 }
 '''

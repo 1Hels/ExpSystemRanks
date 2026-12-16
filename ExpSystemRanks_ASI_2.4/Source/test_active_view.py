@@ -16,7 +16,7 @@ typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 static Binding ui_manager={100,200,1,1,1,128},ui_active_view,ui_view_class;
 static D ui_manager_matches=1;
 static U ui_view_prop,ui_view_prop_cls;
-static int ui_view_diag,ui_active_view_conflict,ui_scan_active;
+static int ui_view_diag,ui_active_view_conflict,ui_active_view_closed,ui_scan_active;
 static D ui_scan_cursor;
 static unsigned mode,payload_reads,binds,resets;
 static U image=0x10000;
@@ -46,7 +46,7 @@ static void ui_pending_reset(void){resets++;}
 static U ui_ptr(U o,const char*s){return o&&eq(s,"StatisticPage")?700:0;}
 static int ui_page_owner_ok(U o){return o==700;}
 static int ui_bind_page(U o,D n){(void)n;assert(o==700);binds++;return 1;}
-static void reset(unsigned m){mode=m;payload_reads=binds=resets=0;ui_active_view=ui_view_class=(Binding){0};ui_active_view_conflict=ui_view_diag=0;ui_view_prop=ui_view_prop_cls=0;ui_manager_matches=1;}
+static void reset(unsigned m){mode=m;payload_reads=binds=resets=0;ui_active_view=ui_view_class=(Binding){0};ui_active_view_conflict=ui_active_view_closed=ui_view_diag=0;ui_view_prop=ui_view_prop_cls=0;ui_manager_matches=1;}
 '''
 old=mock+(root/"test_active_view_baseline.inc").read_text()+r'''
 int main(void){
@@ -57,13 +57,14 @@ int main(void){
 '''
 new=mock+body+r'''
 int main(void){
- reset(0);ui_check_active_view();assert(ui_active_view.obj==300&&binds==1&&payload_reads==2&&!ui_active_view_conflict);
- mode=4;ui_check_active_view();assert(!ui_active_view.obj&&ui_active_view_conflict);
- mode=0;ui_check_active_view();assert(ui_active_view.obj==300&&!ui_active_view_conflict);
+ reset(0);ui_check_active_view();assert(ui_active_view.obj==300&&binds==1&&payload_reads==2&&!ui_active_view_conflict&&!ui_active_view_closed);
+ mode=4;ui_check_active_view();assert(!ui_active_view.obj&&ui_active_view_conflict&&!ui_active_view_closed);
+ mode=0;ui_check_active_view();assert(ui_active_view.obj==300&&!ui_active_view_conflict&&!ui_active_view_closed);
  reset(2);ui_check_active_view();assert(!ui_active_view.obj&&!binds&&ui_active_view_conflict);
  reset(3);ui_check_active_view();assert(!ui_active_view.obj&&!binds&&ui_active_view_conflict);
  reset(6);ui_check_active_view();assert(!ui_active_view.obj&&!binds&&ui_active_view_conflict);
- reset(5);ui_check_active_view();assert(!ui_active_view.obj&&!ui_active_view_conflict);
+ reset(5);ui_check_active_view();assert(!ui_active_view.obj&&!ui_active_view_conflict&&ui_active_view_closed);
+ ui_check_active_view();assert(ui_active_view_closed&&!binds);
  reset(0);ui_manager_matches=0;ui_check_active_view();assert(!ui_active_view_conflict);
  reset(0);ui_check_active_view();ui_manager_matches=0;ui_check_active_view();assert(ui_active_view_conflict&&!ui_active_view.obj);
  puts("PASS actual active view: stable read, in-place change/unknown entry/duplicate rejection, stale owner and recovery");

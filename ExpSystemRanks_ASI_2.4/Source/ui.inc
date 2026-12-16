@@ -5,7 +5,7 @@ static const char* ui_owners[UF_COUNT]={"WidgetBlueprintLibrary","GameplayStatic
 static const char* ui_funcs[UF_COUNT]={"Create","SpawnObject","Conv_StringToText","AddChildToHorizontalBox","AddChildToVerticalBox","SetSize","SetHorizontalAlignment","SetVerticalAlignment","SetPadding","SetPadding","SetHorizontalAlignment","RemoveChild","GetParent","SetText","SetBrushColor","SetColorAndOpacity","SetBrush","SetBrush","SetSize","SetVerticalAlignment","GetDesiredSize","SetHeightOverride","InvalidateLayoutAndVolatility","SetBrushFromTexture","ImportFileAsTexture2D","GetCurrentLanguage","Conv_TextToString","ForceLayoutPrepass","ClearHeightOverride"};
 static const unsigned short ui_sizes[UF_COUNT]={32,24,32,16,16,8,1,1,16,16,1,9,8,16,16,16,208,208,8,1,16,4,0,9,32,16,32,0,0};
 static const unsigned short ui_returns[UF_COUNT]={24,16,16,8,8,65535,65535,65535,65535,65535,65535,8,0,65535,65535,65535,65535,65535,65535,65535,0,65535,65535,65535,24,0,16,65535,65535};
-static int ui_active_view_conflict;
+static int ui_active_view_conflict,ui_active_view_closed;
 static Binding uf[UF_COUNT],upage,utree,usample,upanel,uartifact,umounted,urank,uxp,utext[4],ui_active_view;
 static D ui_job_thresholds[8],ui_job_generation,ui_locale_index,ui_locale_generation;
 static D uf_matches[UF_COUNT];static U ui_lastxp,ui_jobxp;static int ui_job,ui_result,ui_attempted;static int ui_job_ready,ui_last_ready=-1;static D ui_lasttier,ui_lastgen,ui_lastlang;static int ui_rebind_requested;static Binding ui_stale_row,ui_stale_parent;static unsigned ui_create_fail;
