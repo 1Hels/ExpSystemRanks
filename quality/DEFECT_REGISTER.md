@@ -782,3 +782,8 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 ## ESR-069 — фикс и кандидат Battle Test 8 (2026-12-16)
 
 - Исправление `59a2bcc` (hook-aware ProcessEvent, strict FName) прошло dev CI 49835047973/49835048004 SUCCESS. Кандидат `candidate/2.6.1-battle-test-8`, SHA `8da769c7025dcdfc90299d3745afbc56c02ca1b8`: CI 49835675570/49835675450/49835675587 SUCCESS, ZIP проверены и лежат в `Downloads\ESR-Battle-Test-8`; отчёт [2026-12-16-battle-test-8-candidate.md](results/2026-12-16-battle-test-8-candidate.md). ESR-069 не CLOSED до боевого BT8.
+
+
+## ESR-069 — независимое ревью фикса (2026-12-16)
+
+- Ревью `59a2bcc` отдельным субагентом: блокирующих замечаний нет; отмечены low-пробелы тестов и остаточный риск неизвестной точной кодировки hook UE4SS (BT8 — первая реальная проверка). При повторном отказе ProcessEvent добавить диагностику первых 16 байт. BT8 остаётся актуальным.
