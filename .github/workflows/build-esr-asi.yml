@@ -36,7 +36,7 @@ jobs:
       - name: Verify release version and common log filename
         run: |
           core=ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
-          strings "$core" | grep -F "ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler"
+          strings "$core" | grep -F "ESR Native Core 2.6.1 audit"
           python3 ExpSystemRanks_ASI_2.4/Source/test_log_path.py
           grep -F "Win64/ExpSystemRanks.log" ExpSystemRanks_ASI_2.4/Source/main.lua
       - name: Check exact previously audited binary hashes
@@ -53,21 +53,10 @@ jobs:
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - name: Check staged runtime archives against rebuilt inventory
         run: |
+          set -euo pipefail
           for edition in asi ue4ss; do
             python3 quality/verify_vortex_archive.py --archive "$RUNNER_TEMP/esr-$edition-check.zip" --inventory quality/distribution-inventory.json --edition "$edition" --commit "$GITHUB_SHA" | tee "$RUNNER_TEMP/verify-$edition.json"
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ExpSystemRanks_2.6.1_PreDeepSeek_Test_ASI_3b3851d
-          path: ${{ runner.temp }}/esr-asi/
-          if-no-files-found: error
-          retention-days: 30
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ExpSystemRanks_2.6.1_PreDeepSeek_Test_UE4SS_3b3851d
-          path: ${{ runner.temp }}/esr-ue4ss/
-          if-no-files-found: error
-          retention-days: 30
       - name: Stage corresponding source separately
         run: |
           stage="$RUNNER_TEMP/esr-source"
@@ -82,6 +71,18 @@ jobs:
         run: |
           (cd "$RUNNER_TEMP/esr-source" && zip -q -r "$RUNNER_TEMP/esr-source-check.zip" .)
           python3 quality/verify_source_archive.py --commit "$GITHUB_SHA" --archive "$RUNNER_TEMP/esr-source-check.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExpSystemRanks_2.6.1_PreDeepSeek_Test_ASI_3b3851d
+          path: ${{ runner.temp }}/esr-asi/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExpSystemRanks_2.6.1_PreDeepSeek_Test_UE4SS_3b3851d
+          path: ${{ runner.temp }}/esr-ue4ss/
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: ExpSystemRanks_2.6.1_PreDeepSeek_Test_Source_3b3851d
