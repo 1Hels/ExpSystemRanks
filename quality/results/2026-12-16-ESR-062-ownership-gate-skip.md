@@ -3,7 +3,7 @@
 **Дата:** 2026-12-16
 **Ветка:** `dev/2.6.1-quality-audit`
 **HEAD регистрации:** `4eac843111f5522b1dfdcb997792c14800914b3c`
-**Статус:** REPRO/CODE (fail-open тестового шлюза); FIXED-SOURCE локально, ожидает CI
+**Статус:** REPRO/CODE; FIXED-SOURCE + HOST-PASS (CI 49748631783); не CLOSED
 **Приоритет:** P1 для целостности evidence/ownership-шлюза; это не игровой runtime-дефект
 **Issue:** [#13](https://github.com/1Hels/ExpSystemRanks/issues/13)
 
@@ -90,7 +90,21 @@ PASS-AFTER: missing worker_overrun_sample is rejected
 
 Условные обёртки удалены; `worker_overrun_sample` проверяется сразу после
 построения AST, gate выполняется всегда. `quality/verify_ci_triggers.py` PASS
-38/25, YAML parse PASS. CI ещё не запускался.
+38/25, YAML parse PASS.
+
+## CI после исправления
+
+[Run 49748631783](https://github.com/1Hels/ExpSystemRanks/actions/runs/49748631783),
+точный SHA `68d9680b7edd4d926f5774ac300565539ac7b6a5`; audit job
+`153254290404` и windows-perf-capture `153254290904` — оба SUCCESS.
+
+- 08:00:03.010Z: `PASS ownership gate self-test: missing worker_overrun_sample rejected`.
+- 08:00:03.730Z: `OWNERSHIP INVENTORY: worker=100 functions game=169 functions shared=28`.
+- 08:00:03.733Z: `OWNERSHIP GATE PASS: no unreviewed mutable/escaped intersection, no indirect worker calls`.
+- 07:59:39Z: `AUDIT SUMMARY {'PASS': 672, 'FAIL': 0, 'ERROR': 0}`, 99 legacy, 80 historical Lua, 94 MCM-регистрации/47 маршрутов.
+- 08:00:18Z: `PASS four x64 binaries ... version/log markers`; 08:00:25Z: четыре `BINARY_SHA256` пары совпадают, clean rebuild byte identity PASS.
+
+Это HOST-PASS evidence-шлюза, не GAME-PASS и не закрытие ESR-010.
 
 ## Регрессия и критерий закрытия
 
