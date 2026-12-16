@@ -249,3 +249,11 @@ Owner explicitly directed continuation without the five-configuration archive; n
 - Установлено, что после сообщения владельца Vortex в 17:44 заменил BT6 старым `ExpSystemRanks_2.6.1_PreDeepSeek_Test_ASI_3b3851d` (audit, Core SHA256 `6d1918...`); лог 17:46 относится к нему, не к BT6. В отчёте и рекомендациях владельцу указано удалить старый билд.
 - Исправления: кэш отражённых свойств/panel-классов в `ui.inc`, поэтапная диагностика `ui_create` и lease, немедленный повтор при lease expiry; `probe.c` — 16-байтное чтение объекта, 4-путевой кэш классов менеджеров, worker Sleep(1) при активном скане; `metadata_scan.inc` — 4-путевые кэши классов/владельцев, причина reject, свежие timestamps. Локально PASS: `probe.c` компиляция с `-Wall -Wextra -Werror`, тесты UI/metadata/manager/worker/F7/pending_export (кроме инфраструктурных Windows-тестов), `audit_ownership`, `verify_ci_triggers`, `audit_coverage`. Ожидаются полный CI и кандидат BT7.
 - Отчёт: [2026-12-16-ESR-067-068-bt6-fixes.md](results/2026-12-16-ESR-067-068-bt6-fixes.md).
+
+
+## 2026-12-16 — Battle Test 7 (кандидат ESR-067/068)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Кандидат BT7: `candidate/2.6.1-battle-test-7`, SHA `5f0d522708e7e51a762debd34e5d34590069b411` (код `a8bed6f` от `51fbf27`); CI build [49830653683](https://github.com/1Hels/ExpSystemRanks/actions/runs/49830653683), audit [49830653831](https://github.com/1Hels/ExpSystemRanks/actions/runs/49830653831), security [49830653768](https://github.com/1Hels/ExpSystemRanks/actions/runs/49830653768) SUCCESS; 672/0/0, 99 legacy, static 0 findings, ownership gate PASS, clean rebuild identity, marker `ESR Native Core 2.6.1 Battle Test 7`, Core SHA256 `6b49f92c2b129c996f1117c82165147c5a40cd6ef8ea9fceb60fc834a2cea72c`.
+- ZIP проверены и лежат в `Downloads\ESR-Battle-Test-7`; ссылки/хэши в [2026-12-16-battle-test-7-candidate.md](results/2026-12-16-battle-test-7-candidate.md). Владельцу важно удалить старый PreDeepSeek/audit-билд и BT6. Ожидается реальный тест BT7 и анализ новых диагностических маркеров.

@@ -758,3 +758,8 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 - **ESR-066 (повторное наблюдение BT6, `cf60039`, ASI, GOG 2.1):** metadata-проходы теперь завершаются и публикуют `UI_EARLY=1/1/1`, страницу и MCM, но один finishing-вызов занял ~23.39 с (из них ~19.6 с в `ui_walk`/`ui_bind_page`), два прохода отклонены `candidate identity changed before publish` без причины; менеджерский скан не завершился. Четвёртый фикс `9e4c587` остаётся FIXED-SOURCE/HOST-PASS; фикс 4-путевого кэша/диагностики причины — в текущем коммите, ожидает CI/BT7. **Не CLOSED.**
 - **ESR-067/068:** записи выше; исправления в исходниках и локальные проверки PASS; CI и реальный бой BT7 ожидаются. **Не CLOSED.**
 - **Конфигурационное наблюдение:** Vortex в 17:44 локально удалил BT6 и установил старый `ExpSystemRanks_2.6.1_PreDeepSeek_Test_ASI_3b3851d` (Core SHA256 `6d1918...`, marker `audit`); лог 17:46 относится к нему. Это не дефект ESR, но требует очистки Vortex перед BT7.
+
+
+## ESR-067/068 — кандидат Battle Test 7 (2026-12-16)
+
+- Собран `candidate/2.6.1-battle-test-7`, SHA `5f0d522708e7e51a762debd34e5d34590069b411`; CI build 49830653683 / audit 49830653831 / security 49830653768 SUCCESS; 672/0/0, 99 legacy, ownership/static/clean rebuild PASS; marker `ESR Native Core 2.6.1 Battle Test 7`; ZIP проверены и лежат в `Downloads\ESR-Battle-Test-7`. Отчёт: [2026-12-16-battle-test-7-candidate.md](results/2026-12-16-battle-test-7-candidate.md). ESR-066/067/068 остаются не CLOSED до реального боевого теста BT7; ожидаемые диагностические маркеры описаны в отчёте.

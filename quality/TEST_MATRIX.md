@@ -675,3 +675,10 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 - BT6 (`cf600390f7ed042629fe562198c0e64cb8dc68e8`, ASI): discovery/preflight OK; metadata pass завершился (`UI_EARLY=1/1/1`, `UI_PAGE_BOUND_AT_MS`, `MCM_SETTINGS_READY`), но `UI_RESULT=2`/`UI_NATIVE_PENDING_OR_REJECT`; `ui_search` max 23.39 с (finishing step), `pda_job` 737 мс, `mcm_job` max 482 мс; manager scan не завершился за ~35.8 с, нет `STATS_OK`/`XP_STABLE_COMMIT`/`XP_COMBINED`/`RANK_SYNC`/`UI_NATIVE_OK`. Два reject `candidate identity changed before publish` без причины. Лог 17:46 — старый PreDeepSeek audit-билд, установленный Vortex в 17:44 (Core SHA256 `6d1918...`), не BT6.
 - Зарегистрированы ESR-067 (#18) и ESR-068 (#19). Внесены исправления: кэш свойств/panel-классов UI, поэтапная диагностика ui_create/lease, немедленный повтор при lease expiry; 16-байтное чтение заголовка и 4-путевой кэш классов менеджеров; 4-путевые ассоциативные кэши metadata; worker Sleep(1) при активных сканах; причина reject и свежие timestamps.
 - Локальные host-проверки (без ASan runtime): `probe.c` боевая компиляция PASS; UI/metadata/manager/worker/F7/pending_export тесты PASS (кроме инфраструктурных ограничений Windows); `audit_ownership`/`verify_ci_triggers`/`audit_coverage` PASS. Полный CI и боевой BT7 — ожидаются; отчёт [2026-12-16-ESR-067-068-bt6-fixes.md](results/2026-12-16-ESR-067-068-bt6-fixes.md).
+
+
+## 2026-12-16 — Battle Test 7 (кандидат ESR-067/068)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- `candidate/2.6.1-battle-test-7`, SHA `5f0d522708e7e51a762debd34e5d34590069b411`; CI build 49830653683, audit 49830653831, security 49830653768 SUCCESS (672/0/0, 99 legacy, static 0, ownership PASS, clean rebuild identity, marker `ESR Native Core 2.6.1 Battle Test 7`, staging PASS). ZIP скачаны/сверены; локально `Downloads\ESR-Battle-Test-7`; отчёт [2026-12-16-battle-test-7-candidate.md](results/2026-12-16-battle-test-7-candidate.md). Ожидается боевой тест владельца после удаления старого PreDeepSeek/audit-билда.
