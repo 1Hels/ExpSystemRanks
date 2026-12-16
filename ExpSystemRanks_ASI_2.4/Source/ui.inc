@@ -39,8 +39,10 @@ static __attribute__((unused)) void ui_prop_cache_clear(void){
 static U ui_prop_cached(U cls,const char *target,int *hit){
  if(hit)*hit=0;
  if(!cls||!target)return 0;
- unsigned len=0;U h=1469598103934665603ULL;
- while(target[len]){if(len>=31)return findprop(cls,target);h^=(unsigned char)target[len];h*=1099511628211ULL;len++;}
+ const char *scan=target;U h=1469598103934665603ULL;
+ while(*scan){h^=(unsigned char)*scan;h*=1099511628211ULL;scan++;}
+ unsigned len=(unsigned)(scan-target);
+ if(len>=31)return findprop(cls,target);
  unsigned slot=(unsigned)((((cls>>4)^(cls>>13)) ^ (h>>7))&(UI_PROP_CACHE-1));
  UiPropCacheEntry *e=&ui_prop_cache[slot];
  if(e->cls==cls&&eq(e->name,target)){if(hit)*hit=1;return e->prop;}
