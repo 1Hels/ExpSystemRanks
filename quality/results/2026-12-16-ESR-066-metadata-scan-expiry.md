@@ -4,7 +4,7 @@
 **Ветка:** `dev/2.6.1-quality-audit` (кандидат: `candidate/2.6.1-battle-test-2`, commit `7695aadd4c3b828e1b87f9a7a65bae5c645b5659`)
 **Кандидат:** ESR 2.6.1 Battle Test 2, ASI edition, marker `ESR Native Core 2.6.1 Battle Test 2`
 **Платформа из лога:** GOG 2.1 layout (`PROFILE GOG 2.1 layout`), `ESR_ADAPTER=ASI`
-**Статус:** REPORT/REPRO из игровых логов (Battle Test 2 и повторно Battle Test 3); причина — CODE (высокая уверенность); первый фикс HOST-PASS, но боевой тест BT3 показал остаточные проблемы (см. ниже); второй фикс HOST-PASS (dev CI 49808967532; Battle Test 4 CI 49809950915/49809950816/49809950919), не CLOSED до боевого теста BT4.
+**Статус:** REPORT/REPRO из игровых логов (Battle Test 2/3/4); причина — CODE (высокая уверенность); первые два фикса HOST-PASS, но боевые тесты BT3/BT4 показали остаточные проблемы (см. ниже); третий фикс HOST-PASS (dev CI 49815329200, SHA `07c738369af0d17ffa087cf00888321b0f3c2ff8`), не CLOSED до боевого теста Battle Test 5.
 **Приоритет:** P1 (кандидат не выполняет основные функции на реальной игре владельца)
 **Issue:** [#17](https://github.com/1Hels/ExpSystemRanks/issues/17)
 
@@ -126,6 +126,7 @@ local_meta_test_exit=0
 - `META_US` увеличен до 60000 для более полного использования разрешённого бюджета скана; `test_metadata_scan.py` обновлён: mode5 использует шаг 100000us, current-epoch и old-epoch невалидные записи очищаются без срыва пасса (проверяется `binding.obj != 0xdead`), long-scan expiry replay сохранён; локальный прогон PASS.
 
 Требуется новый кандидат Battle Test 5 и боевая проверка. До неё ESR-066 не CLOSED.
+- Dev CI третьего фикса: SHA `211acb1` упал на неиспользуемой `metadata_cache_clear` (`-Werror,-Wunused-function`); исправлено в `07c738369af0d17ffa087cf00888321b0f3c2ff8` (удалён helper). CI [49815329200](https://github.com/1Hels/ExpSystemRanks/actions/runs/49815329200) audit `153482958115`/windows `153482957386` SUCCESS: metadata tests PASS, `ESR-030 final registry header and ESR-066 long scan expiry replay passed`, 672/0/0, clean rebuild byte identity; security [49815329145](https://github.com/1Hels/ExpSystemRanks/actions/runs/49815329145) SUCCESS. Локальная проверка компиляции `probe.c` host clang с флагами сборки (`-Wall -Wextra -Werror`) PASS.
 
 ## Влияние на прогресс
 
