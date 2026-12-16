@@ -72,6 +72,9 @@ jobs:
       - name: Read-only save parser and pinned compressed corpus (sanitizers)
         if: always()
         run: bash ExpSystemRanks_ASI_2.4/Source/run_save_audit.sh
+      - name: Ownership gate fixture
+        if: always()
+        run: python3 quality/audit_ownership.py --self-test
       - name: Inventory actual callback and worker global ownership
         if: always()
         run: python3 quality/audit_ownership.py

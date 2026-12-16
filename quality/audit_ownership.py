@@ -11,6 +11,21 @@ import subprocess
 import sys
 from collections import defaultdict
 
+def require_worker_root(functions):
+    if "worker_overrun_sample" not in functions:
+        raise ValueError("worker_overrun_sample missing; ownership gate cannot run")
+
+if "--self-test" in sys.argv[1:]:
+    try:
+        require_worker_root({})
+    except ValueError:
+        pass
+    else:
+        raise SystemExit("FAIL ownership gate self-test: missing function was accepted")
+    require_worker_root({"worker_overrun_sample": {}})
+    print("PASS ownership gate self-test: missing worker_overrun_sample rejected")
+    sys.exit(0)
+
 root=Path(__file__).resolve().parents[1]
 src=root/"ExpSystemRanks_ASI_2.4"/"Source"
 if not src.is_dir():
@@ -36,6 +51,11 @@ def register(n,owner=None):
     for c in children(n):
         register(c,owner)
 register(ast)
+try:
+    require_worker_root(functions)
+except ValueError as err:
+    print("OWNERSHIP GATE FAIL",err,flush=True)
+    sys.exit(1)
 edges=defaultdict(set)
 refs=defaultdict(lambda:defaultdict(set))
 indirect=defaultdict(int)
@@ -88,9 +108,7 @@ def closure(roots):
             for mode in modes:
                 accesses[var][mode].add(fn)
     return visited,accesses
-worker_roots=["stats","death_poll_worker","hold_xp","load_player_ready"]
-if "worker_overrun_sample" in functions:
-    worker_roots=["worker_overrun_sample"]
+worker_roots=["worker_overrun_sample"]
 w,wa=closure(worker_roots)
 g,ga=closure(["rank_tick"])
 shared={}
@@ -118,10 +136,9 @@ print("GAME INDIRECT",report["game_indirect_calls"])
 # branches are conservatively merged by this AST analysis; the logger has a
 # separate real host producer/consumer test. Nothing else may be written or
 # address-escaped by either closure except immutable tables/path and the ticket.
-if "worker_overrun_sample" in functions:
-    allowed={"game_log_head","game_log_tail","game_log_dropped","game_log_partial","game_log_oversize","game_log_ring","request_ticket","path","locales"}
-    unexpected={v:m for v,m in shared.items() if v not in allowed and any("write" in modes or "escape" in modes for modes in m.values())}
-    if unexpected or report["worker_indirect_calls"]:
-        print("OWNERSHIP GATE FAIL",unexpected,report["worker_indirect_calls"])
-        sys.exit(1)
-    print("OWNERSHIP GATE PASS: no unreviewed mutable/escaped intersection, no indirect worker calls")
+allowed={"game_log_head","game_log_tail","game_log_dropped","game_log_partial","game_log_oversize","game_log_ring","request_ticket","path","locales"}
+unexpected={v:m for v,m in shared.items() if v not in allowed and any("write" in modes or "escape" in modes for modes in m.values())}
+if unexpected or report["worker_indirect_calls"]:
+    print("OWNERSHIP GATE FAIL",unexpected,report["worker_indirect_calls"])
+    sys.exit(1)
+print("OWNERSHIP GATE PASS: no unreviewed mutable/escaped intersection, no indirect worker calls")
