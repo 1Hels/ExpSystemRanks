@@ -30,8 +30,15 @@ static int text_property_ok(const TextAbi*a,U p,D off){
         rd(p+0x44,&actual_off,4)&&actual_off==off;
 }
 static int text_abi_ok(const TextAbi*a){
+ if(!a||!code_page(image+a->init)||!code_page(image+a->destroy)||!code_page(image+a->convert))return 0;
+ if(!a->init_bytes||!a->convert_bytes){
+  /* Universal path: lifecycle tuple was derived from live FProperty/vtable;
+     confirm executable targets and stable vtable slots without version data. */
+  U got_init=0,got_destroy=0;
+  return rd(image+a->vt+0x160,&got_init,8)&&got_init==image+a->init&&
+         rd(image+a->vt+0x148,&got_destroy,8)&&got_destroy==image+a->destroy;
+ }
  return q(image+a->vt+0x148)==image+a->destroy&&q(image+a->vt+0x160)==image+a->init&&
- code_page(image+a->init)&&code_page(image+a->destroy)&&code_page(image+a->convert)&&
  text_body_equal(image+a->init,a->init_bytes,270)&&text_body_equal(image+a->destroy,text_destroy_bytes,67)&&
  text_body_equal(image+a->convert,a->convert_bytes,192);
 }
