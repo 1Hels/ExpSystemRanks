@@ -287,3 +287,10 @@ Owner explicitly directed continuation without the five-configuration archive; n
 **Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
 
 - Кандидат BT9 `candidate/2.6.1-battle-test-9`, SHA `ad63e29` (код `9e47a7c`): фикс ESR-070 (нет повторных metadata-пассов при закрытом КПК), CI build 49841162032/audit 49841161952/security 49841161954 SUCCESS; ZIP проверены, локально `Downloads\ESR-Battle-Test-9`; отчёт [2026-12-16-battle-test-9-candidate.md](results/2026-12-16-battle-test-9-candidate.md). Следующее — матрица GOG UE4SS + Steam ASI/UE4SS.
+
+
+## 2026-12-16 — BT9 GOG ASI + UE4SS: оба лога подтверждены
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Владелец прислал оба лога BT9: ASI (`ExpSystemRanks — копия (2).log`, 436 строк) и UE4SS (`ExpSystemRanks.log`, 387 строк; UE4SS.log подтверждает Lua-мод `ExpSystemRanks` и bootstrap). Оба на GOG 2.1: UI/лейаут/язык/MCM/XP/ранг работают; открытие/закрытие КПК без cause=64-циклов (ESR-070 подтверждён). Осталась только Steam 2.1 ASI/UE4SS; при отсутствии Steam — внешний блокер.

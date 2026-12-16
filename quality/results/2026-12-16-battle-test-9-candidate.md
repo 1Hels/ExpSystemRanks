@@ -50,3 +50,12 @@ ZIP проверены: SHA256/размеры совпали, `Stalker2/` в к�
 ## Ограничения
 
 GAME-PASS не присвоен. Остаточные риски ревью (identity-валидация кэшей UI/manager между проходами, lease-окно после второго create) остаются для финальной закалки; на BT8 функциональных сбоев не вызвали. Владелец менял `Death Penalty=220` — после теста вернуть настройку к желаемому значению (при 220 штраф 234×220=51480 обнуляет XP, это ожидаемо).
+
+
+## Реальные тесты BT9 — GOG 2.1 ASI и UE4SS: оба работают, ESR-070 подтверждён
+
+Приватные логи владельца (идентификация по маркерам/адаптерам; установленный Core SHA256 `31d30023...` = BT9):
+
+- **ASI:** `ExpSystemRanks — копия (2).log`, 436 строк, 19:27; `ESR Native Core 2.6.1 Battle Test 9`, `ESR_ADAPTER=ASI`, `LAYOUT_ABI_PREFLIGHT_OK`, `PROFILE GOG 2.1 layout`. Metadata-пасс: `UI_PAGE_BOUND_AT_MS=133912968`/`METADATA_PASS_COMPLETE=133912968`, ранние reject `object metadata unavailable` восстановились. `MCM_SETTINGS_READY`, `LANGUAGE ru`, `UI_NATIVE_21_ROW_OK`, `UI_LAYOUT_21_OK`, `UI_LAYOUT_READY_AT_MS=133915546`, `UI_RESULT=0`, `UI_NATIVE_OK`; `DONE`, `XP_STABLE_COMMIT`, `XP_COMBINED` (`total_xp_candidate=26691`, `preview_tier=8`), `UI_DATA_READY`; многократные открытия/закрытия КПК (`UI_PDA_VIEW_OPEN/CLOSED`, строки 260–368) без повторяющихся `METADATA_RECOVERY_CAUSE=64`/полных metadata-пассов; после закрытия — только штатные `object metadata unavailable` при потере контекста/выходе.
+- **UE4SS:** `ExpSystemRanks.log`, 387 строк, 19:31; `ESR Native Core 2.6.1 Battle Test 9`, `ESR_ADAPTER=UE4SS`, `LAYOUT_ABI_PREFLIGHT_UNVERIFIED` (ожидаемо из-за hook UE4SS; известный profile принят), `PROFILE GOG 2.1 layout`; `ue4ss/UE4SS.log`: `UE4SS - v3.0.1 Beta #0`, `Starting Lua mod 'ExpSystemRanks'`, `[Lua] [ESR] Native bootstrap invoked`. `UI_PAGE_BOUND_AT_MS=134120859`, `MCM_SETTINGS_READY`, `LANGUAGE ru`, `UI_NATIVE_21_ROW_OK`, `UI_LAYOUT_21_OK`, `UI_ROW_MOUNT_AT_MS=134122109`, `UI_RESULT=0`, `UI_NATIVE_OK`, `DONE`, `XP_STABLE_COMMIT`, `XP_COMBINED` 26691 → 26699 → 26707 → 26715 → 26723 → 26731 (`preview_tier=8`), многократные open/close КПК (строки 185–362) без cause=64-циклов; в конце штатная потеря контекста при выходе.
+- **Итог:** ESR-069 (ProcessEvent + UE4SS), ESR-067 (UI), ESR-068 (manager scan/XP), ESR-070 (нет повторных сканов при закрытом КПК) подтверждены в реальной игре на **GOG 2.1 для обеих редакций ASI и UE4SS** (BT9, SHA `ad63e29`). Остаётся матрица **Steam 2.1 ASI/UE4SS**; без неё GAME-PASS/релиз не выдаются.

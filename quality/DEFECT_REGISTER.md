@@ -808,3 +808,10 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 ## ESR-067/068/069 — уточнение владельца по BT8: три намеренные проверки (2026-12-16)
 
 - Владелец подтвердил, что `Death Penalty=220` в BT8 был выставлен намеренно для одновременной проверки трёх вещей: штраф за смерть (234×220=51480), отображение ранга в статистике (preview tier=1, XP=0) и фактическая смена ранга в игре (rank 3→0, `RANK_SYNC_OK`). Все три результата положительные — зафиксировано как успешная функциональная проверка MCM→death penalty→UI→game rank на GOG 2.1 ASI. Настройку после теста можно вернуть к 0/обычной.
+
+
+## ESR-067/068/069/070 — реальные тесты Battle Test 9 GOG 2.1 ASI + UE4SS (2026-12-16)
+
+- `ExpSystemRanks — копия (2).log` (436 строк, 19:27) = **ASI** (`ESR_ADAPTER=ASI`, marker BT9): `UI_RESULT=0`/`UI_NATIVE_OK`/`UI_LAYOUT_21_OK`/`LANGUAGE ru`/`MCM_SETTINGS_READY`/`XP_STABLE_COMMIT`/`XP_COMBINED` (26691, tier8); открытия/закрытия КПК без cause=64-циклов.
+- `ExpSystemRanks.log` (387 строк, 19:31) = **UE4SS** (`ESR_ADAPTER=UE4SS`, marker BT9; `UE4SS.log` v3.0.1, `Starting Lua mod 'ExpSystemRanks'`): `UI_RESULT=0`/`UI_NATIVE_OK`/`UI_LAYOUT_21_OK`/`LANGUAGE ru`/`MCM_SETTINGS_READY`/`XP_STABLE_COMMIT`/`XP_COMBINED` 26691→26699→26707→26715→26723→26731; открытия/закрытия КПК без cause=64-циклов. `LAYOUT_ABI_PREFLIGHT_UNVERIFIED` ожидаем из-за hook UE4SS, profile принят.
+- ESR-067/068/069/070: **GAME-VERIFIED на GOG 2.1 ASI и UE4SS**. Не CLOSED до Steam 2.1 ASI/UE4SS и выполнения полного критерия закрытия/релиза.
