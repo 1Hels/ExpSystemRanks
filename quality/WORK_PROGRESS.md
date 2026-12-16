@@ -304,3 +304,6 @@ Owner explicitly directed continuation without the five-configuration archive; n
 - Исправление `f0fbe43` (dev): третий профиль Steam 2.1.1, платформа/лог по проверенному вектору, третий FText ABI из фактического exe, тесты обновлены. Dev audit 49853911435 / security 49853911145 SUCCESS.
 - Кандидат BT10 `cdff653` (`candidate/2.6.1-battle-test-10`): build 49854768075 / audit 49854768276 / security 49854768135 SUCCESS; 672/0/0, marker `ESR Native Core 2.6.1 Battle Test 10`, Core SHA256 `cd3503f6a1da980ebcc544590cda21d38ce62df580724f34ced4fd85b647ec7d`; ZIP проверены и лежат в `Downloads\\ESR-Battle-Test-10`. Отчёты: [ESR-071](results/2026-12-16-ESR-071-steam-2-1-1-profile.md), [BT10](results/2026-12-16-battle-test-10-candidate.md).
 - Следующее: реальные логи Steam 2.1.1 ASI и UE4SS на BT10; ESR-071 не закрыт.
+
+
+- **2026-12-17, среда тестирования:** GOG 2.1.0 остаётся регрессионным стендом (обновление до 2.1.1 не планируется); Steam 2.1.1 — лицензионный автообновляемый целевой стенд для BT10 ASI/UE4SS. GOG 2.1.1 не тестируется и не блокирует текущий цикл; при новом патче Steam понадобится новый проверенный профиль из свежего exe. Прогресс без изменений: 72/100, 70/75, стадия 4/7.

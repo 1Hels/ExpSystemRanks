@@ -735,3 +735,10 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 - **BT9, Steam 2.1.1, UE4SS:** FAIL — то же, `LAYOUT_ABI_PREFLIGHT_UNVERIFIED` (hook ProcessEvent), `UNKNOWN_LAYOUT`. S2AE.log: поддерживается 2.1.0, обнаружена 2.1.1. В старом логе ESR 2.6 — та же картина.
 - **Исправление `f0fbe43`:** добавлен профиль Steam 2.1.1 (PE-отпечаток, вектор, платформа) и FText ABI из фактического exe; dev CI 49853911435/49853911145 SUCCESS (672/0/0, 99 legacy, static 0, ownership PASS).
 - **Кандидат BT10 `cdff653`:** CI 49854768075/49854768276/49854768135 SUCCESS; ZIP проверены, `Downloads\\ESR-Battle-Test-10`. Ожидается реальный тест Steam 2.1.1 ASI + UE4SS: `PROFILE STEAM 2.1.1 layout`, `UI_RESULT=0`, `UI_NATIVE_OK`, `XP_COMBINED`. GOG 2.1.0 BT9 ASI+UE4SS — PASS (без изменений).
+
+
+## 2026-12-17 — уточнение тестовой среды владельца (GOG 2.1.0 / Steam 2.1.1)
+
+- **GOG 2.1.0:** обновление до 2.1.1 в текущем цикле не планируется; используется как регрессионный стенд (BT9 ASI/UE4SS PASS). GOG 2.1.1 не тестируется и в критерии текущего цикла не входит; если GOG-сборка обновится позднее, для неё потребуется отдельный проверенный профиль.
+- **Steam 2.1.1:** лицензионная сборка, обновляется автоматически; это текущий целевой стенд для BT10 ASI/UE4SS. При выходе нового патча Steam профиль 2.1.1 может снова дать `UNKNOWN_LAYOUT`/`PE_FINGERPRINT_DIAGNOSTIC_MISMATCH` — нужен новый проверенный профиль из актуального exe; BT10 не является универсальным обходом версий.
+- Матрица текущего цикла: GOG 2.1.0 ASI/UE4SS (регрессия, BT9 PASS) + Steam 2.1.1 ASI/UE4SS (BT10, ожидаются реальные логи).
