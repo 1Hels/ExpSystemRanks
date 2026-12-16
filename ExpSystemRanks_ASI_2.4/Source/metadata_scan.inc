@@ -4,10 +4,10 @@
 static Binding load_pc_hint;static D load_pc_offset;static int load_early_conflict;
 #define META_CACHE 32768u
 #define META_ITEMS 4096u
-#define META_US 15000u
+#define META_US 60000u
 typedef struct {Binding binding;U name_id;D epoch;unsigned type;} MetaClass;
 #define META_OWNER_CACHE 8192u
-typedef struct {U owner,id;unsigned flags;} MetaOwner;
+typedef struct {U owner;unsigned flags;} MetaOwner;
 static MetaOwner metadata_owners[META_OWNER_CACHE];
 typedef struct {
  int active;
@@ -25,13 +25,10 @@ static int metadata_reject(const char *why){
 }
 static int metadata_class_type_depth(U cls,unsigned *out,int depth){
  if(!cls||depth>=32)return 0;
- U id=0;if(!rd(cls+0x18,&id,8))return 0;
  D h=(D)(((cls>>4)^(cls>>19))&(META_CACHE-1));
  MetaClass *c=&metadata_classes[h];
- if(c->binding.obj==cls){
-  if(c->name_id!=id){metadata_cache_clear();return 0;}
-  c->epoch=metadata_scan_epoch;*out=c->type;return 1;
- }
+ if(c->binding.obj==cls){c->epoch=metadata_scan_epoch;*out=c->type;return 1;}
+ U id=0;if(!rd(cls+0x18,&id,8))return 0;
  Binding b=capture_binding(cls);char s[256];unsigned t=0;
  if(!b.obj||!name(id,s))return 0;
  if(eq(s,"Function")||eq(s,"DelegateFunction"))t=1;
@@ -59,28 +56,30 @@ static unsigned metadata_owner_flags(const char*own){
  return f;
 }
 static int metadata_collect(MetadataScan *s,U o,D index){
- D idx=0,flags=0;U cls=0,cdo=0;
- if(!rd(o+0xc,&idx,4)||idx!=index||!rd(o+8,&flags,4)||!rd(o+0x10,&cls,8)||!cls)return 0;
+ unsigned char ob[40];D flags=0,idx=0;U cls=0,cdo=0;
+ if(!rd(o,ob,40))return 0;
+ idx=u32(ob+0xc);flags=u32(ob+8);cls=from(ob+0x10);
+ if(idx!=index||!cls)return 0;
  unsigned t=0;
  if(!metadata_class_type(cls,&t))return 0;
  if(t==1){
-  char fn[256],own[256];U owner=0,oid=0;int wanted_fn=0;
-  if(!rd(o+0x20,&owner,8)||!owner||!rd(owner+0x18,&oid,8))return 1;
-  D oh=(D)(((owner>>4)^(owner>>17)^(oid>>3))&(META_OWNER_CACHE-1));
+  char fn[256],own[256];U owner=from(ob+0x20);int wanted_fn=0;
+  if(!owner)return 1;
+  D oh=(D)(((owner>>4)^(owner>>17))&(META_OWNER_CACHE-1));
   MetaOwner *oc=&metadata_owners[oh];
   unsigned of;
-  if(oc->owner==owner&&oc->id==oid)of=oc->flags;
+  if(oc->owner==owner)of=oc->flags;
   else{
    if(!objname(owner,own))return 1;
    of=metadata_owner_flags(own);
-   *oc=(MetaOwner){owner,oid,of};
+   oc->owner=owner;oc->flags=of;
   }
   if(!of)return 1;
   if(!objname(o,fn))return 0;
   if(of&2u)ui_lifecycle_candidate(o,fn);
   for(unsigned k=0;k<UF_COUNT;k++)if(eq(fn,ui_funcs[k]))wanted_fn=1;
   if(!wanted_fn&&!eq(fn,"GetRank")&&!eq(fn,"ExecuteConsoleCommand"))return 1;
-  if(!rd(o+0x20,&owner,8)||!owner||!objname(owner,own))return 0;
+  if(!owner||!objname(owner,own))return 0;
   Binding b=capture_binding(o);if(!b.obj)return 0;
   for(unsigned k=0;k<UF_COUNT;k++)if(eq(fn,ui_funcs[k])&&eq(own,ui_owners[k])){
    s->functions[k]=b;s->function_count[k]++;
@@ -179,7 +178,7 @@ static int metadata_scan_step(U now){
   MetaClass *c=&metadata_classes[s->class_cursor++];budget--;
   if(c->binding.obj){
    if(c->epoch!=metadata_scan_epoch){c->binding.obj=0;c->epoch=0;}
-   else{U id=0;if(!valid_binding(c->binding)||!rd(c->binding.obj+0x18,&id,8)||id!=c->name_id){metadata_cache_clear();return metadata_reject("class cache identity changed");}}
+   else{U id=0;if(!valid_binding(c->binding)||!rd(c->binding.obj+0x18,&id,8)||id!=c->name_id){c->binding.obj=0;c->epoch=0;}}
   }
   if((s->class_cursor&63)==0&&started&&perf_elapsed(started,perf_clock())>=META_US)return 0;
  }

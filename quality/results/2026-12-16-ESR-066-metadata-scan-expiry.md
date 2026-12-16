@@ -107,6 +107,26 @@ local_meta_test_exit=0
 
 Локальный прогон `test_metadata_scan.py` (host clang, без ASan runtime): PASS всех сценариев, включая новые epoch-проверки. CI: dev [49808967532](https://github.com/1Hels/ExpSystemRanks/actions/runs/49808967532) attempt 2 SUCCESS (attempt 1 — сетевой apt 403), security [49808967423](https://github.com/1Hels/ExpSystemRanks/actions/runs/49808967423) SUCCESS. Новый кандидат **Battle Test 4**: `candidate/2.6.1-battle-test-4`, SHA `e76cde11a914d72d208dc165febd28953ad4fca7`; CI [49809950915](https://github.com/1Hels/ExpSystemRanks/actions/runs/49809950915)/[49809950816](https://github.com/1Hels/ExpSystemRanks/actions/runs/49809950816)/[49809950919](https://github.com/1Hels/ExpSystemRanks/actions/runs/49809950919) SUCCESS, три ZIP скачаны/сверены; отчёт: [2026-12-16-battle-test-4-candidate.md](2026-12-16-battle-test-4-candidate.md). До боевой проверки BT4 ESR-066 не CLOSED.
 
+## Повторное наблюдение после Battle Test 4 (2026-12-16)
+
+Владелец установил Battle Test 4 (в логе `ESR_ADAPTER=UE4SS`, GOG 2.1) и сообщил «снова не работает». Приватный лог: 65 строк, 2474 байта:
+- marker `ESR Native Core 2.6.1 Battle Test 4`, `ESR_ADAPTER=UE4SS`, `PROFILE GOG 2.1 layout`, `LAYOUT_ABI_PREFLIGHT_UNVERIFIED` (известный профиль layout активирован, preflight выборки не прошёл);
+- первый metadata-пасс начался `METADATA_PASS_BEGIN=124808984`; через ~60 с — `METADATA_PASS_REJECT class cache identity changed`; далее пассы повторяются (`METADATA_PASS_BEGIN=124869078`, reject; `METADATA_PASS_BEGIN=124943406`), `METADATA_PASS_COMPLETE` нет;
+- `PERF ui_search` 19.7/24.9/26.0 млн us за 60-секундные окна; XP/MCM/RANK/UI-маркеры отсутствуют (только early lifecycle metadata).
+
+Причина (CODE):
+1. валидация кэша классов по-прежнему **отклоняла весь пасс**, если хотя бы одна запись текущего epoch становилась невалидной к концу длинного пасса (флаги/identity класса меняются во время загрузки/жизни мира); длительность пасса (~60 с) делала это вероятным;
+2. несмотря на фильтр владельцев, каждый объект всё ещё требовал несколько отдельных `ReadProcessMemory` (`o+0xc`, `o+8`, `o+0x10`, `cls+0x18`, `owner+0x18`), а бюджет `META_US=15000` при `Sleep(100)` в worker-цикле давал низкую пропускную способность; пасс не успевал завершиться быстро, поэтому попадал в окно изменений реестра.
+
+Третий фикс (в исходнике):
+- `metadata_collect` читает 40 байт объекта одним `rd(o,ob,40)` (flags/idx/cls/FName/owner) вместо 3–4 отдельных чтений;
+- `metadata_class_type_depth` при попадании в direct-mapped кэш не делает лишний `rd(cls+0x18)`; identity проверяется на финальной валидации;
+- owner-кэш Function-объектов индексируется по указателю владельца без чтения `owner+0x18` на каждом Function;
+- финальная валидация кэша классов **очищает невалидные/старые записи вместо отклонения пасса**; корректность кандидатов по-прежнему проверяется `valid_binding` в `metadata_commit`, а реальные изменения registry/headers/read failures остаются fail-closed (`registry change`, `chunk changed/read failed`, `object metadata unavailable`, `candidate identity changed before publish`);
+- `META_US` увеличен до 60000 для более полного использования разрешённого бюджета скана; `test_metadata_scan.py` обновлён: mode5 использует шаг 100000us, current-epoch и old-epoch невалидные записи очищаются без срыва пасса (проверяется `binding.obj != 0xdead`), long-scan expiry replay сохранён; локальный прогон PASS.
+
+Требуется новый кандидат Battle Test 5 и боевая проверка. До неё ESR-066 не CLOSED.
+
 ## Влияние на прогресс
 
 Новых баллов нет; D05-кандидат Battle Test 2 не прошёл боевую проверку по основному сценарию. D05 следует считать требующим повторной сборки/проверки нового SHA; оценка подлежит пересмотру после исправления и подтверждения. GAME-PASS не присваивался.

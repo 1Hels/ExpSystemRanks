@@ -83,6 +83,13 @@ static D d(U a){
 }
 static int rd(U a,void*out,U n){
  memset(out,0,n);
+ if(n==40){
+  for(unsigned k=0;k<8;k++)if(a==obj(k)){
+   w32((char*)out+0xc,ix(k));w32((char*)out+8,0);w64((char*)out+0x10,cls(k));w64((char*)out+0x18,k+1);
+   w64((char*)out+0x20,k==0?0x700000:k==1?0x710000:k==2?0x720000:0);return 1;
+  }
+  return 0;
+ }
  if(a==0x11010&&n==32){w64(out,0x12000);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);header_reads++;if(header_reads==2){if(mode==6)w32((char*)out+16,count-1);if(mode==7)w32((char*)out+28,0);if(mode==8)w32((char*)out+24,1025);if(mode==9)w32((char*)out+28,2);if(mode==10)w32((char*)out+16,16000001);if(mode==11){w32((char*)out+16,131072);w32((char*)out+20,65537);}}return 1;}
  if(a>=chunk&&a<chunk+24ULL*count&&n%24==0){
   reads+=n/24;if(mode==1)return 0;D first=(D)((a-chunk)/24);
@@ -91,7 +98,7 @@ static int rd(U a,void*out,U n){
  }
  if(n==4){w32(out,d(a));return 1;}if(n==8){w64(out,q(a));return 1;}return 0;
 }
-static U perf_clock(void){return mode==5?++clock_calls*20000:1;}
+static U perf_clock(void){return mode==5?++clock_calls*100000:1;}
 static U perf_elapsed(U a,U b){return b-a;}
 '''
 old=mock+(root/"test_metadata_scan_baseline.inc").read_text()+r'''
@@ -123,10 +130,10 @@ int main(void){
  reset();assert(!metadata_scan_step(1000));count=8193;assert(finish()==1&&reads==8193&&rank_fn.obj==obj(0));
  reset();assert(!metadata_scan_step(1000));
  metadata_classes[32767]=(MetaClass){(Binding){0xdead,0x1,0x2,3,4,5},1,metadata_scan_epoch,0};
- assert(finish()==-1&&!rank_fn.obj);
+ assert(finish()==1&&rank_fn.obj==obj(0)&&metadata_classes[32767].binding.obj!=0xdead);
  reset();assert(!metadata_scan_step(1000));
  metadata_classes[32767]=(MetaClass){(Binding){0xdead,0x1,0x2,3,4,5},1,metadata_scan_epoch+1,0};
- assert(finish()==1&&rank_fn.obj==obj(0));
+ assert(finish()==1&&rank_fn.obj==obj(0)&&metadata_classes[32767].binding.obj!=0xdead);
  reset();MetadataScan pages={0};pages.page=capture_binding(obj(6));pages.pages=2;bound_ui=0;page_binds=0;metadata_page_requested=1;
  assert(metadata_commit(&pages,1000)&&!page_binds&&metadata_page_requested);
  pages.pages=1;assert(metadata_commit(&pages,1001)&&page_binds==1&&!metadata_page_requested&&ui_pending_page.obj==obj(6));
