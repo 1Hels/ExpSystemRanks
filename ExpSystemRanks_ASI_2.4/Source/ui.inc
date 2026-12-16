@@ -588,7 +588,7 @@ static void ui_execute(void){if(!ui_job)return;ui_result=1;U owner_pc=ui_owner_c
  if(!dispatch_followup_ready()){metric("UI_MOUNT_DEFERRED_LEASE_MS=",(D)dispatch_lease_left_ms());ui_result=9;ui_attempted=0;str("UI_MOUNT_DEFERRED_LEASE\r\n");return;}
  U pc=owner_pc,cls=usample.cls;
  unsigned fail_a=0,fail_b=0;int after_a=0;
- U a=ui_create(pc,cls);if(a)fail_a=ui_create_fail;
+ U a=ui_create(pc,cls);fail_a=ui_create_fail;
  U b=0;
  if(a){after_a=dispatch_followup_ready();if(after_a){b=ui_create(pc,cls);if(!b)fail_b=ui_create_fail;}}
  if(!a||!b){

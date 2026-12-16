@@ -757,11 +757,10 @@ static int scan(U base){
    flags=u32(ob);idx=u32(ob+4);cls=from(ob+8);
    if(idx!=s->cursor+j||!cls)return manager_scan_reject("object metadata changed");
    s->valid++;
-   if(flags&0x30)continue;
    manager_class_error=0;
    ManagerClass *mc=manager_class_get(cls);
    if(!mc)return manager_scan_reject(manager_class_error?manager_class_error:"object metadata changed");
-   if(mc->cdo==o||mc->kind<0)continue;
+   if((flags&0x30)||mc->cdo==o||mc->kind<0)continue;
    if(mc->kind==3)s->candidates++;
    if(!mc->matched)continue;
    U item=chunk+24ULL*(off+j);D serial=0;
