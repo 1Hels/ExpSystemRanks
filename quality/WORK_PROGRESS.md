@@ -265,3 +265,10 @@ Owner explicitly directed continuation without the five-configuration archive; n
 
 - BT7 подтвердил исправление медленного metadata/manager scan и работу XP/MCM: metadata финальный проход ~12 с с привязкой страницы за 16 мс до complete; manager scan завершён (`DONE`, `STATS_OK`, `XP_STABLE_COMMIT`, `XP_COMBINED`, `total_xp_candidate=26691→26763`). Однако UI/ранг/язык не работали: `UI_CREATE_FAIL_STAGE=4`, `rank_probe_result=2` при каждом вызове; причина — строгий `native_entry_ready(1)` отклонял ProcessEvent с inline-hook UE4SS (в игре активны `dwmapi.dll` UE4SS proxy и `HookUObjectProcessEvent=1`).
 - Зарегистрирован ESR-069 (#20); исправление допускает только распознанный переход в прологе 0..15 при неизменной сигнатуре с байта 16 и исполняемой цели; FName остаётся strict. `test_native_entry.py` PASS, `probe.c` компиляция PASS; ожидается полный CI и BT8.
+
+
+## 2026-12-16 — Battle Test 8 (ESR-069 hook-aware ProcessEvent)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- После BT7 (XP/MCM/metadata/manager scan работают, но `UI_CREATE_FAIL_STAGE=4`/`rank_probe_result=2` из-за ProcessEvent hook UE4SS) выпущен BT8: `candidate/2.6.1-battle-test-8`, SHA `8da769c` (код `59a2bcc`); CI build 49835675570, audit 49835675450, security 49835675587 SUCCESS; ZIP проверены, локально `Downloads\ESR-Battle-Test-8`; отчёт [2026-12-16-battle-test-8-candidate.md](results/2026-12-16-battle-test-8-candidate.md). Ждём лог BT8; независимое ревью фикса запущено.

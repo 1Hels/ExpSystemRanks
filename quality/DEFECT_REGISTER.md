@@ -777,3 +777,8 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 - **Причина (CODE):** `native_entry_ready(1)` требовал точного совпадения первых 80 байт ProcessEvent; UE4SS ставит inline-hook на пролог ≤16 байт (сигнатура с байта 16 совпадает, `PROCESS_EVENT_MATCH_COUNT=1`/RVA ожидаемый), поэтому `native_process_call()` отказывал всем вызовам ProcessEvent. FName работает (`native_entry_ready(0)` strict).
 - **Исправление:** FName strict; ProcessEvent допускает изменённый 16-байтный пролог только при сохранной сигнатуре с байта 16 и распознанном переходе на исполняемую память (`E9`, `EB`, `FF25`, `48 B8/B9/BA ... FF E0/E1/E2`), иначе fail-closed. `test_native_entry.py` покрывает положительные и отрицательные формы.
 - **Статус:** REPORT/REPRO по BT7; FIXED-SOURCE/HOST-PASS ожидается; #20. Не CLOSED до боевого BT8. ESR-067/068 по BT7: slowness/manager scan подтверждены исправленными в игре, но UI/ранг блокировались ESR-069; окончательное закрытие после BT8.
+
+
+## ESR-069 — фикс и кандидат Battle Test 8 (2026-12-16)
+
+- Исправление `59a2bcc` (hook-aware ProcessEvent, strict FName) прошло dev CI 49835047973/49835048004 SUCCESS. Кандидат `candidate/2.6.1-battle-test-8`, SHA `8da769c7025dcdfc90299d3745afbc56c02ca1b8`: CI 49835675570/49835675450/49835675587 SUCCESS, ZIP проверены и лежат в `Downloads\ESR-Battle-Test-8`; отчёт [2026-12-16-battle-test-8-candidate.md](results/2026-12-16-battle-test-8-candidate.md). ESR-069 не CLOSED до боевого BT8.
