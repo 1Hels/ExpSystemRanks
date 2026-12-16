@@ -6,11 +6,19 @@ on:
       - 'ExpSystemRanks_ASI_2.4/**'
       - '.github/workflows/build-esr-asi.yml'
       - 'quality/audit_runtime.py'
+      - 'quality/audit_coverage.py'
+      - 'quality/audit_case_manifest.json'
+      - 'quality/fixtures/**'
       - 'quality/audit_distribution.py'
       - 'quality/verify_build_marker.py'
       - 'quality/verify_vortex_archive.py'
       - 'quality/verify_source_archive.py'
       - 'quality/verify_staged_release.py'
+      - 'RELEASE-2.5.md'
+      - 'CHANGELOG-2.5.md'
+      - 'RELEASE-2.6.md'
+      - 'CHANGELOG-2.6.md'
+      - 'AGENTS.md'
 permissions:
   contents: read
 jobs:
