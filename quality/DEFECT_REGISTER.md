@@ -803,3 +803,8 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 ## ESR-070 — фикс и кандидат Battle Test 9 (2026-12-16)
 
 - Исправление `9e47a7c`: `ui_active_view_closed` + сброс `metadata_page_requested` при `pages==0`, тесты active view/anchor/metadata; dev CI 49840553183/49840553185 SUCCESS. Кандидат BT9 `ad63e29`: CI 49841162032/49841161952/49841161954 SUCCESS; ZIP проверены, локально `Downloads\ESR-Battle-Test-9`; отчёт [2026-12-16-battle-test-9-candidate.md](results/2026-12-16-battle-test-9-candidate.md). ESR-070 не CLOSED до лога BT9/матрицы.
+
+
+## ESR-067/068/069 — уточнение владельца по BT8: три намеренные проверки (2026-12-16)
+
+- Владелец подтвердил, что `Death Penalty=220` в BT8 был выставлен намеренно для одновременной проверки трёх вещей: штраф за смерть (234×220=51480), отображение ранга в статистике (preview tier=1, XP=0) и фактическая смена ранга в игре (rank 3→0, `RANK_SYNC_OK`). Все три результата положительные — зафиксировано как успешная функциональная проверка MCM→death penalty→UI→game rank на GOG 2.1 ASI. Настройку после теста можно вернуть к 0/обычной.

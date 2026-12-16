@@ -298,3 +298,6 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 
 - Dev `9e47a7c` (ESR-070): audit 49840553183 / security 49840553185 SUCCESS. Кандидат **Battle Test 9**: `candidate/2.6.1-battle-test-9`, SHA `ad63e29eaf6b6bbbc4f7b14f13f69138fa87fc2a`; build 49841162032 job 153574888798, audit 49841161952 jobs 153574888079/153574888714, security 49841161954 jobs 153574888031/153574888646 SUCCESS; 672/0/0, 99 legacy, active-view/metadata/anchor PASS, static 0, ownership/staging/clean rebuild PASS; marker `ESR Native Core 2.6.1 Battle Test 9`, Core SHA256 `31d30023d4cfd462a4a0df9b14d4b1673c54730452b8dc69678b6384f80868e0`.
 - ZIP скачаны/сверены, локально `Downloads\ESR-Battle-Test-9`: ASI `17021110257` (744016, `8f9e9d6d...`), UE4SS `17018289664` (745052, `af5c6232...`), Source `17021345038` (995323, `4a3a4260...`). Отчёт [2026-12-16-battle-test-9-candidate.md](results/2026-12-16-battle-test-9-candidate.md). Владельцу: матрица GOG UE4SS и Steam ASI/UE4SS.
+
+
+- Уточнение владельца по BT8: `Death Penalty=220` был намеренным комбинированным тестом — штраф за смерть (51480), смена ранга в статистике (preview tier=1/XP=0) и смена фактического ранга (3→0, `RANK_SYNC_OK`) дали три положительных результата. Записано как успешная проверка MCM→штраф→UI→фактический ранг (GOG 2.1 ASI). Настройку можно вернуть к 0/обычной.

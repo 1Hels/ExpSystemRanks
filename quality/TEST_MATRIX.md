@@ -713,3 +713,6 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 **Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7.
 
 - BT9 `candidate/2.6.1-battle-test-9`, SHA `ad63e29eaf6b6bbbc4f7b14f13f69138fa87fc2a`; CI build 49841162032 / audit 49841161952 / security 49841161954 SUCCESS (672/0/0, 99 legacy, active-view/metadata/anchor PASS, static 0, ownership/staging PASS); ZIP проверены; локально `Downloads\ESR-Battle-Test-9`; отчёт [2026-12-16-battle-test-9-candidate.md](results/2026-12-16-battle-test-9-candidate.md). Ожидается матрица: GOG UE4SS, Steam ASI, Steam UE4SS.
+
+
+- Уточнение по BT8 GOG 2.1 ASI: `Death Penalty=220` выставлен владельцем намеренно; подтверждены три положительных результата: штраф за смерть (234×220=51480), смена ранга в статистике (preview tier=1, XP=0) и фактическая смена игрового ранга (3→0, `RANK_SYNC_OK`). Настройка после теста может быть возвращена к 0/обычной.
