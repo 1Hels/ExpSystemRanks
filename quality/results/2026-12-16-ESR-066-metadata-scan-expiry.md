@@ -1,0 +1,86 @@
+# ESR-066 — metadata scan не завершается: 60-секундный expiry и повтор с нуля, UI/MCM/ранги/XP не привязываются
+
+**Дата:** 2026-12-16
+**Ветка:** `dev/2.6.1-quality-audit` (кандидат: `candidate/2.6.1-battle-test-2`, commit `7695aadd4c3b828e1b87f9a7a65bae5c645b5659`)
+**Кандидат:** ESR 2.6.1 Battle Test 2, ASI edition, marker `ESR Native Core 2.6.1 Battle Test 2`
+**Платформа из лога:** GOG 2.1 layout (`PROFILE GOG 2.1 layout`), `ESR_ADAPTER=ASI`
+**Статус:** REPORT/REPRO из игрового лога; причина — CODE (высокая уверенность); FIXED-SOURCE ожидает проверки
+**Приоритет:** P1 (кандидат не выполняет основные функции на реальной игре владельца)
+**Issue:** [#17](https://github.com/1Hels/ExpSystemRanks/issues/17)
+
+## Симптом (сообщение владельца)
+
+- В разделе «Статистика» КПД нет виджетов ESR (скриншот приложен владельцем).
+- Изменение параметров MCM ни на что не влияет.
+- Изменения, которые должны менять фактический игровой ранг, ни на что не влияют.
+- В логах (два запуска) нет ошибок запуска ядра, но мод фактически не работает.
+
+## Доказательство из логов (обезличено, сырые логи не публикуются)
+
+Оба лога начинаются корректно:
+
+```text
+ESR Native Core 2.6.1 Battle Test 2
+ESR_ADAPTER=ASI
+ESR_LOG_FILE=ExpSystemRanks.log
+DISCOVERY_OK all addresses resolved; reference verified
+PROFILE GOG 2.1 layout
+Ready; automatic discovery; F7 reflection, rank sync and PDA
+```
+
+Далее в обоих запусках:
+
+- первый metadata-pass завершается очень рано и публикует пустые привязки:
+  `UI_EARLY_CONTROLLERS=0`, `UI_EARLY_ENGINES=0`, `UI_EARLY_PAGES=0`, `METADATA_PASS_COMPLETE=<early>`;
+- затем идёт повторяющийся цикл:
+  `METADATA_RECOVERY_CAUSE=7` → `METADATA_PASS_BEGIN=<t>` → через ~60 c
+  `METADATA_PASS_REJECT registry change or expiry` → снова `METADATA_PASS_BEGIN`;
+- в основном логе: `METADATA_PASS_BEGIN` 19, `METADATA_PASS_REJECT registry change or expiry` 17; в копии: 17 begin / 16 reject; `METADATA_PASS_COMPLETE` после раннего — 0;
+- производительность: `PERF ui_search calls=~130..242 total_us=~17..29 млн max_us=до ~0.6 млн` за 60-секундное окно — сканирование занимает десятки секунд CPU на окно;
+- отсутствуют любые рабочие маркеры: нет `XP_LOAD_*`, `XP_MANAGER_SCAN_AT_MS`, `STATS_OK`, `XP_STABLE_COMMIT`, `total_xp_candidate`, `XP_COMBINED`, `MCM_MANAGER_FOUND`, `MCM_SETTINGS_READY`, `MCM_SETTINGS_APPLIED`, `RANK_*`, `UI_PDA_ACTIVE_PAGE_BOUND`, `UI_NATIVE_*`, `UI_LAYOUT_*`;
+- `PERF_DISPATCH_QUEUED=0`, `TICK_CACHE_HITS=0`, `TICK_CACHE_MISSES=0` — dispatch/ранги/UI не запускались.
+
+Сводка `summarize_game_log.py`: `profile=GOG`, `events={}`, `rank_rejections={}`, XP candidates 0. То есть ядро загрузилось и discovery прошёл, но привязки к PlayerController/UI/MCM не опубликованы; XP/смерть/ранги/MCM/UI не работают, потому что `context=false`, `engine_matches=0`, `ui_manager_matches=0` (cause=7 = 1|2|4).
+
+## Причина (CODE, высокая уверенность)
+
+`metadata_scan.inc`:
+
+- `metadata_scan_step()` при `!s->active` полностью сбрасывает `MetadataScan` и **очищает весь кэш классов** `metadata_classes[32768]`;
+- при `now - s->started > 60000`, изменении `chunks` или уменьшении `num` вызывается `metadata_reject("registry change or expiry")`, после чего следующий вызов снова стартует с `cursor=0` и снова очищает кэш классов;
+- каждый `metadata_scan_step()` за один вызов worker-цикла обрабатывает бюджет `META_US=15ms`/`META_ITEMS=4096`, но проверка бюджета стоит только после пачек по 64 объекта/класса; в реальной игре с большим/модифицированным GUObjectArray одна пачка может занимать десятки-сотни миллисекунд (в логе max вызова `ui_search` до ~0.6 c), поэтому за 60 c пасс не успевает пройти весь реестр;
+- по истечении 60 c пасс отбрасывается и начинается заново с нуля, снова сбрасывая кэш классов — бесконечный livelock. Ранний пасс успевает завершиться только до загрузки мира, когда реестр ещё мал, и публикует нули (`UI_EARLY_*=0`).
+
+Уверенность высокая: лог показывает точный цикл `METADATA_PASS_BEGIN` → `REJECT registry change or expiry` каждые ~60 c, отсутствие complete-пассов после загрузки мира и полное отсутствие привязок/событий; код однозначно сбрасывает прогресс и кэш на каждом новом пассе.
+
+## Исправление (план)
+
+1. Не сбрасывать полезный кэш классов и прогресс сканирования при бюджетном таймауте/повторе; отличать реальное изменение реестра (chunk/уменьшение num/identity) от превышения 60 c.
+2. Устранить дорогие повторные `FName::ToString` для тысяч Function-объектов на каждом пассе (проверять кандидатов по классу/кэшу/имени без полного перебора имён, либо кэшировать результаты по object identity/class).
+3. Сохранить консервативную валидацию перед публикацией (все посещённые chunks, class identities, binding revalidation) и корректно обрабатывать рост реестра во время скана.
+4. Добавить офлайн-регрессию на реальной функции `metadata_scan_step` с большим реестром/дорогими именами и 60-секундным сценарием: старый код должен не завершать пасс/повторять reject, исправленный — завершать с корректными bindings; плюс отрицательные контроли на реальное изменение registry/identity.
+5. После исправления — новый кандидат и повторный боевой тест владельцем.
+
+## Локальное подтверждение исправления
+
+Изменения в `metadata_scan.inc`:
+- при `now - started > 60000` пасс больше не отбрасывается: `started` продлевается, курсор и `seen_chunks` сохраняются;
+- кэш классов `metadata_classes` сохраняется между пассами; при реальном изменении identity класса кэш очищается и пасс отклоняется (следующий пересоберёт его), реальные изменения `chunks`/уменьшение `num`/`names_ok=false` по-прежнему отклоняют пасс;
+- для Function/DelegateFunction введён кэш владельца `metadata_owners` (8192 direct-mapped, ключ owner+owner FName id): имя функции через `FName::ToString` запрашивается только у владельцев, которые могут быть `ui_owners`, `Obj`, `KismetSystemLibrary`, lifecycle-владельцами (`W_StatisticPage_C`, `W_PDABookView_C`, `UserWidget`, LoadingScreen/LoadScreen/SaveLoad); остальные тысячи Function-объектов пропускаются без дорогого резолва имени;
+- `test_metadata_scan.py` расширен сценарием длинного пасса (`1000` → `70000+`): старый архивный `test_metadata_final_header_baseline.inc` под `PRIOR` даёт `er == -1` без публикации, исправленный `metadata_scan.inc` завершает пасс `er == 1` с `rank_fn=obj(0)` и `rank_pc=obj(3)`; существующие проверки бюджета/registry/identity сохранены.
+
+Локальный прогон (host clang, без ASan runtime, только удалены sanitizer-флаги во временной копии теста):
+
+```text
+BASELINE NEGATIVE REPRO: actual automatic metadata scan consumes full registry before returning
+PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth; ambiguous pages not bound
+ESR-030 final registry header and ESR-066 long scan expiry replay passed
+ESR-030 final registry header and ESR-066 long scan expiry replay passed
+local_meta_test_exit=0
+```
+
+Это локальная проверка harness; полный ASan/UBSan и игровая перепроверка — в CI и новом кандидате.
+
+## Влияние на прогресс
+
+Новых баллов нет; D05-кандидат Battle Test 2 не прошёл боевую проверку по основному сценарию. D05 следует считать требующим повторной сборки/проверки нового SHA; оценка подлежит пересмотру после исправления и подтверждения. GAME-PASS не присваивался.

@@ -102,6 +102,10 @@ int main(void){
 '''
 new=mock+(root/"metadata_scan.inc").read_text()+r'''
 static void reset(void){
+ for(D i=0;i<META_CACHE;i++)metadata_classes[i].binding.obj=0;
+#ifndef PRIOR
+ for(D i=0;i<META_OWNER_CACHE;i++)metadata_owners[i]=(MetaOwner){0};
+#endif
  metadata_scan.active=0;rank_pc=rank_fn=rank_engine=mcm_manager=ui_manager=(Binding){0};uf[0]=(Binding){0};uf_matches[0]=0;
  pc_matches=fn_matches=engine_matches=mcm_matches=ui_manager_matches=0;
  count=8192;reads=mode=clock_calls=mcm_resets=header_reads=0;chunk=0x200000;
@@ -144,7 +148,15 @@ int main(void){
  assert(finish()==-1&&!rank_fn.obj);
  mode=0;assert(finish()==1&&rank_fn.obj==obj(0));
 #endif
- puts("ESR-030 final registry header: actual production replay passed");
+ reset();assert(!metadata_scan_step(1000));
+ {int er=0;for(unsigned i=0;i<20&&!er;i++){header_reads=0;er=metadata_scan_step(70000+i*1000);}
+#ifdef PRIOR
+  assert(er==-1&&!rank_fn.obj&&!rank_pc.obj);
+#else
+  assert(er==1&&rank_fn.obj==obj(0)&&rank_pc.obj==obj(3));
+#endif
+ }
+ puts("ESR-030 final registry header and ESR-066 long scan expiry replay passed");
 }
 '''
 prior="#define PRIOR 1\n"+mock+(root/"test_metadata_final_header_baseline.inc").read_text()+helper+boundary

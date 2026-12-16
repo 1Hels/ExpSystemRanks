@@ -6,6 +6,9 @@ static Binding load_pc_hint;static D load_pc_offset;static int load_early_confli
 #define META_ITEMS 4096u
 #define META_US 15000u
 typedef struct {Binding binding;U name_id;unsigned type;} MetaClass;
+#define META_OWNER_CACHE 8192u
+typedef struct {U owner,id;unsigned flags;} MetaOwner;
+static MetaOwner metadata_owners[META_OWNER_CACHE];
 typedef struct {
  int active;
  U started,chunks,seen_chunks[1024];
@@ -15,6 +18,7 @@ typedef struct {
 } MetadataScan;
 static MetadataScan metadata_scan;
 static MetaClass metadata_classes[META_CACHE];
+static void metadata_cache_clear(void){for(D i=0;i<META_CACHE;i++)metadata_classes[i].binding.obj=0;}
 static int metadata_reject(const char *why){
  metadata_scan.active=0;str("METADATA_PASS_REJECT ");str(why);str("\r\n");return -1;
 }
@@ -32,7 +36,7 @@ static int metadata_class_type(U cls,unsigned *out){
  D h=(D)((cls>>4)^(cls>>19))&(META_CACHE-1);
  for(D i=0;i<META_CACHE;i++,h=(h+1)&(META_CACHE-1)){
   MetaClass *c=&metadata_classes[h];
-  if(c->binding.obj==cls){if(c->name_id!=id)return 0;*out=c->type;return 1;}
+  if(c->binding.obj==cls){if(c->name_id!=id){metadata_cache_clear();return 0;}*out=c->type;return 1;}
   if(!c->binding.obj){
    Binding b=capture_binding(cls);char s[256];unsigned t=0;int derived=0;
    if(!b.obj||!name(id,s))return 0;
@@ -52,15 +56,34 @@ static int metadata_class_type(U cls,unsigned *out){
  }
  return 0;
 }
+static unsigned metadata_owner_flags(const char*own){
+ unsigned f=0;
+ for(unsigned k=0;k<UF_COUNT;k++)if(eq(own,ui_owners[k])){f|=1u;break;}
+ if(eq(own,"Obj")||eq(own,"KismetSystemLibrary"))f|=1u;
+ if(eq(own,"W_StatisticPage_C")||eq(own,"W_PDABookView_C")||eq(own,"UserWidget")||
+    contains(own,"LoadingScreen")||contains(own,"LoadScreen")||contains(own,"SaveLoad"))f|=2u;
+ return f;
+}
 static int metadata_collect(MetadataScan *s,U o,D index){
  D idx=0,flags=0;U cls=0,cdo=0;
  if(!rd(o+0xc,&idx,4)||idx!=index||!rd(o+8,&flags,4)||!rd(o+0x10,&cls,8)||!cls)return 0;
  unsigned t=0;
  if(!metadata_class_type(cls,&t))return 0;
  if(t==1){
-  char fn[256],own[256];U owner=0;int wanted_fn=0;
+  char fn[256],own[256];U owner=0,oid=0;int wanted_fn=0;
+  if(!rd(o+0x20,&owner,8)||!owner||!rd(owner+0x18,&oid,8))return 1;
+  D oh=(D)(((owner>>4)^(owner>>17)^(oid>>3))&(META_OWNER_CACHE-1));
+  MetaOwner *oc=&metadata_owners[oh];
+  unsigned of;
+  if(oc->owner==owner&&oc->id==oid)of=oc->flags;
+  else{
+   if(!objname(owner,own))return 1;
+   of=metadata_owner_flags(own);
+   *oc=(MetaOwner){owner,oid,of};
+  }
+  if(!of)return 1;
   if(!objname(o,fn))return 0;
-  ui_lifecycle_candidate(o,fn);
+  if(of&2u)ui_lifecycle_candidate(o,fn);
   for(unsigned k=0;k<UF_COUNT;k++)if(eq(fn,ui_funcs[k]))wanted_fn=1;
   if(!wanted_fn&&!eq(fn,"GetRank")&&!eq(fn,"ExecuteConsoleCommand"))return 1;
   if(!rd(o+0x20,&owner,8)||!owner||!objname(owner,own))return 0;
@@ -136,11 +159,12 @@ static int metadata_scan_step(U now){
  if(!chunks||!num||num>max||max>16000000||!nc||nc>mc||mc>1024||(U)nc*65536<num)return metadata_reject("array layout");
  MetadataScan *s=&metadata_scan;
  if(!s->active){
-  *s=(MetadataScan){0};for(D i=0;i<META_CACHE;i++)metadata_classes[i].binding.obj=0;
+  *s=(MetadataScan){0};
   s->active=1;s->started=now;s->chunks=chunks;s->limit=num;
   metric("METADATA_PASS_BEGIN=",now);
  }
- if(!names_ok||s->chunks!=chunks||num<s->limit||now-s->started>60000)return metadata_reject("registry change or expiry");
+ if(!names_ok||s->chunks!=chunks||num<s->limit)return metadata_reject("registry change");
+ if(now>s->started&&now-s->started>60000)s->started=now;
  if(num>s->limit){s->limit=num;s->class_cursor=0;s->chunk_cursor=0;}
  U started=perf_clock();D budget=META_ITEMS;
  while(s->cursor<s->limit&&budget){
@@ -158,7 +182,7 @@ static int metadata_scan_step(U now){
     with the same slice budget. The registry has no atomic global generation. */
  while(s->class_cursor<META_CACHE&&budget){
   MetaClass *c=&metadata_classes[s->class_cursor++];budget--;
-  if(c->binding.obj){U id=0;if(!valid_binding(c->binding)||!rd(c->binding.obj+0x18,&id,8)||id!=c->name_id)return metadata_reject("class cache identity changed");}
+  if(c->binding.obj){U id=0;if(!valid_binding(c->binding)||!rd(c->binding.obj+0x18,&id,8)||id!=c->name_id){metadata_cache_clear();return metadata_reject("class cache identity changed");}}
   if((s->class_cursor&63)==0&&started&&perf_elapsed(started,perf_clock())>=META_US)return 0;
  }
  if(s->class_cursor<META_CACHE)return 0;
