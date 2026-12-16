@@ -121,6 +121,12 @@ int main(void){
  reset();mode=5;assert(!metadata_scan_step(1000)&&reads==64&&!rank_fn.obj);
  reset();mode=1;assert(finish()==-1&&!rank_fn.obj);
  reset();assert(!metadata_scan_step(1000));count=8193;assert(finish()==1&&reads==8193&&rank_fn.obj==obj(0));
+ reset();assert(!metadata_scan_step(1000));
+ metadata_classes[32767]=(MetaClass){(Binding){0xdead,0x1,0x2,3,4,5},1,metadata_scan_epoch,0};
+ assert(finish()==-1&&!rank_fn.obj);
+ reset();assert(!metadata_scan_step(1000));
+ metadata_classes[32767]=(MetaClass){(Binding){0xdead,0x1,0x2,3,4,5},1,metadata_scan_epoch+1,0};
+ assert(finish()==1&&rank_fn.obj==obj(0));
  reset();MetadataScan pages={0};pages.page=capture_binding(obj(6));pages.pages=2;bound_ui=0;page_binds=0;metadata_page_requested=1;
  assert(metadata_commit(&pages,1000)&&!page_binds&&metadata_page_requested);
  pages.pages=1;assert(metadata_commit(&pages,1001)&&page_binds==1&&!metadata_page_requested&&ui_pending_page.obj==obj(6));
