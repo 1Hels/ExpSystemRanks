@@ -3,7 +3,7 @@
 **Дата:** 2026-12-16
 **Ветка:** `dev/2.6.1-quality-audit`
 **HEAD регистрации:** `30b002c7c857eba24eb3fe611102edc4e3e73401`
-**Статус:** REPRO/CODE (статическая конфигурация сборки); FIXED-SOURCE локально, ожидает CI
+**Статус:** REPRO/CODE; FIXED-SOURCE + HOST-PASS (CI 49747789166); не CLOSED (реальный non-audit build не запускался)
 **Приоритет:** P2 для release-упаковки; это не игровой runtime-дефект и не доказательство ошибки в игре
 **Issue:** [#12](https://github.com/1Hels/ExpSystemRanks/issues/12)
 
@@ -94,6 +94,22 @@ YAML parse PASS
 контроль на реальном `ExpSystemRanksASI.asi`, который не содержит маркер ядра,
 даёт exit 1. Жёстко заданной строки `Alpha 2; isolated recovery scheduler` в
 release workflow и `audit_distribution.py` больше нет.
+
+## CI после исправления
+
+[Run 49747789166](https://github.com/1Hels/ExpSystemRanks/actions/runs/49747789166),
+точный SHA `8f18e68016287223a0e4f6e90b3484d66f7af726`; audit job
+`153251520561` и windows-perf-capture `153251520018` — оба SUCCESS.
+Release workflow `49747789148` закономерно skipped на audit-ветке, поэтому
+release-шаг с `--forbid-stage audit` в CI не выполнялся.
+
+- 07:52:58Z: `PASS build marker checker: source-derived version/stage, binary bytes, missing/mismatched/duplicate/forbidden-stage controls`.
+- 07:52:58Z: `PASS CI trigger coverage: 38 audited inputs matched by 25 patterns`.
+- 07:53:59Z: `AUDIT SUMMARY {'PASS': 672, 'FAIL': 0, 'ERROR': 0}`, 99 legacy, 80 historical Lua, 94 MCM-регистрации/47 маршрутов.
+- 07:54:36Z: `PASS four x64 binaries ... version/log markers`.
+- 07:54:43Z: четыре `BINARY_SHA256` пары совпадают (ядро `6d191823…`), `PASS same-toolchain clean rebuild byte identity`; JSON checker-а на фактическом ядре: `"version": "2.6.1"`, `"stage": "audit"`, `"marker_found": true`.
+
+Это HOST-PASS инфраструктуры/маркера, не GAME-PASS и не разрешение на release.
 
 ## Регрессия и критерий закрытия
 
