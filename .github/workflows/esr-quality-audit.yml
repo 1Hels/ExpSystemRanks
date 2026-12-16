@@ -28,6 +28,11 @@ on:
       - 'ExpSystemRanks_UE4SS_2.4/**'
       - 'quality/fixtures/**'
       - 'ExpSystemRanks_ASI_2.4/**'
+      - 'RELEASE-2.5.md'
+      - 'CHANGELOG-2.5.md'
+      - 'RELEASE-2.6.md'
+      - 'CHANGELOG-2.6.md'
+      - 'AGENTS.md'
       - '.github/workflows/esr-quality-audit.yml'
 permissions:
   contents: read

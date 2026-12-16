@@ -55,6 +55,13 @@ REQUIRED = {
         "ExpSystemRanks_ASI_2.4/Source/package_source.sh",
         "quality/verify_staged_release.py",
     ],
+    "release source documents": [
+        "RELEASE-2.5.md",
+        "CHANGELOG-2.5.md",
+        "RELEASE-2.6.md",
+        "CHANGELOG-2.6.md",
+        "AGENTS.md",
+    ],
     "evidence tools": [
         "quality/audit_legacy_coverage.py",
         "quality/audit_lua_history.py",
