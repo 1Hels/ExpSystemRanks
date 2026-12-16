@@ -3,7 +3,7 @@
 **Дата:** 2026-12-16
 **Ветка:** `dev/2.6.1-quality-audit`
 **HEAD регистрации:** `a22e80cb1b8689ebb0a3d8a2ec598bcc89ef0944`
-**Статус:** REPRO/CODE (статическая конфигурация); FIXED-SOURCE локально, ожидает CI; не CLOSED
+**Статус:** REPRO/CODE; FIXED-SOURCE + HOST-PASS (CI 49746189556); не CLOSED (фактический asset-only push не выполнялся)
 **Приоритет:** P1 для шлюза доказательств и упаковки; это не игровой runtime-дефект
 **Issue:** [#11](https://github.com/1Hels/ExpSystemRanks/issues/11)
 
@@ -83,9 +83,25 @@ exact-path positive control and narrow-path negative control (36 missing)
 behaved as required
 ```
 
-YAML-файл разбирается Python `yaml.safe_load` без ошибок. Изменены только
+YAML-файл разбирается Python `yaml.safe_load` без ошибок. Коммит исправления:
+`2bb3b83c886c56f60f56e7745693b88922e0db90`. Изменены только
 `.github/workflows/esr-quality-audit.yml` и `quality/`-проверки; игровой код,
 runtime-бинарники и упаковочный workflow не менялись.
+
+## CI после исправления
+
+[Run 49746189556](https://github.com/1Hels/ExpSystemRanks/actions/runs/49746189556),
+точный SHA `2bb3b83c886c56f60f56e7745693b88922e0db90`; audit job
+`153246285709` и windows-perf-capture `153246286252` — оба SUCCESS.
+
+- 07:42:43Z: `PASS CI trigger coverage: 37 audited inputs matched by 24 patterns; exact-path positive control and narrow-path negative control (36 missing) behaved as required`.
+- 07:43:46Z: `PASS legacy execution inventory: 99 reviewed top-level test invocations`.
+- 07:43:55Z: `PASS acceptance inventory: 672 observed cases`; `AUDIT SUMMARY {'PASS': 672, 'FAIL': 0, 'ERROR': 0}`; 80 historical Lua cases; `PASS ESR-006/007: 94 registrations and 47 full MCM command routes; 3 negative controls`.
+- 07:44:40Z: четыре `BINARY_SHA256` пары совпадают (ядро `6d191823…`), `PASS same-toolchain clean rebuild byte identity`; отдельного runtime-артефакта нет.
+
+Это HOST-PASS конфигурации CI, не GAME-PASS. Фактический push, меняющий
+только ассет, не выполнялся, поэтому статус остаётся FIXED-SOURCE/HOST-PASS,
+не CLOSED.
 
 ## Регрессия и критерий закрытия
 
