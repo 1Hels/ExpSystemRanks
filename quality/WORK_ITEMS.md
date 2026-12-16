@@ -334,3 +334,6 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 
 
 - **2026-12-17, ESR-037 repeat:** Chrome 159 заблокировал скачивание BT10 ASI/UE4SS ZIP по GitHub Actions artifact ссылкам (`опасный файл`, Safe Browsing false positive). Локальные копии BT10 целы и сверены (SHA256/size, без Zone.Identifier), security screens/ClamAV SUCCESS. Runtime не менялся; основная доставка владельцу — локальная папка `Downloads\\ESR-Battle-Test-10` (Vortex Install from file), облачные ссылки — зеркало. [Issue #24](https://github.com/1Hels/ExpSystemRanks/issues/24). Баллы не меняются (72/100, 70/75, стадия 4/7).
+
+
+- **2026-12-17, ESR-037 public delivery:** для пользователей создан GitHub pre-release `battle-test-10` ([release page](https://github.com/1Hels/ExpSystemRanks/releases/tag/battle-test-10), не финальный релиз) с ASI/UE4SS/Source ZIP; публичные asset-ссылки без авторизации проверены (200, размеры и SHA256 совпадают). Локальные `.url`-ярлыки переключены на Release-ссылки. Ожидается проверка Chrome на Release-канале; при повторной блокировке потребуется подпись кода/другой доверенный канал. Runtime не менялся; баллы без изменений (72/100, 70/75, стадия 4/7).
