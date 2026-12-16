@@ -4,7 +4,7 @@
 **Ветка:** `dev/2.6.1-quality-audit` (кандидат: `candidate/2.6.1-battle-test-2`, commit `7695aadd4c3b828e1b87f9a7a65bae5c645b5659`)
 **Кандидат:** ESR 2.6.1 Battle Test 2, ASI edition, marker `ESR Native Core 2.6.1 Battle Test 2`
 **Платформа из лога:** GOG 2.1 layout (`PROFILE GOG 2.1 layout`), `ESR_ADAPTER=ASI`
-**Статус:** REPORT/REPRO из игровых логов (Battle Test 2 и повторно Battle Test 3); причина — CODE (высокая уверенность); первый фикс HOST-PASS, но боевой тест BT3 показал остаточные проблемы (см. ниже); второй фикс ожидает CI и нового кандидата Battle Test 4. НЕ CLOSED.
+**Статус:** REPORT/REPRO из игровых логов (Battle Test 2 и повторно Battle Test 3); причина — CODE (высокая уверенность); первый фикс HOST-PASS, но боевой тест BT3 показал остаточные проблемы (см. ниже); второй фикс HOST-PASS (dev CI 49808967532; Battle Test 4 CI 49809950915/49809950816/49809950919), не CLOSED до боевого теста BT4.
 **Приоритет:** P1 (кандидат не выполняет основные функции на реальной игре владельца)
 **Issue:** [#17](https://github.com/1Hels/ExpSystemRanks/issues/17)
 
@@ -105,7 +105,7 @@ local_meta_test_exit=0
 - классификация классов стала рекурсивной с мемоизацией (`metadata_class_type_depth`): тип суперкласса (включая PlayerController-наследование) вычисляется один раз и кэшируется, а не обходится заново для каждого класса; `metadata_derived` удалён;
 - добавлены регрессии: запись кэша с текущим epoch и невалидным binding отклоняет пасс, запись со старым epoch не мешает завершению пасса; long-scan expiry replay сохранён.
 
-Локальный прогон `test_metadata_scan.py` (host clang, без ASan runtime): PASS всех сценариев, включая новые epoch-проверки. Полный CI и новый кандидат Battle Test 4 — следующий шаг; до боевой проверки BT4 ESR-066 не CLOSED.
+Локальный прогон `test_metadata_scan.py` (host clang, без ASan runtime): PASS всех сценариев, включая новые epoch-проверки. CI: dev [49808967532](https://github.com/1Hels/ExpSystemRanks/actions/runs/49808967532) attempt 2 SUCCESS (attempt 1 — сетевой apt 403), security [49808967423](https://github.com/1Hels/ExpSystemRanks/actions/runs/49808967423) SUCCESS. Новый кандидат **Battle Test 4**: `candidate/2.6.1-battle-test-4`, SHA `e76cde11a914d72d208dc165febd28953ad4fca7`; CI [49809950915](https://github.com/1Hels/ExpSystemRanks/actions/runs/49809950915)/[49809950816](https://github.com/1Hels/ExpSystemRanks/actions/runs/49809950816)/[49809950919](https://github.com/1Hels/ExpSystemRanks/actions/runs/49809950919) SUCCESS, три ZIP скачаны/сверены; отчёт: [2026-12-16-battle-test-4-candidate.md](2026-12-16-battle-test-4-candidate.md). До боевой проверки BT4 ESR-066 не CLOSED.
 
 ## Влияние на прогресс
 
