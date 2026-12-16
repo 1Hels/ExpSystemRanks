@@ -6,6 +6,7 @@ or proof of cooked Blueprint execution. License approval remains a separate
 owner gate; no license is assigned by this script.
 """
 from pathlib import Path
+from verify_build_marker import verify as verify_build_marker
 import subprocess, hashlib, re, json, tempfile, time
 root=Path(__file__).resolve().parents[1]
 project=root/"ExpSystemRanks_ASI_2.4"
@@ -60,8 +61,8 @@ assert "ESR_StartWithEdition" in report["binaries"]["ExpSystemRanksASI.asi"]["im
 assert "dcrnativemultiasi.dll" in report["binaries"]["ESRNativeCore.dll"]["imports"]
 reader_imports=set(sum(report["binaries"]["DCRNativeMultiASI.dll"]["imports"].values(),[]))
 assert not reader_imports.intersection({"WriteFile","MoveFileExW","VirtualProtect","ReadProcessMemory","CreateThread","LoadLibraryExW","GetProcAddress"})
+verify_build_marker(win/"ESRNativeCore.dll", src/"adapter_provenance.h")
 core=(win/"ESRNativeCore.dll").read_bytes()
-assert b"ESR Native Core 2.6.1 audit" in core
 assert b"ESR_LOG_FILE=ExpSystemRanks.log" in core
 assert "Win64/ExpSystemRanks.log" in (src/"main.lua").read_text()
 print("PASS four x64 binaries, exact exports, declared import set, read-only reader import restriction, version/log markers",flush=True)

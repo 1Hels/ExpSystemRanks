@@ -59,6 +59,7 @@ REQUIRED = {
         "quality/audit_distribution.py",
         "quality/verify_vortex_archive.py",
         "quality/verify_source_archive.py",
+        "quality/verify_build_marker.py",
         "quality/summarize_game_log.py",
         "quality/summarize_perf_log.py",
         "quality/Measure-ESRProcess.ps1",

@@ -6,6 +6,7 @@ on:
       - 'ExpSystemRanks_ASI_2.4/**'
       - '.github/workflows/build-esr-asi.yml'
       - 'quality/audit_runtime.py'
+      - 'quality/verify_build_marker.py'
 permissions:
   contents: read
 jobs:
@@ -34,22 +35,23 @@ jobs:
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll
           bash ExpSystemRanks_ASI_2.4/Source/build.sh
       - name: Verify release version and common log filename
+        id: provenance
         run: |
           core=ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
-          strings "$core" | grep -F "ESR Native Core 2.6.1 Alpha 2; isolated recovery scheduler"
+          python3 quality/verify_build_marker.py --binary "$core" --forbid-stage audit --github-output "$GITHUB_OUTPUT"
           python3 ExpSystemRanks_ASI_2.4/Source/test_log_path.py
           grep -F "Win64/ExpSystemRanks.log" ExpSystemRanks_ASI_2.4/Source/main.lua
       - name: Package both Vortex editions
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: ExpSystemRanks ASI 2.6.1 Alpha 2
+          name: ExpSystemRanks ASI ${{ steps.provenance.outputs.version }} ${{ steps.provenance.outputs.stage }}
           path: ${{ runner.temp }}/esr-asi/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
-          name: ExpSystemRanks UE4SS 2.6.1 Alpha 2
+          name: ExpSystemRanks UE4SS ${{ steps.provenance.outputs.version }} ${{ steps.provenance.outputs.stage }}
           path: ${{ runner.temp }}/esr-ue4ss/
           if-no-files-found: error
           retention-days: 30
@@ -65,7 +67,7 @@ jobs:
           test -z "$(find "$stage" -type f \( -iname '*.dll' -o -iname '*.asi' -o -iname '*.obj' -o -iname '*.log' \) -print)"
       - uses: actions/upload-artifact@v4
         with:
-          name: ExpSystemRanks 2.6.1 Alpha 2 Source
+          name: ExpSystemRanks ${{ steps.provenance.outputs.version }} ${{ steps.provenance.outputs.stage }} Source
           path: ${{ runner.temp }}/esr-source/
           if-no-files-found: error
           retention-days: 90

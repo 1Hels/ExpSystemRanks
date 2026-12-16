@@ -18,6 +18,7 @@ on:
       - 'quality/audit_static.py'
       - 'quality/audit_mcm_asset.py'
       - 'quality/verify_ci_triggers.py'
+      - 'quality/verify_build_marker.py'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Blueprint.txt'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Settings.csv'
       - 'ExpSystemRanks_2.0_and_2.1/**/Stalker2/Content/Paks/**'
@@ -39,6 +40,8 @@ jobs:
           persist-credentials: false
       - name: Verify acceptance workflow trigger coverage
         run: python3 quality/verify_ci_triggers.py
+      - name: Verify build marker checker fixture
+        run: python3 quality/verify_build_marker.py --self-test
       - name: Toolchain
         run: |
           sudo apt-get update
@@ -85,6 +88,9 @@ jobs:
       - name: Binary/asset provenance and clean rebuild (no distribution)
         if: always()
         run: python3 quality/audit_distribution.py
+      - name: Verify compiled core marker against source
+        if: always()
+        run: python3 quality/verify_build_marker.py --binary ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
       - uses: actions/upload-artifact@v4
         if: always()
         with:
