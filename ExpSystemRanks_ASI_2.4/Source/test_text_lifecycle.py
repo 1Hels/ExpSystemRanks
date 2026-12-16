@@ -15,8 +15,8 @@ typedef uint64_t U;typedef uint32_t D;
 typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 typedef struct {U text[2];} UIText;
 typedef struct {D fieldclass,vt,init,destroy,convert;} TextAbi;
-static const TextAbi text_abis[2]={{20,30,40,50,60},{21,31,41,51,61}};
-static const int game_profiles[2]={1,2},*layout_profile;
+static const TextAbi text_abis[3]={{20,30,40,50,60},{21,31,41,51,61},{22,32,42,52,62}};
+static const int game_profiles[3]={1,2,3},*layout_profile;
 static U image=10000;
 static Binding uf[1]={{1000,1,1,1,1,64}};
 #define UF_TEXT 0
@@ -63,7 +63,11 @@ static U ui_find_method(U cls,const char*s){return cls&&!strcmp(s,"SetText")&&mo
 '''
 checks=r'''
 int main(void){
+#ifdef PRIOR
  for(unsigned k=0;k<2;k++){
+#else
+ for(unsigned k=0;k<3;k++){
+#endif
   abi=&text_abis[k];layout_profile=&game_profiles[k];mode=0;
   TextLifecycle l;assert(text_lifecycle_prepare(widget,setter,&l)&&l.prop==ret);
   UIText p={{ref,0}};assert(text_lifecycle_release_ok(&l,&p));
@@ -86,10 +90,13 @@ int main(void){
   mode=0;assert(text_lifecycle_setter_ready(&l)&&text_lifecycle_release_ok(&l,&p));
 #endif
  }
+#ifndef PRIOR
+ mode=0;layout_profile=0;TextLifecycle unknown;assert(!text_lifecycle_prepare(widget,setter,&unknown));
+#endif
 #ifdef PRIOR
  puts("BASELINE NEGATIVE REPRO: unreadable zero-offset/next-property fields admitted by FText lifecycle");
 #else
- puts("PASS actual FText lifecycle: both profiles, explicit zero-offset and property-list reads, release identity/read rejection and recovery");
+ puts("PASS actual FText lifecycle: all three profiles, explicit zero-offset and property-list reads, release identity/read rejection and recovery");
 #endif
  return 0;
 }

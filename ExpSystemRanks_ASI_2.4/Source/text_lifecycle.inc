@@ -1,7 +1,7 @@
 #include "text_abi.h"
 typedef struct {const TextAbi*abi;U prop,init,destroy,setter,cdo;Binding target,method,converter;} TextLifecycle;
 static int text_lifecycle_prepare(U o,U f,TextLifecycle*out){
- const TextAbi*a=layout_profile==&game_profiles[0]?&text_abis[0]:layout_profile==&game_profiles[1]?&text_abis[1]:0;
+ const TextAbi*a=layout_profile==&game_profiles[0]?&text_abis[0]:layout_profile==&game_profiles[1]?&text_abis[1]:layout_profile==&game_profiles[2]?&text_abis[2]:0;
  if(!a||!ui_fn_ok(UF_TEXT)||q(uf[UF_TEXT].obj+0xd8)!=image+a->convert||!text_abi_ok(a))return 0;
  Binding target=capture_binding(o),method=capture_binding(f),convert_binding=uf[UF_TEXT];
  U converter=convert_binding.obj,cdo=ui_cdo(UF_TEXT),ret=findprop(converter,"ReturnValue"),in=findprop(converter,"InString");

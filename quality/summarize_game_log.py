@@ -10,7 +10,8 @@ import json
 import re
 
 PROFILES = {"PROFILE GOG 2.1 layout": "GOG", "PROFILE GOG 2.1": "GOG",
-            "PROFILE STEAM 2.1 layout": "Steam", "PROFILE STEAM 2.1": "Steam"}
+            "PROFILE STEAM 2.1 layout": "Steam", "PROFILE STEAM 2.1": "Steam",
+            "PROFILE STEAM 2.1.1 layout": "Steam", "PROFILE STEAM 2.1.1": "Steam"}
 EVENTS = {
     "XP_STABLE_COMMIT", "XP_COMBINED", "XP_REBASE_CONFIRMED",
     "ANALYTICS_LAYOUT_AMBIGUOUS", "ANALYTICS_KNOWN_REFERENCE_PINNED",

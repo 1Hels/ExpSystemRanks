@@ -65,11 +65,11 @@ static void reset(void){which=mode=reads=0;ptr_loc=ptr_val=bad_target=0;}
 checks=r'''
 static void fresh(const GameProfile *p,int w){reset();profile=layout_profile=p;which=w;}
 int main(void){
- for(int i=0;i<2;i++)for(which=0;which<2;which++){
+ for(int i=0;i<3;i++)for(which=0;which<2;which++){
   fresh(&game_profiles[i],which);
   assert(native_entry_ready(which));
   for(mode=1;mode<=4;mode++)assert(!native_entry_ready(which));
-  fresh(&game_profiles[i],which);layout_profile=&game_profiles[1-i];assert(!native_entry_ready(which));
+  fresh(&game_profiles[i],which);layout_profile=&game_profiles[(i+1)%3];assert(!native_entry_ready(which));
   fresh(&game_profiles[i],which);GameProfile copy=*profile;copy.size=which?copy.process+1:copy.fname+1;profile=&copy;
   int before=reads;assert(!native_entry_ready(which)&&reads==before);
  }
@@ -80,6 +80,7 @@ int main(void){
  fresh(&game_profiles[0],1);mode=10;assert(native_entry_ready(1));
  fresh(&game_profiles[0],1);mode=10;bad_target=hook_target;assert(!native_entry_ready(1));
  fresh(&game_profiles[1],1);mode=10;assert(native_entry_ready(1));
+ fresh(&game_profiles[2],1);mode=10;assert(native_entry_ready(1));
  fresh(&game_profiles[0],1);mode=11;ptr_val=hook_target;assert(native_entry_ready(1));
  fresh(&game_profiles[0],1);mode=11;ptr_val=0;assert(!native_entry_ready(1));
  fresh(&game_profiles[0],1);mode=11;ptr_val=hook_target;bad_target=hook_target;assert(!native_entry_ready(1));
@@ -93,7 +94,7 @@ int main(void){
  fresh(&game_profiles[0],1);mode=13;assert(native_entry_ready(1));
  profile=layout_profile=&game_profiles[0];which=1;mode=2;
  assert(!native_process_call(1,2,0));assert(!native_process_call(0,2,0));
- puts("PASS native entry admission: originals both profiles; strict FName; ProcessEvent recognizes executable E9/EB/FF25/mov-jmp hooks only with intact signature tail, rejects corrupt/invalid/non-executable detours");
+ puts("PASS native entry admission: originals all three profiles; strict FName; ProcessEvent recognizes executable E9/EB/FF25/mov-jmp hooks only with intact signature tail, rejects corrupt/invalid/non-executable detours");
  return 0;
 }
 '''

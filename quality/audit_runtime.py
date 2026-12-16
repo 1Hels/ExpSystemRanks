@@ -969,12 +969,12 @@ static int rd(U a,void*out,U n){
 }
 int main(void){
  int yes=1,no=1;
- for(int i=0;i<2;i++){
+ for(int i=0;i<3;i++){
   current=&text_abis[i];mutation=0;
   if(!text_property_ok(current,prop,16)||!text_abi_ok(current))yes=0;
   for(unsigned m=1;m<=6;m++){mutation=m;if(text_property_ok(current,prop,16)&&text_abi_ok(current))no=0;}
  }
- check("TEXT-08",yes,"both archived exact FText ABI profiles accepted");
+ check("TEXT-08",yes,"all archived exact FText ABI profiles accepted");
  check("TEXT-09",no,"wrong property type/vtable, slot, final body byte, non-code and array dimension rejected");
  return 0;
 }

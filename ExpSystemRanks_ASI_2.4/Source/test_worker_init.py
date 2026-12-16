@@ -67,6 +67,10 @@ static int ed_array_layout(void){
 static void Sleep(D ms){assert(ms==100);sleeps++;}
 static int ed_abi_preflight(void){return scenario!=7;}
 static int layout_activation(int known){return known;}
+#ifndef BASELINE
+static int profile_platform(const GameProfile*p){(void)p;return 1;}
+static const char*profile_log_label(const GameProfile*p){(void)p;return "";}
+#endif
 static void esr_death_set_platform(int p){assert(p==1);}
 #ifdef BASELINE
 static void core_mark_ready(void){}
