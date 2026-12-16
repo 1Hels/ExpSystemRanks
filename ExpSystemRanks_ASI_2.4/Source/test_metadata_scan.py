@@ -86,7 +86,7 @@ static int rd(U a,void*out,U n){
  if(n==40){
   for(unsigned k=0;k<8;k++)if(a==obj(k)){
    w32((char*)out+0xc,ix(k));w32((char*)out+8,0);w64((char*)out+0x10,cls(k));w64((char*)out+0x18,k+1);
-   w64((char*)out+0x20,k==0?0x700000:k==1?0x710000:k==2?0x720000:0);return 1;
+   w64((char*)out+0x20,k==0?(mode==12?0:0x700000):k==1?0x710000:k==2?0x720000:0);return 1;
   }
   return 0;
  }
@@ -130,10 +130,14 @@ int main(void){
  reset();assert(!metadata_scan_step(1000));count=8193;assert(finish()==1&&reads==8193&&rank_fn.obj==obj(0));
  reset();assert(!metadata_scan_step(1000));
  metadata_classes[32767]=(MetaClass){(Binding){0xdead,0x1,0x2,3,4,5},1,metadata_scan_epoch,0};
- assert(finish()==1&&rank_fn.obj==obj(0)&&metadata_classes[32767].binding.obj!=0xdead);
+ assert(finish()==-1&&!rank_fn.obj&&!rank_pc.obj);
  reset();assert(!metadata_scan_step(1000));
  metadata_classes[32767]=(MetaClass){(Binding){0xdead,0x1,0x2,3,4,5},1,metadata_scan_epoch+1,0};
  assert(finish()==1&&rank_fn.obj==obj(0)&&metadata_classes[32767].binding.obj!=0xdead);
+ reset();mode=12;assert(finish()==-1&&!rank_fn.obj);
+ reset();{D oh=(D)(((0x720000>>4)^(0x720000>>17))&(META_OWNER_CACHE-1));
+  metadata_owners[oh]=(MetaOwner){0x720000,1,metadata_scan_epoch,0};
+  assert(!metadata_scan_step(1000));assert(finish()==1&&uf[0].obj==obj(2));}
  reset();MetadataScan pages={0};pages.page=capture_binding(obj(6));pages.pages=2;bound_ui=0;page_binds=0;metadata_page_requested=1;
  assert(metadata_commit(&pages,1000)&&!page_binds&&metadata_page_requested);
  pages.pages=1;assert(metadata_commit(&pages,1001)&&page_binds==1&&!metadata_page_requested&&ui_pending_page.obj==obj(6));
