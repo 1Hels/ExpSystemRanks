@@ -54,6 +54,14 @@
 - Q05/D05: зависят от допуска и точного кандидата. G01–G05, P02, R01/R02 — NOT RUN.
 - ESR-059 (Steam build 27328483) не подтверждён; ESR-006/007/037 открыты до игровых проверок; ESR-058 HOST-PASS, но не CLOSED.
 
+## Дополнение: Windows-хост и остаточные файлы
+
+- Дополнительно прочитаны без изменения кода: `dispatch_ticket.h`, `dispatch_schedule.h`, `analytics_leaf.h`, `analytics_xref.h`, `opaque_code_policy.h`, `opaque_semantic_policy.h`, `death_api.h`, `layout_activation.h`, `time_layout_policy.h`, `win_support.s`, `main.lua`, `build.sh`, `run_tests.sh`, `run_save_audit.sh`, `make_icons.py`, `package_alpha5.sh`. Новый подтверждённый дефект не найден; `win_support.s` (`__chkstk`) и ticket/dispatch-политики соответствуют использованию, сборочные скрипты не создают артефакт в этой итерации.
+- Повторно прочитаны `audit_runtime.py`, `audit_coverage.py`, `audit_legacy_coverage.py`, `audit_ownership.py`, `audit_static.py`, `audit_lua_history.py`, `audit_mcm_asset.py`, `verify_vortex_archive.py`, `verify_source_archive.py`, `summarize_game_log.py`, `summarize_perf_log.py`. Текущий exit condition `audit_runtime.py` требует точного инвентаря кейсов; отрицательные контроли покрытия остаются в силе.
+- На Windows-хосте (Python 3.15.0, HEAD `4f978af76efcd2a795bf00a585f48b95e5c0e9f9`, последняя проверенная исходная/тестовая ревизия `3b3851d`): `verify_vortex_archive.py --self-test` PASS; `summarize_game_log.py --self-test` PASS; `summarize_perf_log.py --self-test` PASS; `verify_source_archive.py --self-test --commit HEAD` PASS; `audit_mcm_asset.py` PASS (94 регистрации, 47 маршрутов, 3 отрицательных контроля, 24 blob-идентичности). Это проверка инструментов и статических данных, не игра и не UE ABI.
+- `verify_source_archive.py` на `4f978af`: 303 ожидаемых файла, 1 713 452 байта; скачанный source ZIP — NOT RUN. Исторические 302/1 690 906 байт относились к `0a87a7b`; рост объясняется последующими отслеживаемыми исходными файлами, не дефект.
+- `package_alpha5.sh` и release workflow на ветке аудита не запускались; упаковка по-прежнему запрещена. Windows-проверки не запускали CI (изменён только `quality/`), не создавали runtime-артефакт и не меняли баллы.
+
 ## Итог
 
 - Игровой код, тесты, баланс, пороги, MCM, локализация и PDA не менялись.
