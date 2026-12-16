@@ -4,7 +4,7 @@
 **Ветка:** `dev/2.6.1-quality-audit` (кандидат: `candidate/2.6.1-battle-test-2`, commit `7695aadd4c3b828e1b87f9a7a65bae5c645b5659`)
 **Кандидат:** ESR 2.6.1 Battle Test 2, ASI edition, marker `ESR Native Core 2.6.1 Battle Test 2`
 **Платформа из лога:** GOG 2.1 layout (`PROFILE GOG 2.1 layout`), `ESR_ADAPTER=ASI`
-**Статус:** REPORT/REPRO из игрового лога; причина — CODE (высокая уверенность); FIXED-SOURCE ожидает проверки
+**Статус:** REPORT/REPRO из игрового лога; причина — CODE (высокая уверенность); FIXED-SOURCE + HOST-PASS (dev CI 49803105161; candidate Battle Test 3 CI 49803661335/49803661624/49803661093); НЕ CLOSED — требуется боевая проверка владельцем
 **Приоритет:** P1 (кандидат не выполняет основные функции на реальной игре владельца)
 **Issue:** [#17](https://github.com/1Hels/ExpSystemRanks/issues/17)
 
@@ -80,6 +80,12 @@ local_meta_test_exit=0
 ```
 
 Это локальная проверка harness; полный ASan/UBSan и игровая перепроверка — в CI и новом кандидате.
+
+## CI и новый кандидат
+
+- Dev: commit `8e8aa521b91d21033ae673b9f9bf392b4b759c8b`, CI [49803105161](https://github.com/1Hels/ExpSystemRanks/actions/runs/49803105161) audit `153440093377` / windows `153440094169` SUCCESS и security screen [49803104761](https://github.com/1Hels/ExpSystemRanks/actions/runs/49803104761) SUCCESS. Журнал: `PASS actual staged metadata scan...`, `ESR-030 final registry header and ESR-066 long scan expiry replay passed` (дважды: PRIOR и исправленный), `AUDIT SUMMARY {'PASS': 672, 'FAIL': 0, 'ERROR': 0}`, clean rebuild byte identity.
+- Новый кандидат: ветка `candidate/2.6.1-battle-test-3`, commit `47142f268d20eafade9e1edf5512de13f3efda0f`; build [49803661335](https://github.com/1Hels/ExpSystemRanks/actions/runs/49803661335) job `153441997179` SUCCESS, audit [49803661624](https://github.com/1Hels/ExpSystemRanks/actions/runs/49803661624) jobs `153441999124`/`153441998646` SUCCESS, security [49803661093](https://github.com/1Hels/ExpSystemRanks/actions/runs/49803661093) SUCCESS. Marker `ESR Native Core 2.6.1 Battle Test 3`, 672/0/0, clean rebuild byte identity; все три ZIP скачаны и проверены `verify_vortex_archive`/`verify_source_archive` PASS. Ссылки и инструкция — в [2026-12-16-battle-test-3-candidate.md](2026-12-16-battle-test-3-candidate.md).
+- Реальная игра владельцем ещё не перепроверялась; после установки Battle Test 3 ожидаются `METADATA_PASS_BEGIN` → `METADATA_PASS_COMPLETE` с ненулевыми `UI_EARLY_CONTROLLERS/ENGINES/PAGES`, далее `XP_LOAD_*`, `MCM_*`, `UI_PDA_ACTIVE_PAGE_BOUND`, `XP_COMBINED`/`XP_STABLE_COMMIT`. До подтверждения ESR-066 не CLOSED.
 
 ## Влияние на прогресс
 
