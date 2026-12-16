@@ -50,6 +50,11 @@ REQUIRED = {
         "ExpSystemRanks_ASI_2.4/Source/ue4ss_loader.c",
         "ExpSystemRanks_ASI_2.4/Source/mcm_policy.inc",
     ],
+    "release packaging": [
+        "ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh",
+        "ExpSystemRanks_ASI_2.4/Source/package_source.sh",
+        "quality/verify_staged_release.py",
+    ],
     "evidence tools": [
         "quality/audit_legacy_coverage.py",
         "quality/audit_lua_history.py",

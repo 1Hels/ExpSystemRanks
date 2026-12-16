@@ -1,8 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+: "${RUNNER_TEMP:?RUNNER_TEMP must be set}"
 cd "$(dirname "$0")/.."
 for edition in asi ue4ss; do
  stage="$RUNNER_TEMP/esr-$edition"
+ rm -rf "$stage"
  mkdir -p "$stage"
  cp -a Stalker2 "$stage/"
  cp OOZ_COPYING.txt THIRD_PARTY_NOTICES.md "$stage/"

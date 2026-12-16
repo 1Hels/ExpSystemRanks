@@ -6,7 +6,11 @@ on:
       - 'ExpSystemRanks_ASI_2.4/**'
       - '.github/workflows/build-esr-asi.yml'
       - 'quality/audit_runtime.py'
+      - 'quality/audit_distribution.py'
       - 'quality/verify_build_marker.py'
+      - 'quality/verify_vortex_archive.py'
+      - 'quality/verify_source_archive.py'
+      - 'quality/verify_staged_release.py'
 permissions:
   contents: read
 jobs:
@@ -22,7 +26,7 @@ jobs:
       - name: Install compiler
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm g++ zip
+          sudo apt-get install -y clang lld llvm g++ zip unzip file
           clang --version
           lld-link --version
       - name: Run existing tests
@@ -34,6 +38,8 @@ jobs:
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/{ExpSystemRanksASI.asi,DCRNativeMultiASI.dll,ESRNativeCore.dll}
           rm -f ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ue4ss/Mods/ExpSystemRanks/Scripts/ESRBootstrap.dll
           bash ExpSystemRanks_ASI_2.4/Source/build.sh
+      - name: Verify audited provenance and clean rebuild before release packaging
+        run: python3 quality/audit_distribution.py
       - name: Verify release version and common log filename
         id: provenance
         run: |
@@ -43,6 +49,13 @@ jobs:
           grep -F "Win64/ExpSystemRanks.log" ExpSystemRanks_ASI_2.4/Source/main.lua
       - name: Package both Vortex editions
         run: bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
+      - name: Verify staged Vortex editions against audited inventory
+        run: |
+          python3 quality/verify_staged_release.py \
+            --asi-stage "$RUNNER_TEMP/esr-asi" \
+            --ue4ss-stage "$RUNNER_TEMP/esr-ue4ss" \
+            --inventory quality/distribution-inventory.json \
+            --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: ExpSystemRanks ASI ${{ steps.provenance.outputs.version }} ${{ steps.provenance.outputs.stage }}
@@ -56,15 +69,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Stage corresponding source separately
+        run: bash ExpSystemRanks_ASI_2.4/Source/package_source.sh
+      - name: Verify staged corresponding-source archive against exact Git inputs
         run: |
-          stage="$RUNNER_TEMP/esr-source"
-          mkdir -p "$stage"
-          cp -a ExpSystemRanks_ASI_2.4/Source ExpSystemRanks_ASI_2.4/OOZ_COPYING.txt ExpSystemRanks_ASI_2.4/THIRD_PARTY_NOTICES.md ExpSystemRanks_ASI_2.4/README_RELEASE.txt "$stage/"
-          cp -a RELEASE-2.5.md CHANGELOG-2.5.md RELEASE-2.6.md CHANGELOG-2.6.md AGENTS.md "$stage/"
-          mkdir -p "$stage/Stalker2/Binaries/Win64" "$stage/Stalker2/Content"
-          cp -a ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRIcons ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/DCR_platform.txt "$stage/Stalker2/Binaries/Win64/"
-          cp -a ExpSystemRanks_ASI_2.4/Stalker2/Content/Paks "$stage/Stalker2/Content/"
-          test -z "$(find "$stage" -type f \( -iname '*.dll' -o -iname '*.asi' -o -iname '*.obj' -o -iname '*.log' \) -print)"
+          python3 quality/verify_staged_release.py \
+            --source-stage "$RUNNER_TEMP/esr-source" \
+            --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: ExpSystemRanks ${{ steps.provenance.outputs.version }} ${{ steps.provenance.outputs.stage }} Source

@@ -19,6 +19,7 @@ on:
       - 'quality/audit_mcm_asset.py'
       - 'quality/verify_ci_triggers.py'
       - 'quality/verify_build_marker.py'
+      - 'quality/verify_staged_release.py'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Blueprint.txt'
       - 'ExpSystemRanks_2.0_and_2.1/**/MCM_Settings.csv'
       - 'ExpSystemRanks_2.0_and_2.1/**/Stalker2/Content/Paks/**'
@@ -42,10 +43,12 @@ jobs:
         run: python3 quality/verify_ci_triggers.py
       - name: Verify build marker checker fixture
         run: python3 quality/verify_build_marker.py --self-test
+      - name: Verify staged release checker fixture (no runtime package)
+        run: python3 quality/verify_staged_release.py --self-test
       - name: Toolchain
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld llvm g++ lua5.4
+          sudo apt-get install -y clang lld llvm g++ lua5.4 zip unzip file
           clang --version
           lld-link --version
           cc --version
@@ -94,6 +97,17 @@ jobs:
       - name: Verify compiled core marker against source
         if: always()
         run: python3 quality/verify_build_marker.py --binary ExpSystemRanks_ASI_2.4/Stalker2/Binaries/Win64/ESRNativeCore.dll
+      - name: Release staging dry run in runner temp (verified, not uploaded)
+        if: always()
+        run: |
+          bash ExpSystemRanks_ASI_2.4/Source/package_alpha5.sh
+          bash ExpSystemRanks_ASI_2.4/Source/package_source.sh
+          python3 quality/verify_staged_release.py \
+            --asi-stage "$RUNNER_TEMP/esr-asi" \
+            --ue4ss-stage "$RUNNER_TEMP/esr-ue4ss" \
+            --source-stage "$RUNNER_TEMP/esr-source" \
+            --inventory quality/distribution-inventory.json \
+            --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
