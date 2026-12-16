@@ -763,3 +763,8 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 ## ESR-067/068 — кандидат Battle Test 7 (2026-12-16)
 
 - Собран `candidate/2.6.1-battle-test-7`, SHA `5f0d522708e7e51a762debd34e5d34590069b411`; CI build 49830653683 / audit 49830653831 / security 49830653768 SUCCESS; 672/0/0, 99 legacy, ownership/static/clean rebuild PASS; marker `ESR Native Core 2.6.1 Battle Test 7`; ZIP проверены и лежат в `Downloads\ESR-Battle-Test-7`. Отчёт: [2026-12-16-battle-test-7-candidate.md](results/2026-12-16-battle-test-7-candidate.md). ESR-066/067/068 остаются не CLOSED до реального боевого теста BT7; ожидаемые диагностические маркеры описаны в отчёте.
+
+
+## ESR-067/068 — независимое ревью BT7 (2026-12-16)
+
+- Ревью диффа `c028895..a8bed6f` отдельным субагентом (read-only): блокирующих замечаний нет. Отмечены некритичные остаточные риски: identity-валидация кэша классов менеджеров между проходами, process-lifetime кэши свойств UI без проверки identity класса, lease-окно после второго `ui_create` до `UF_SPAWN`, пробелы в mock-тестах. Исправления относятся к следующей итерации/финальной закалке; BT7 допущен к частному боевому тесту, ESR-067/068 не CLOSED.
