@@ -640,8 +640,9 @@ static __attribute__((unused)) void blueprint_probe(U o,D serial){
 #include "opaque_chain_policy.h"
 static OpaqueRef opaque_refs[128];static unsigned opaque_ref_count,opaque_ref_overflow,opaque_scan_complete;
 static U opaque_owner;static D opaque_serial;static unsigned opaque_done,opaque_confirm,opaque_retry,opaque_pending_a,opaque_pending_b;
-static int opaque_keys(U o,D off,unsigned*out,D*n){
- if(!snapmap(o,off,12,n)||!*n||*n>4096)return 0;
+static int opaque_keys_map(U o,D off,unsigned*out,D*n,int allow_empty){
+ if(!snapmap(o,off,12,n)||*n>4096)return 0;
+ if(!*n)return allow_empty;
  char nm[128];unsigned k=0;
  for(D i=0;i<slots;i++)if(active(i)){
   D id=u32(entries+i*12);if(!id||sid(image,id,nm))return 0;
@@ -649,13 +650,30 @@ static int opaque_keys(U o,D off,unsigned*out,D*n){
  }
  return k==*n;
 }
-static int opaque_rare(U o,D off){
- D n;if(!snapmap(o,off,12,&n)||!n)return 0;
+static int opaque_keys(U o,D off,unsigned*out,D*n){return opaque_keys_map(o,off,out,n,0);}
+static int opaque_rare_map(U o,D off,int allow_empty){
+ D n;if(!snapmap(o,off,12,&n)||n>4096)return 0;
+ if(!n)return allow_empty;
  char nm[128];
  for(D i=0;i<slots;i++)if(active(i)){
   if(!sid(image,u32(entries+i*12),nm)||!prefix(nm,"AArtifact"))return 0;
  }
  return 1;
+}
+static int opaque_rare(U o,D off){return opaque_rare_map(o,off,0);}
+/* Early saves may have empty artifact/anomaly/rare maps; reference offsets are
+   accepted only with one static reference each and valid empty-or-shaped live maps. */
+static int opaque_reference_pair(U o,D*out_na,D*out_nb){
+ if(bp_live!=0x5d8)return 0;
+ unsigned ra=0,rb=0;
+ for(unsigned i=0;i<opaque_ref_count;i++){if(opaque_refs[i].off==0x4e0)ra++;if(opaque_refs[i].off==0x588)rb++;}
+ if(ra!=1||rb!=1)return 0;
+ D na=0,nb=0;
+ if(!opaque_keys_map(o,0x4e0,bp_a,&na,1))return 0;
+ if(!opaque_rare_map(o,0x530,1))return 0;
+ if(!opaque_keys_map(o,0x588,bp_b,&nb,1))return 0;
+ if(na&&nb)for(D k=0;k<na;k++)for(D l=0;l<nb;l++)if(bp_a[k]==bp_b[l])return 0;
+ *out_na=na;*out_nb=nb;return 1;
 }
 static __attribute__((unused)) void opaque_set_probe(U o,D serial){
  if(opaque_owner!=o||opaque_serial!=serial){opaque_owner=o;opaque_serial=serial;opaque_done=opaque_confirm=opaque_retry=0;}
@@ -676,6 +694,7 @@ static __attribute__((unused)) void opaque_set_probe(U o,D serial){
  metric("OPAQUE_CHAIN_PAIRS=",pairs);
  if(pairs!=1){
   if(pairs>1&&ref_pair){a=0x4e0;b=0x588;na=ref_na;nb=ref_nb;str("OPAQUE_CHAIN_REFERENCE_DISAMBIGUATED\r\n");}
+  else if(pairs==0&&opaque_reference_pair(o,&na,&nb)){a=0x4e0;b=0x588;str("OPAQUE_CHAIN_LAYOUT_REFERENCE_VALIDATED\r\n");}
   else{opaque_confirm=0;return;}
  }
  str("OPAQUE_CHAIN_CANDIDATE artifact=");hex(a);str(" anomaly=");hex(b);str(" blueprint=");hex(bp_live);str("\r\n");
