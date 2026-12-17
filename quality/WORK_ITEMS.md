@@ -429,3 +429,12 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 - **GOG 2.1.0 ASI differential на BT15 (изолированный чистый сейв, пользовательские GOG-сейвы восстановлены):** known `XP_COMBINED` 534; forced dynamic только с `ESR_FORCE_DYNAMIC_LAYOUT=1` (без ALLOW) — все dynamic probes активны, `TABLE_LAYOUT_DYNAMIC_ACTIVE`, `SID_ALL_18_VERIFIED`, `XP_SOURCE_FAILURE_MASK=0`, `XP_COMBINED` 534 с идентичными полями. КПК не открывался; MCM pending в коротком прогоне. GOG UE4SS forced dynamic NOT RUN.
 - **BT15:** `candidate/2.6.1-battle-test-15`, SHA `bcc06f412c46806a0f19dcc51c41a737e8e4302b`; CI build 50027027841 / audit 50027027949 (672/0/0) / security 50027027839 SUCCESS; Core SHA256 `daf3016536cb19b209002ef72635688a33845ba8408ad58f3b8b0a2a2213b8db`; ZIP проверены, pre-release `battle-test-15`, локально `Downloads\ESR-Battle-Test-15`. BT15 на Steam в игре не проверен (ограничение автоматизации/фокуса окна); Steam-логи BT15 не получены. Отчёт [2026-12-17-battle-test-15-esr-072-074.md](results/2026-12-17-battle-test-15-esr-072-074.md). BT15 не передавать как обязательный тест до Steam-проверки.
 - **Осталось:** BT15 Steam ASI/UE4SS проверка, GOG UE4SS forced dynamic, реальный zero-kill/fresh-save прогон, полный GAME-PASS T01–T09/T10/T11, performance/memory/soak и релизные ворота. Баллы без изменений.
+
+
+## 2026-12-17 — решение владельца: waiver zero-kill runtime, GOG только со штатным профилем Vortex, без фоновых запусков
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7. GAME-PASS не присвоен.
+
+- Владелец исключил `zero-kill/fresh-save runtime` из объёма проверок («вообще не надо тестить»); ESR-074 / Issue #26 закрывается по owner waiver с сохранённым остаточным риском (offline unit/CI PASS, реальный zero-kill прогон NOT RUN).
+- Владелец указал: GOG-прогон без модов не является корректной проверкой штатного GOG-профиля, так как он переключает профиль Vortex и включает все моды; ассистент так не может. GOG clean-save BT15 считать только синтетической проверкой dynamic-активации/XP на GOG 2.1.0, не заменяющей штатный GOG-профиль Vortex со всеми модами. GOG UE4SS forced dynamic и GOG-профиль со всеми модами NOT RUN.
+- Владелец попросил не запускать игру в фоне; ассистент больше не запускает игру самостоятельно без согласования. Для следующего шага владелец может переключить Vortex на GOG-профиль со всеми модами и сообщить, когда компьютер свободен; тест будет запущен/проверен по согласованию. Баллы без изменений.
