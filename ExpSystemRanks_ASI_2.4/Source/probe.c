@@ -385,9 +385,11 @@ static void bp_reset(U o,D serial){
  bp_owner=o;bp_serial=serial;bp_live=0x5d8;bp_pending=bp_catalog=0;
  bp_confirm=bp_retry=0;bp_active=0;
 }
-static int bp_read(U o,D off,unsigned *out,D *n){
+static unsigned bp_a[4096],bp_b[4096];
+static int bp_read_map(U o,D off,unsigned *out,D *n,int allow_empty){
  char nm[128];D count;
- if(!snapmap(o,off,12,&count)||!count||count>4096)return 0;
+ if(!snapmap(o,off,12,&count)||count>4096)return 0;
+ if(!count){*n=0;return allow_empty;}
  D k=0;
  for(D i=0;i<slots;i++)if(active(i)){
   D id=u32(entries+i*12);
@@ -395,6 +397,15 @@ static int bp_read(U o,D off,unsigned *out,D *n){
   out[k++]=id;
  }
  *n=k;return k==count;
+}
+static int bp_read(U o,D off,unsigned *out,D *n){return bp_read_map(o,off,out,n,0);}
+/* A fresh/early save can legitimately have an empty acquired set; validate the
+   reference catalog and empty/subset relation before confirming the reference pair. */
+static int bp_reference_pair(U o){
+ D na=0,nb=0;
+ if(!bp_read_map(o,0x5d8,bp_a,&na,1))return 0;
+ if(!bp_read_map(o,0x140,bp_b,&nb,0)||!nb)return 0;
+ return na==0||bp_subset(bp_a,na,bp_b,nb);
 }
 /* A new/rebased frame must survive a second read of every XP source.
    This detects observable cross-source changes; not an engine-wide atomic
@@ -590,7 +601,6 @@ static __attribute__((unused)) void analytics_extra_probe(U o,D serial){
 
 /* Run on worker after XP calculation; shared map scratch is no longer live.
    At most 264 aligned offsets; cache two candidate sets only. */
-static unsigned bp_a[4096],bp_b[4096];
 static __attribute__((unused)) void blueprint_probe(U o,D serial){
  if(bp_owner!=o||bp_serial!=serial)bp_reset(o,serial);
  if(bp_active||analytics_layout_mode!=1||reject_count)return;
@@ -609,7 +619,10 @@ static __attribute__((unused)) void blueprint_probe(U o,D serial){
   str("BLUEPRINT_PAIR acquired=");hex(acquired);str(" catalog=");hex(catalog);str(" found=");dec(n);str(" total=");dec(m);str("\r\n");
  }
  metric("BLUEPRINT_PAIR_COUNT=",pairs);
- if(pairs!=1){
+ if(pairs==0){
+  if(bp_reference_pair(o)){acquired=0x5d8;catalog=0x140;str("BLUEPRINT_LAYOUT_REFERENCE_VALIDATED\r\n");}
+  else{bp_confirm=0;return;}
+ }else if(pairs!=1){
   if(pairs>1&&ref_pair){acquired=0x5d8;catalog=0x140;str("BLUEPRINT_LAYOUT_REFERENCE_DISAMBIGUATED\r\n");}
   else{bp_confirm=0;return;}
  }
