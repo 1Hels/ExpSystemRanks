@@ -14,7 +14,8 @@ static H logf, self; static W statepath[1024], temppath[1024]; static U image; s
 #include "adapter_state.inc"
 static const GameProfile *profile;
 static const GameProfile *layout_profile;
-static int layout_known_mode(void){return layout_profile==&game_profiles[0]||layout_profile==&game_profiles[1]||layout_profile==&game_profiles[2];}
+static GameProfile dynamic_profile;
+static int layout_known_mode(void){return layout_profile&&layout_profile!=&dynamic_profile;}
 static int diagnostic_verbose;
 IMP D GetCurrentThreadId(void);
 #include "game_log.inc"

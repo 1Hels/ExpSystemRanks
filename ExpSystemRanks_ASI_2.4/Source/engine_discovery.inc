@@ -12,7 +12,6 @@ static const EDPattern ed_patterns[]={
 };
 typedef struct {unsigned char b[96],m[96];unsigned n,anchor;} EDCompiled;
 static unsigned char ed_buf[65536+320];
-static GameProfile dynamic_profile;
 static unsigned ed_hex(char c){return c>='0'&&c<='9'?(unsigned)(c-'0'):(unsigned)(c-'A'+10);}
 static int ed_compile(EDCompiled *out,const EDPattern *p){
  const char*s=p->pattern;out->n=0;out->anchor=p->anchor;
