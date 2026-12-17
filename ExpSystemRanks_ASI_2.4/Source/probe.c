@@ -340,13 +340,14 @@ static __attribute__((unused)) void external_layout_probe(void){
  }
  if(q(image+profile->quest)!=root||!valid_binding(m))return;
  int empty_quest_ref=0;
- /* A fresh campaign has no completed quests, so no nonempty quest map can
-    identify the offset. Accept the exact empty reference map only when the
-    rest of the dynamic table layout is reference-matched and the map side is
-    a unique candidate; otherwise remain fail-closed. */
+ /* A fresh campaign can have active but zero completed quests, so the quest
+    map is valid yet no completed-quest candidate exists. Accept the exact
+    reference offset only when its map is structurally valid with zero
+    completed counts, the address vector is known, and the map side is a
+    unique candidate; otherwise remain fail-closed. */
  if(!known&&qc==0&&mc==1&&ed_known_layout(&dynamic_profile)!=0){
-  unsigned char qh[80];U qv0[2]={0};
-  if(rd(root+0x398,qh,80)&&u32(qh+16)==0&&u32(qh+48)==0&&u32(qh+60)==0&&u32(qh+20)<=4096&&quests_at(qv0,0x398,0)){
+  U qv0[2]={0};
+  if(quests_at(qv0,0x398,0)&&qv0[0]==0&&qv0[1]==0){
    qc=1;qo=0x398;qv[0]=qv[1]=0;empty_quest_ref=1;
   }
  }
