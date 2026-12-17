@@ -337,3 +337,6 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 
 
 - **2026-12-17, ESR-037 public delivery:** для пользователей создан GitHub pre-release `battle-test-10` ([release page](https://github.com/1Hels/ExpSystemRanks/releases/tag/battle-test-10), не финальный релиз) с ASI/UE4SS/Source ZIP; публичные asset-ссылки без авторизации проверены (200, размеры и SHA256 совпадают). Локальные `.url`-ярлыки переключены на Release-ссылки. Ожидается проверка Chrome на Release-канале; при повторной блокировке потребуется подпись кода/другой доверенный канал. Runtime не менялся; баллы без изменений (72/100, 70/75, стадия 4/7).
+
+
+- **2026-12-17, ESR-037 подтверждено:** владелец скачал Release-ассет BT10 в Chrome без блокировки. Причина ложного срабатывания — канал GitHub Actions artifacts (временный blob-редирект/вход/репутация), не содержимое ZIP. Публичная доставка переведена на GitHub Releases (pre-release для тестов, стабильный release только после ворот+одобрения), Actions artifacts — CI-зеркало; правило закреплено в `AGENTS.md`. Отчёт [2026-12-17-esr-037-release-delivery.md](results/2026-12-17-esr-037-release-delivery.md). Runtime не менялся; баллы без изменений (72/100, 70/75, стадия 4/7).

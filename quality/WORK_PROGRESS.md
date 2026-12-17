@@ -316,3 +316,12 @@ Owner explicitly directed continuation without the five-configuration archive; n
 - По замечанию владельца о бесконечном добавлении профилей заведена **ESR-072** ([Issue #23](https://github.com/1Hels/ExpSystemRanks/issues/23)) и план универсального динамического ABI ([2026-12-17-universal-abi-design.md](results/2026-12-17-universal-abi-design.md)).
 - Этап 1 (`c390108`, dev): FText lifecycle для неизвестного layout выводится из живых FProperty/vtable и проверяется структурно без версионных байтов; известные профили не изменены. `test_text_lifecycle.py` расширен положительными/отрицательными динамическими контролями; локальные тесты и компиляция `probe.c` PASS. Dev CI audit 49934263486 / security 49934261064 SUCCESS.
 - Следующие этапы: динамическая активация/native gate/платформа (2), включение динамических таблиц/quest/map/time probes (3), дифференциальная игровая проверка на GOG 2.1.0 и Steam 2.1.1 (4). BT10 остаётся кандидатом для проверки текущего Steam 2.1.1; неизвестные версии пока read-only.
+
+
+## 2026-12-17 — ESR-037: пользовательская доставка через GitHub Releases подтверждена
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Chrome блокировал BT10 только по ссылкам GitHub Actions artifacts (временный blob-редирект, вход/срок действия, ложное срабатывание Safe Browsing); локальные ZIP и security screens были чистыми. Те же байты, опубликованные как GitHub pre-release assets `battle-test-10`, владелец успешно скачал в Chrome.
+- Публичные URL без авторизации проверены (HTTP 200, размеры/SHA256 совпадают). Правило на будущее закреплено в `AGENTS.md`: пользовательские ссылки — GitHub Releases (pre-release для тестовых кандидатов, стабильный release только после ворот и одобрения), Actions artifacts — только CI-зеркало; обязательна проверка публичных asset-ссылок без авторизации. Отчёт [2026-12-17-esr-037-release-delivery.md](results/2026-12-17-esr-037-release-delivery.md).
+- Следующее без изменений: реальные логи Steam 2.1.1 ASI/UE4SS на BT10 (Release-ассеты) и этапы 2–4 ESR-072.
