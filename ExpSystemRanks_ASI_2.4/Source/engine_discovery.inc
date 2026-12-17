@@ -93,9 +93,19 @@ static int ed_array_layout(void){
    It verifies native entry heads, executable pages, allocator Free and class
    backlinks against a stable object-array sample. Existing runtime checks
    still gate statistics, reflection, dispatch, rank and UI individually. */
+static int ed_env_flag(const W*name){
+ W value[8]={0};
+ D n=GetEnvironmentVariableW(name,value,8);
+ return n==1&&value[0]==L'1';
+}
+static int ed_dynamic_allowed(void){return ed_env_flag(L"ESR_ALLOW_UNKNOWN_LAYOUT");}
+static int ed_force_dynamic(void){return ed_env_flag(L"ESR_FORCE_DYNAMIC_LAYOUT");}
 static int ed_abi_preflight(void){
- unsigned char f[16],p[16],h[32],h2[32],sample[24*128];
- if(!rd(image+profile->fname,f,16)||!rd(image+profile->process,p,16)||!layout_heads(f,p))return 0;
+ unsigned char f[16],pb[96],h[32],h2[32],sample[24*128];
+ if(!rd(image+profile->fname,f,16)||!rd(image+profile->process,pb,96))return 0;
+ /* FName entry stays strict; ProcessEvent accepts only the recognized
+    executable-prologue hook transfer with the original tail bytes intact. */
+ if(!layout_heads(f,pb)&&(!layout_fname_head_ok(f)||!native_process_hook_ready(profile->process,pb,96)))return 0;
  if(!code_page(image+profile->fname)||!code_page(image+profile->process)||!code_page(image+profile->tick))return 0;
  U alloc=q(image+profile->gmalloc),vt=q(alloc),fre=q(vt+0x48);
  if(!alloc||!vt||!executable(fre)||!code_page(fre))return 0;

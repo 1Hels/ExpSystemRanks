@@ -25,6 +25,7 @@ static const char*adapter_name(void){return "unknown";}
 static U image;
 static W path[1024],statepath[1024],temppath[1024];
 static unsigned scenario, exports, closes, resolves, array_calls, sleeps, seq, export_at, resolve_at;
+static int platform_set=-1;
 static int weq(const W*a,const W*b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
 static H GetCurrentProcess(void){return (H)1;}
 static H CreateFileW(const W*file,D a,D b,void*c,D d,D e,H f){
@@ -58,7 +59,7 @@ static int ed_resolve(U base,D pe,GameProfile*out){
  assert(base==0x100000&&pe==0x100&&out==&dynamic_profile);
  resolves++;resolve_at=++seq;return scenario!=2;
 }
-static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return scenario==4?0:&game_profiles[0];}
+static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return (scenario==4||scenario==8)?0:&game_profiles[0];}
 static int ed_array_layout(void){
  array_calls++;if(scenario==3)return -1;
  if(scenario==5&&array_calls<=2)return 0;
@@ -70,15 +71,18 @@ static int layout_activation(int known){return known;}
 #ifndef BASELINE
 static int profile_platform(const GameProfile*p){(void)p;return 1;}
 static const char*profile_log_label(const GameProfile*p){(void)p;return "";}
+static int ed_dynamic_allowed(void){return scenario==8;}
+static int ed_force_dynamic(void){return 0;}
+static int layout_dynamic_activation(int allow,int preflight){return allow&&preflight;}
 #endif
-static void esr_death_set_platform(int p){assert(p==1);}
+static void esr_death_set_platform(int p){assert(p==1||p==0);platform_set=p;}
 #ifdef BASELINE
 static void core_mark_ready(void){}
 #endif
 '''
 check=r'''
 static int initialize(unsigned test){
- scenario=test;exports=closes=resolves=array_calls=sleeps=seq=export_at=resolve_at=0;
+ scenario=test;exports=closes=resolves=array_calls=sleeps=seq=export_at=resolve_at=0;platform_set=-1;
  statepath[0]=temppath[0]=0;
 #ifdef BASELINE
  worker_body(0);return !closes;
@@ -108,11 +112,14 @@ int main(void){
 #ifdef BASELINE
  assert(resolve_at<export_at);
 #else
- assert(export_at<resolve_at);
+ assert(export_at<resolve_at&&platform_set==1);
 #endif
  assert(initialize(5)&&exports==1&&sleeps==2&&array_calls==3);
  assert(initialize(6)&&exports==0&&!statepath[0]);
  assert(initialize(7)&&exports==1); /* preserve existing known-layout preflight policy */
+#ifndef BASELINE
+ assert(initialize(8)&&exports==1&&platform_set==0&&layout_profile==&dynamic_profile);
+#endif
  puts("PASS successful, delayed-array, missing path and known-layout preflight paths");
  return 0;
 }

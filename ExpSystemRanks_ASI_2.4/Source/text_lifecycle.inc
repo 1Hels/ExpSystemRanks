@@ -28,7 +28,8 @@ static int text_lifecycle_dynamic_abi(U converter,U ret,const TextAbi**out){
 }
 static int text_lifecycle_prepare(U o,U f,TextLifecycle*out){
  const TextAbi*a=layout_profile==&game_profiles[0]?&text_abis[0]:layout_profile==&game_profiles[1]?&text_abis[1]:layout_profile==&game_profiles[2]?&text_abis[2]:0;
- if(layout_profile&&!a)return 0;
+ /* A non-table active vector (dynamic experimental layout) falls through to
+    live FProperty/vtable discovery instead of requiring a version profile. */
  if(!ui_fn_ok(UF_TEXT))return 0;
  if(a&&q(uf[UF_TEXT].obj+0xd8)!=image+a->convert)return 0;
  Binding target=capture_binding(o),method=capture_binding(f),convert_binding=uf[UF_TEXT];

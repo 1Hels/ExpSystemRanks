@@ -56,7 +56,7 @@ static unsigned short r16(U a){return a==setter+0xb6?16:65535;}
 static int code_page(U a){return a!=0;}
 static int executable(U a){return a!=0;}
 static int ui_fn_ok(int i){return !i;}
-static int text_abi_ok(const TextAbi*a){return a==abi||(!layout_profile&&dyn_ok&&a&&a->fieldclass==800&&a->vt==700&&a->init==900&&a->destroy==950&&a->convert==990);}
+static int text_abi_ok(const TextAbi*a){return a==abi||(dyn_ok&&a&&a->fieldclass==800&&a->vt==700&&a->init==900&&a->destroy==950&&a->convert==990);}
 static int native_entry_ready(int process){return process==1;}
 static U ui_cdo(int i){return i?0:100;}
 static U findprop(U f,const char*s){return f==uf[0].obj?(!strcmp(s,"ReturnValue")?ret:in):0;}
@@ -96,9 +96,9 @@ int main(void){
 #endif
  }
 #ifndef PRIOR
- mode=0;layout_profile=(const int*)&unknown_profile;TextLifecycle unknown;assert(!text_lifecycle_prepare(widget,setter,&unknown));
- layout_profile=0;abi=&dyn_view;dyn_ok=1;
- TextLifecycle dyn;assert(text_lifecycle_prepare(widget,setter,&dyn)&&dyn.prop==ret);
+ mode=0;abi=&dyn_view;dyn_ok=1;layout_profile=(const int*)&unknown_profile;
+ TextLifecycle sentinel;assert(text_lifecycle_prepare(widget,setter,&sentinel));
+ layout_profile=0;TextLifecycle dyn;assert(text_lifecycle_prepare(widget,setter,&dyn)&&dyn.prop==ret);
  UIText dp={{ref,0}};assert(text_lifecycle_release_ok(&dyn,&dp)&&text_lifecycle_setter_ready(&dyn)&&text_lifecycle_release_ok(&dyn,&dp));
  for(mode=1;mode<=8;mode++)assert(!text_lifecycle_prepare(widget,setter,&dyn));
  for(mode=10;mode<=13;mode++)assert(!text_lifecycle_setter_ready(&dyn));
