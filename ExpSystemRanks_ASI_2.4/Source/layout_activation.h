@@ -1,6 +1,6 @@
-/* Known vectors preserve the tested runtime path. Unknown vectors stay
-   inactive unless an explicit diagnostic opt-in AND read-only ABI preflight
-   both succeed; structural ABI checks still gate every subsystem. */
+/* Known vectors preserve the tested runtime path. Unknown vectors activate
+   via the validated dynamic path after read-only ABI preflight succeeds unless
+   explicitly disabled; structural ABI checks still gate every subsystem. */
 static int layout_activation(int known){return known!=0;}
 static int layout_dynamic_activation(int allow_unknown,int preflight){return allow_unknown&&preflight;}
 static const unsigned char layout_fname_head[]={0x41,0x57,0x41,0x56,0x41,0x54,0x56,0x57,0x55,0x53,0x48,0x81,0xec,0x30,0x08,0x00};

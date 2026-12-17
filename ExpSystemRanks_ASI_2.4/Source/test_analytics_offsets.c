@@ -14,6 +14,11 @@ int main(void){
  assert(analytics_weight_index(5)==0);
  unsigned seen=0;assert(analytics_unique(&seen,1,18));assert(!analytics_unique(&seen,1,18));
  assert(analytics_pair(1192,1192,11,183));
+ assert(analytics_pair(0,0,11,0));
+ assert(!analytics_pair(0,0,0,0));
+ assert(!analytics_pair(0,0,11,1));
+ assert(!analytics_pair(0,1,11,0));
+ assert(!analytics_pair(1,1,11,0));
  AnalyticsOffsets chosen={0};
  b=(AnalyticsOffsets){0x290,0x1a0,0x300,0x350};
  assert(analytics_choose_pair(1,0,1,b,a,&chosen)==1&&analytics_offsets_equal(chosen,b));
@@ -21,5 +26,6 @@ int main(void){
  assert(analytics_choose_pair(4,0,1,b,a,&chosen)==0);
  assert(analytics_choose_pair(4,1,0,b,a,&chosen)==0);
  assert(analytics_choose_pair(0,1,1,b,a,&chosen)==0);
- puts("PASS analytics offsets bounds, distinctness and dynamic pair disambiguation");
+ assert(analytics_choose_pair(2,1,1,b,a,&chosen)==2&&analytics_offsets_equal(chosen,a));
+ puts("PASS analytics offsets bounds, distinctness, empty-kill zero-total pair and dynamic pair disambiguation");
 }

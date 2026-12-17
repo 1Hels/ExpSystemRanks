@@ -1,5 +1,6 @@
-/* Independent semantic recognizers for nonempty sparse maps.
-   Candidate selection never changes production reads in Alpha 10. */
+/* Independent semantic recognizers for sparse maps. A fresh save may have an
+   empty kills map; that is accepted only when a validated nonempty general map
+   reports zero total, never paired with a nonzero total or missing general map. */
 static int analytics_weight_index(unsigned v){
  static const unsigned w[]={5,10,15,20,25,27,30,35,40,50,55,60,65,70,75,80,85,90};
  for(unsigned i=0;i<18;i++)if(w[i]==v)return (int)i;
@@ -10,7 +11,9 @@ static int analytics_unique(unsigned *seen,unsigned id,unsigned limit){
  *seen|=1u<<id;return 1;
 }
 static int analytics_pair(unsigned long long general,unsigned long long kills,unsigned gcount,unsigned kcount){
- return gcount&&kcount&&general&&general==kills;
+ if(!gcount)return 0;
+ if(!kcount)return general==0&&kills==0;
+ return general&&general==kills;
 }
 
 typedef struct {unsigned weight,species,general,kills;} AnalyticsOffsets;

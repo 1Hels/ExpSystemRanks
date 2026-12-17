@@ -97,7 +97,9 @@ static int ed_env_flag(const W*name){
  D n=GetEnvironmentVariableW(name,value,8);
  return n==1&&value[0]==L'1';
 }
-static int ed_dynamic_allowed(void){return ed_env_flag(L"ESR_ALLOW_UNKNOWN_LAYOUT");}
+/* Unknown vectors activate through read-only ABI preflight by default; an
+   explicit diagnostic kill switch keeps them read-only if ever needed. */
+static int ed_dynamic_allowed(void){return !ed_env_flag(L"ESR_DISABLE_DYNAMIC_LAYOUT");}
 static int ed_force_dynamic(void){return ed_env_flag(L"ESR_FORCE_DYNAMIC_LAYOUT");}
 static int ed_abi_preflight(void){
  unsigned char f[16],pb[sizeof(native_1_bytes)],h[32],h2[32],sample[24*128];

@@ -528,7 +528,7 @@ static void analytics_layout_probe(U o,D serial){
   if(ok&&seen==0x3ffff){sc++;so=off;field("ANALYTICS_SPECIES_CANDIDATE=",off);}
  }
  for(D off=0x28;off+80<=0x830;off+=8){
-  D count;if(!snapmap(o,off,16,&count)||!count)continue;
+  D count;if(!snapmap(o,off,16,&count))continue;
   unsigned seen=0;int general=count<=14,kill=1;U sum=0,total=0;
   for(D i=0;i<slots;i++)if(active(i)){
    unsigned char*e=entries+i*16;D id=u32(e),v=u32(e+4);
@@ -545,15 +545,30 @@ static void analytics_layout_probe(U o,D serial){
  for(unsigned i=0;i<gn;i++)for(unsigned j=0;j<kn;j++)if(go[i]!=ko[j]&&analytics_pair(gt[i],kt[j],gc[i],kc[j])){
   AnalyticsOffsets pair={wo,so,go[i],ko[j]};
   if(wc!=1||sc!=1||!analytics_offsets_ok(pair,0x830))continue;
-  if(analytics_offsets_equal(pair,analytics_reference()))reference_pairs++;
-  pairs++;gp=go[i];kp=ko[j];str("ANALYTICS_KILL_PAIR general=");hex(gp);str(" kills=");hex(kp);str(" total=");dec(gt[i]);str("\r\n");
+  int reference=analytics_offsets_equal(pair,analytics_reference());
+  if(reference)reference_pairs++;
+  pairs++;gp=go[i];kp=ko[j];
+  /* Zero-kill empty-map candidates can be numerous; log only populated or
+     validated reference pairs to avoid flooding the game log. */
+  if(kc[j]||reference){str("ANALYTICS_KILL_PAIR general=");hex(gp);str(" kills=");hex(kp);str(" total=");dec(gt[i]);str("\r\n");}
  }
  metric("ANALYTICS_WEIGHT_COUNT=",wc);metric("ANALYTICS_SPECIES_COUNT=",sc);metric("ANALYTICS_KILL_PAIR_COUNT=",pairs);
  AnalyticsOffsets candidate={wo,so,gp,kp},chosen=candidate;
  int anchors=wc==1&&sc==1&&sid_anchors(localids[3],localids[4],localids[7]);
  int choice=analytics_choose_pair(pairs,reference_pairs,anchors,candidate,analytics_reference(),&chosen);
+ int empty_reference=0;
+ /* A brand-new save can also have an empty general map. Accept the exact
+    reference pair only when both reference maps are valid zero-count shapes
+    and weight/species candidates already match reference; everything else
+    stays fail-closed. */
+ if(!choice&&wc==1&&sc==1&&anchors&&wo==0x280&&so==0x190){
+  D gcount=0,kcount=0;
+  if(snapmap(o,0x2f0,16,&gcount)&&!gcount&&snapmap(o,0x340,16,&kcount)&&!kcount){
+   empty_reference=1;choice=2;chosen=analytics_reference();
+  }
+ }
  int unique=choice!=0;
- if(choice==2){candidate=chosen;str("ANALYTICS_LAYOUT_REFERENCE_DISAMBIGUATED\r\n");}
+ if(choice==2){candidate=chosen;str(empty_reference?"ANALYTICS_LAYOUT_EMPTY_REFERENCE_VALIDATED\r\n":"ANALYTICS_LAYOUT_REFERENCE_DISAMBIGUATED\r\n");}
  analytics_retry=now+analytics_retry_ms(&analytics_misses,unique);
  if(unique){
   str(analytics_offsets_equal(candidate,analytics_reference())?"ANALYTICS_LAYOUT_REFERENCE_MATCH\r\n":"ANALYTICS_LAYOUT_REFERENCE_DIFFERENT\r\n");

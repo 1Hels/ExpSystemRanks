@@ -59,19 +59,19 @@ static int ed_resolve(U base,D pe,GameProfile*out){
  assert(base==0x100000&&pe==0x100&&out==&dynamic_profile);
  resolves++;resolve_at=++seq;return scenario!=2;
 }
-static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return (scenario==4||scenario==8)?0:&game_profiles[0];}
+static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return (scenario==4||scenario==8||scenario==9)?0:&game_profiles[0];}
 static int ed_array_layout(void){
  array_calls++;if(scenario==3)return -1;
  if(scenario==5&&array_calls<=2)return 0;
  return 1;
 }
 static void Sleep(D ms){assert(ms==100);sleeps++;}
-static int ed_abi_preflight(void){return scenario!=7;}
+static int ed_abi_preflight(void){return scenario!=7&&scenario!=9;}
 static int layout_activation(int known){return known;}
 #ifndef BASELINE
-static int profile_platform(const GameProfile*p){(void)p;return scenario==8?0:1;}
+static int profile_platform(const GameProfile*p){(void)p;return (scenario==8||scenario==9)?0:1;}
 static const char*profile_log_label(const GameProfile*p){(void)p;return "";}
-static int ed_dynamic_allowed(void){return scenario==8;}
+static int ed_dynamic_allowed(void){return scenario==8||scenario==9;}
 static int ed_force_dynamic(void){return 0;}
 static int layout_dynamic_activation(int allow,int preflight){return allow&&preflight;}
 #endif
@@ -119,6 +119,11 @@ int main(void){
  assert(initialize(7)&&exports==1); /* preserve existing known-layout preflight policy */
 #ifndef BASELINE
  assert(initialize(8)&&exports==1&&platform_set==0&&layout_profile==&dynamic_profile);
+#endif
+#ifdef BASELINE
+ assert(!initialize(9)&&exports==0&&closes==1);
+#else
+ assert(!initialize(9)&&exports==1&&closes==1); /* unknown layout: failed preflight stays read-only even with dynamic allowed */
 #endif
  puts("PASS successful, delayed-array, missing path and known-layout preflight paths");
  return 0;
