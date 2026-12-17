@@ -339,7 +339,19 @@ static __attribute__((unused)) void external_layout_probe(void){
   metric("EXTERNAL_MAP_LOCATIONS=",v[0]);metric("EXTERNAL_MAP_HUBS=",v[1]);metric("EXTERNAL_MAP_REGIONS=",v[2]);
  }
  if(q(image+profile->quest)!=root||!valid_binding(m))return;
+ int empty_quest_ref=0;
+ /* A fresh campaign has no completed quests, so no nonempty quest map can
+    identify the offset. Accept the exact empty reference map only when the
+    rest of the dynamic table layout is reference-matched and the map side is
+    a unique candidate; otherwise remain fail-closed. */
+ if(!known&&qc==0&&mc==1&&analytics_layout_mode==1&&analytics_offsets_equal(analytics_live,analytics_reference())&&bp_active&&bp_live==0x5d8&&opaque_done){
+  unsigned char qh[80];U qv0[2]={0};
+  if(rd(root+0x398,qh,80)&&u32(qh+16)==0&&u32(qh+48)==0&&u32(qh+60)==0&&u32(qh+20)<=4096&&quests_at(qv0,0x398,0)){
+   qc=1;qo=0x398;qv[0]=qv[1]=0;empty_quest_ref=1;
+  }
+ }
  metric("EXTERNAL_QUEST_CANDIDATES=",qc);metric("EXTERNAL_MAP_CANDIDATES=",mc);
+ if(empty_quest_ref)str("EXTERNAL_LAYOUT_EMPTY_REFERENCE_VALIDATED\r\n");
  int equal=ref_ready&&qv[0]==qr[0]&&qv[1]==qr[1]&&mv[0]==mr[0]&&mv[1]==mr[1]&&mv[2]==mr[2];
  if(external_observe_ex(&external_live,qc,qo,mc,mo,equal,known)){
   external_done=1;str("EXTERNAL_LAYOUT_DYNAMIC_ACTIVE\r\n");
