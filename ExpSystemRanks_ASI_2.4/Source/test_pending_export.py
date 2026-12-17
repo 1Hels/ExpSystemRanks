@@ -157,6 +157,12 @@ static void death_poll_worker(void){death_calls++;if(fault==4)player=0;}
 static int valid_binding(Binding b){return b.obj!=0;}
 static void bp_reset(U o,D serial){(void)o;(void)serial;}
 static void table_reset(void){}
+static void *layout_profile;static int layout_known_mode(void){return 1;}
+static void opaque_code_probe(U b,D p){(void)b;(void)p;}
+static void blueprint_probe(U b,D s){(void)b;(void)s;}
+static void opaque_set_probe(U b,D s){(void)b;(void)s;}
+static void external_layout_probe(void){}
+static void time_layout_probe(void){}
 static void stats(U o,D serial){assert(o==bound&&serial==boundserial&&auto_mode);stats_calls++;if(fault==5)player=0;}
 static U ui_owner_controller(void){return player?1:0;}
 static int ui_creation_ready(void){return 1;}

@@ -588,6 +588,8 @@ def layout_replace(a,b):
     layout_mock=layout_mock.replace(a,b)
 layout_replace("static struct {D weight,species,general,kills,artifacts,anomalies,blueprints;} table_live={0x100,0x180,0x200,0x280,0x300,0x380,0x400};",
                '#include "table_activation.h"\n#include "partial_layout_policy.h"\nstatic ESRTableLayout table_live;')
+layout_replace("static void*layout_profile=(void*)1;",
+               "static void*layout_profile=(void*)1;static int layout_known_mode(void){return layout_profile!=0;}")
 layout_replace("headers[7][80],rows[7][4096]","headers[9][80],rows[9][4096]")
 layout_replace("static const D offsets[]={0x100,0x180,0x200,0x280,0x300,0x380,0x400};",
                "static const D offsets[]={0x280,0x190,0x2f0,0x340,0x4e0,0x588,0x5d8,0x648,0x698};")

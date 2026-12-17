@@ -12,7 +12,12 @@ static inline int time_observe(TimeLayout*p,unsigned ref,unsigned count,unsigned
  if(p->confirmations<2)p->confirmations++;
  return (p->active=p->confirmations>=2);
 }
+static inline unsigned time_offset_ex(const TimeLayout*p,unsigned ref,int known,int same,int dynamic){
+ if(known)return same&&p->active?p->off:ref;
+ if(dynamic)return same&&p->active?p->off:0;
+ return 0;
+}
 static inline unsigned time_offset(const TimeLayout*p,unsigned ref,int known,int same){
- return known?(same&&p->active?p->off:ref):0;
+ return time_offset_ex(p,ref,known,same,0);
 }
 #endif

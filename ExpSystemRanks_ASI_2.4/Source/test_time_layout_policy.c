@@ -14,7 +14,11 @@ int main(void){
  assert(time_observe(&p,0x190,1,0x190,1));
  assert(time_offset(&p,0x190,1,1)==0x190);
  assert(time_offset(&p,0x190,0,1)==0);
+ assert(time_offset_ex(&p,0x190,1,1,0)==0x190);
+ assert(time_offset_ex(&p,0x190,0,1,1)==0x190);
+ assert(time_offset_ex(&p,0x190,0,0,1)==0);
  assert(!time_observe(&p,0x190,2,0x190,1)&&!p.active);
+ assert(time_offset_ex(&p,0x190,0,1,1)==0&&time_offset_ex(&p,0x190,1,1,0)==0x190);
  assert(!time_observe(&p,0x190,1,0x194,1));
  assert(!time_observe(&p,0x190,1,0x190,0));
  puts("time layout policy OK");return 0;

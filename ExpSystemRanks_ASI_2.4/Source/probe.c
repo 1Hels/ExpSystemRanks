@@ -14,6 +14,7 @@ static H logf, self; static W statepath[1024], temppath[1024]; static U image; s
 #include "adapter_state.inc"
 static const GameProfile *profile;
 static const GameProfile *layout_profile;
+static int layout_known_mode(void){return layout_profile==&game_profiles[0]||layout_profile==&game_profiles[1]||layout_profile==&game_profiles[2];}
 static int diagnostic_verbose;
 IMP D GetCurrentThreadId(void);
 #include "game_log.inc"
@@ -188,7 +189,8 @@ static void time_reset(unsigned k){time_live[k]=(TimeLayout){0};time_owner[k]=(B
 /* Read-only metadata inspection. On native classes with no reflected field,
    retain the known reference, never infer an offset from float magnitude. */
 static __attribute__((unused)) void time_layout_probe(void){
- if(!layout_profile||!xp_have||hold||reject_count)return;
+ if(!layout_profile||reject_count)return;
+ if(layout_known_mode()&&(!xp_have||hold))return;
  for(unsigned k=0;k<2;k++){
   Binding b=managers[k];
   if(!valid_binding(b)){time_reset(k);continue;}
@@ -225,7 +227,7 @@ static __attribute__((unused)) void time_layout_probe(void){
   if(time_observe(&time_live[k],time_refs[k],count,off,equal)){
    str("TIME_LAYOUT_REFERENCE_METADATA_CONFIRMED\r\n");
   }else if(!time_live[k].confirmations){
-   str("TIME_LAYOUT_REFERENCE_FALLBACK\r\n");time_attempts[k]=2;
+   str(layout_known_mode()?"TIME_LAYOUT_REFERENCE_FALLBACK\r\n":"TIME_LAYOUT_DYNAMIC_UNVERIFIED\r\n");time_attempts[k]=2;
   }
  }
 }
@@ -233,8 +235,8 @@ static int read_total_hours(U*out){
  Binding a=managers[0],b=managers[1];float x,y,z;
  if(!time_same(time_owner[0],a)&&time_owner[0].obj)time_reset(0);
  if(!time_same(time_owner[1],b)&&time_owner[1].obj)time_reset(1);
- D ao=time_offset(&time_live[0],time_refs[0],layout_profile!=0,time_same(time_owner[0],a));
- D bo=time_offset(&time_live[1],time_refs[1],layout_profile!=0,time_same(time_owner[1],b));
+ D ao=time_offset_ex(&time_live[0],time_refs[0],layout_known_mode(),time_same(time_owner[0],a),!layout_known_mode());
+ D bo=time_offset_ex(&time_live[1],time_refs[1],layout_known_mode(),time_same(time_owner[1],b),!layout_known_mode());
  if(!ao||!bo||!read_float(a,ao,&x)||!read_float(b,bo,&y)||!read_float(a,ao,&z)||x!=z||!time_same(a,managers[0])||!time_same(b,managers[1])){
   time_reset(0);time_reset(1);return 0;
  }
@@ -287,7 +289,7 @@ static int extras(U*e){
  U root=q(image+profile->quest);Binding m=managers[2];
  int same=external_same_owner(root,m);
  if(!same&&external_quest_owner)external_reset_binding();
- D qo=external_offset(&external_live,0,same,layout_profile!=0),mo=external_offset(&external_live,1,same,layout_profile!=0);
+ D qo=external_offset_ex(&external_live,0,same,layout_known_mode(),!layout_known_mode()),mo=external_offset_ex(&external_live,1,same,layout_known_mode(),!layout_known_mode());
  int qok=qo&&quests_at(e,qo,0),tok=read_total_hours(e+2);
  int mok=mo&&map_probe_at(e+3,mo);
  if(q(image+profile->quest)!=root)qok=0;
@@ -298,14 +300,20 @@ static int extras(U*e){
 
 static __attribute__((unused)) void external_layout_probe(void){
  U root=q(image+profile->quest);Binding m=managers[2];
- if(!layout_profile||!root||!valid_binding(m)||!xp_have||hold||reject_count)return;
+ if(!layout_profile||!root||!valid_binding(m)||reject_count)return;
+ int known=layout_known_mode();
+ if(known&&(!xp_have||hold))return;
  if(root!=external_quest_owner||m.obj!=external_map_owner||m.serial!=external_map_serial){
   external_quest_owner=root;external_map_owner=m.obj;external_map_serial=m.serial;external_done=0;external_retry=0;external_reset(&external_live);
  }
  if(external_done)return;
  if(external_retry){external_retry--;return;}external_retry=9;
- U qr[2],mr[3];
- if(!quests_at(qr,0x398,1)||!map_probe_at(mr,0x180))return;
+ U qr[2]={0},mr[3]={0};
+ int ref_ready=0;
+ if(known){
+  if(!quests_at(qr,0x398,1)||!map_probe_at(mr,0x180))return;
+  ref_ready=1;
+ }
  unsigned qc=0,mc=0;D qo=0,mo=0;U qv[2]={0},mv[3]={0};
  for(D off=0x28;off+80<=0x680;off+=8){
   unsigned char h[80];if(!rd(root+off,h,80))continue;
@@ -326,11 +334,11 @@ static __attribute__((unused)) void external_layout_probe(void){
  }
  if(q(image+profile->quest)!=root||!valid_binding(m))return;
  metric("EXTERNAL_QUEST_CANDIDATES=",qc);metric("EXTERNAL_MAP_CANDIDATES=",mc);
- int equal=qv[0]==qr[0]&&qv[1]==qr[1]&&mv[0]==mr[0]&&mv[1]==mr[1]&&mv[2]==mr[2];
- if(external_observe(&external_live,qc,qo,mc,mo,equal)){
+ int equal=ref_ready&&qv[0]==qr[0]&&qv[1]==qr[1]&&mv[0]==mr[0]&&mv[1]==mr[1]&&mv[2]==mr[2];
+ if(external_observe_ex(&external_live,qc,qo,mc,mo,equal,known)){
   external_done=1;str("EXTERNAL_LAYOUT_DYNAMIC_ACTIVE\r\n");
   field("EXTERNAL_QUEST_OFFSET=",external_live.quest);field("EXTERNAL_MAP_OFFSET=",external_live.map);
- }else if(external_live.confirmations){str("EXTERNAL_LAYOUT_REFERENCE_MATCH\r\n");external_retry=0;}
+ }else if(known&&external_live.confirmations){str("EXTERNAL_LAYOUT_REFERENCE_MATCH\r\n");external_retry=0;}
  else str("EXTERNAL_LAYOUT_UNVERIFIED\r\n");
 }
 
@@ -471,14 +479,14 @@ static void analytics_layout_probe(U o,D serial){
  if(analytics_layout_obj!=o||analytics_layout_serial!=serial){analytics_layout_done=0;analytics_confirmations=0;analytics_retry=0;analytics_misses=0;analytics_layout_mode=0;analytics_layout_obj=o;analytics_layout_serial=serial;}
  if(analytics_layout_done)return;
  /* Known reference ABI: coincidentally equal totals cannot authorize relocation. */
- if(layout_profile){analytics_live=analytics_reference();analytics_layout_mode=2;analytics_layout_done=1;str("ANALYTICS_KNOWN_REFERENCE_PINNED\r\n");return;}
+ if(layout_known_mode()){analytics_live=analytics_reference();analytics_layout_mode=2;analytics_layout_done=1;str("ANALYTICS_KNOWN_REFERENCE_PINNED\r\n");return;}
  U now=GetTickCount64();if(now<analytics_retry)return;
  analytics_retry=now+2000;
  /* During initial load, avoid repeatedly scanning all fields when the
     known reference kill table is still empty. Unknown layouts never use it. */
  D ready_count=0;int populated=0;
- if(layout_profile&&analytics_layout_mode==2)populated=snapmap(o,analytics_live.kills,16,&ready_count)&&ready_count>0;
- if(!analytics_probe_ready(layout_profile!=0,analytics_layout_mode,populated))return;
+ if(layout_known_mode()&&analytics_layout_mode==2)populated=snapmap(o,analytics_live.kills,16,&ready_count)&&ready_count>0;
+ if(!analytics_probe_ready(layout_known_mode(),analytics_layout_mode,populated))return;
  D localids[18]={0},wc=0,wo=0,sc=0,so=0;
  D go[264],ko[264],gc[264],kc[264];U gt[264],kt[264];unsigned gn=0,kn=0;
  char a[128];
@@ -541,10 +549,10 @@ static void analytics_layout_probe(U o,D serial){
   }
  }else{
   analytics_confirmations=0;str("ANALYTICS_LAYOUT_AMBIGUOUS\r\n");
-  if(layout_profile&&anchors&&reference_pairs==1)str("ANALYTICS_REFERENCE_CORROBORATED_AMBIGUITY\r\n");
+  if(layout_known_mode()&&anchors&&reference_pairs==1)str("ANALYTICS_REFERENCE_CORROBORATED_AMBIGUITY\r\n");
   metric("ANALYTICS_RETRY_DELAY_MS=",analytics_retry-now);
  }
- if(!analytics_layout_mode&&layout_profile){
+ if(!analytics_layout_mode&&layout_known_mode()){
   analytics_live=analytics_reference();analytics_layout_mode=2;
   str("ANALYTICS_REFERENCE_FALLBACK\r\n");
  }
@@ -645,8 +653,11 @@ static __attribute__((unused)) void opaque_set_probe(U o,D serial){
  if(opaque_pending_a==a&&opaque_pending_b==b)opaque_confirm++;
  else{opaque_pending_a=a;opaque_pending_b=b;opaque_confirm=1;}
  if(opaque_confirm>=2){
-  if(a!=0x4e0||b!=0x588){str("OPAQUE_CHAIN_MOVED_UNVERIFIED\r\n");opaque_confirm=0;return;}
-  str("OPAQUE_CHAIN_REFERENCE_CONFIRMED\r\n");opaque_done=1;
+  if(layout_known_mode()){
+   if(a!=0x4e0||b!=0x588){str("OPAQUE_CHAIN_MOVED_UNVERIFIED\r\n");opaque_confirm=0;return;}
+   str("OPAQUE_CHAIN_REFERENCE_CONFIRMED\r\n");
+  }else str("OPAQUE_CHAIN_DYNAMIC_ACTIVE\r\n");
+  opaque_done=1;
  }
 }
 
@@ -654,7 +665,7 @@ static void table_select(U o,D serial){
  if(table_owner!=o||table_serial!=serial){table_reset();table_owner=o;table_serial=serial;}
  ESRTableLayout candidate={analytics_live.weight,analytics_live.species,analytics_live.general,analytics_live.kills,opaque_pending_a,opaque_pending_a+80,opaque_pending_b,bp_live,bp_catalog};
  int confirmed=analytics_layout_mode==1&&analytics_layout_obj==o&&analytics_layout_serial==serial&&bp_active&&opaque_done&&opaque_owner==o&&opaque_serial==serial&&bp_owner==o&&bp_serial==serial;
- unsigned mode=esr_tables_mode(layout_profile!=0,confirmed,candidate,0x830);
+ unsigned mode=esr_tables_mode_ex(layout_known_mode(),!layout_known_mode(),confirmed,candidate,0x830);
  mode=esr_partial_mode(mode,confirmed,analytics_layout_mode==1&&!analytics_offsets_equal(analytics_live,analytics_reference()),(bp_active&&(bp_live!=0x5d8||bp_catalog!=0x140))||(opaque_confirm&&(opaque_pending_a!=0x4e0||opaque_pending_b!=0x588)),esr_tables_valid(candidate,0x830));
  if(mode==2)candidate=(ESRTableLayout){0x280,0x190,0x2f0,0x340,0x4e0,0x530,0x588,0x5d8,0x140};
  if(mode!=table_mode){
@@ -862,6 +873,7 @@ static void worker_overrun_sample(LoadSchedule *load,U *pending_export_next,U no
 static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
  LoadSchedule load={0};RecalcSchedule recalc={0};U metadata_auto_next=0,pending_export_next=0;
  int previous_fast=-1,manual_pending=0,f7_down=0,manual_audit=0,previous_context=0;
+ if(layout_profile&&!layout_known_mode())opaque_code_probe(base,pe);
  for(;;){
   int down=(GetAsyncKeyState(0x76)&0x8000)!=0;
   if(down&&!f7_down)manual_pending=1;
@@ -946,6 +958,12 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
      hold_xp("binding lost");str("BIND_LOST; auto retry\r\n");
     }else{
      auto_mode=1;started=perf_clock();stats(bound,boundserial);perf_finish(PERF_STATS,started);auto_mode=0;
+     if(!layout_known_mode()){
+      blueprint_probe(bound,boundserial);
+      opaque_set_probe(bound,boundserial);
+      external_layout_probe();
+      time_layout_probe();
+     }
     }
    }
    if(before_generation!=committed_generation){metric("MCM_RECALC_COMMITTED=",committed_generation);sync_cooldown=0;ui_attempted=0;}
