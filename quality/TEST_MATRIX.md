@@ -813,3 +813,7 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 
 
 - **2026-12-17, дополнение GOG 2.1.0 UE4SS BT15 full-mods hidden-desktop:** PASS probes/XP/MCM/UI — `XP_COMBINED` 26691, MCM 291/47/0 ready, `LANGUAGE ru`, `UI_AUTO_BOUND` → `UI_DATA_PENDING` до XP → `UI_DATA_READY`/`UI_RESULT=0`/`UI_LAYOUT_21_OK`/`UI_NATIVE_OK`/иконки 8. GOG восстановлен к BT14 ASI, тестовый `GameLaunchCrashFlag` очищен; Steam BT15 hidden-desktop не используется (окно Steam-сборки выходит на передний план/не проходит полный цикл), Steam BT15 in-game NOT RUN. Баллы без изменений: 72/100, 70/75, стадия 4/7.
+
+
+- **2026-12-17, BT15 UE4SS full-mods forced dynamic, новая кампания GOG (hidden desktop):** **FAIL (data)** — ESR-075: dynamic probes analytics/blueprint/opaque/time/table активны, но `EXTERNAL_QUEST_CANDIDATES=0`/`EXTERNAL_LAYOUT_UNVERIFIED`, `XP_SOURCE_MASK=2`/`XP_SOURCE_FAILURE_MASK=80`, нет `XP_COMBINED`/UI data; known-профиль на той же кампании работает. Исправление `50a0d69`, кандидат BT16 `fc9e8b7`. Реальный BT16 fresh dynamic PASS ожидается; Issue #27 OPEN.
+- **2026-12-17, BT16 `fc9e8b7`:** CI build 50073159335 / audit 50073159530 (672/0/0) / security 50073168372 SUCCESS; Core SHA256 `09486cc9c0220d88a52d3a78488fe85f3482880a848ed14c26e0b97a55507cb0`; ZIP проверены; pre-release `battle-test-16`, локально `Downloads\ESR-Battle-Test-16`. BT15 ASI known 2ч soak запущен фоново; результаты ожидаются. Steam BT15 in-game NOT RUN.

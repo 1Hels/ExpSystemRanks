@@ -461,3 +461,13 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 ### Дополнение 2026-12-17 — GOG UE4SS BT15 full-mods UI-маркеры в фоне
 
 - Повторный hidden-desktop запуск BT15 UE4SS (full mods, 376-строчный лог) подтвердил не только probes/XP/MCM 291/47/0/ru, но и UI-последовательность: `UI_AUTO_BOUND` → `UI_DATA_PENDING`/`UI_ROW_MOUNT_DATA_READY=0` до XP → `UI_DATA_READY`, `UI_RESULT=0`, `UI_LAYOUT_21_OK`, `UI_NATIVE_OK`, иконки 8; `XP_COMBINED` 26691. `GameLaunchCrashFlag` от принудительных завершений очищен как тестовый артефакт; GOG восстановлен к BT14 ASI, backup/processes отсутствуют. Steam BT15 hidden-desktop непригоден (Steam-сборка выводит окно/не проходит полный цикл), Steam-файлы возвращены к BT14 ASI; Steam BT15 in-game NOT RUN. Баллы без изменений: 72/100, 70/75 (≈93%), стадия 4/7.
+
+
+## 2026-12-17 — ESR-075: fresh-campaign forced-dynamic fix + Battle Test 16; фоновый 2ч soak BT15 ASI known
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7. GAME-PASS не присвоен.
+
+- Hidden-desktop прогон BT15 UE4SS full-mods с `ESR_FORCE_DYNAMIC_LAYOUT=1` на новой кампании GOG (495-строчный лог) выявил ESR-075: `EXTERNAL_LAYOUT_UNVERIFIED` с `EXTERNAL_QUEST_CANDIDATES=0` (0 завершённых квестов), `XP_SOURCE_MASK=2`/`XP_SOURCE_FAILURE_MASK=80`/`missing source`, нет `XP_COMBINED`/UI data; known-профиль на той же кампании работает. Issue #27.
+- Исправление: `probe.c` принимает точную пустую reference-карту квестов `0x398` только при `qc==0`, `mc==1` и известном адресном векторе (`ed_known_layout(&dynamic_profile)!=0`), лог `EXTERNAL_LAYOUT_EMPTY_REFERENCE_VALIDATED`; иначе fail-closed. Первая попытка `7a2c4d6` не скомпилировалась локально (undeclared later symbols), исправлено `50a0d69`; локально Werror PASS, policy test PASS; dev CI audit 50072581876 / security 50072581851 SUCCESS.
+- **BT16:** `candidate/2.6.1-battle-test-16`, SHA `fc9e8b7c6c7ceb6c82ab421d57ce3c7080f7faec`; CI build 50073159335 / audit 50073159530 (672/0/0) / security 50073168372 SUCCESS; Core SHA256 `09486cc9c0220d88a52d3a78488fe85f3482880a848ed14c26e0b97a55507cb0`; ZIP проверены, pre-release `battle-test-16`, локально `Downloads\ESR-Battle-Test-16`. Реальный BT16 fresh dynamic PASS ожидается; Issue #27 OPEN.
+- **2ч soak:** фоново запущен GOG BT15 ASI known full-mods на новой кампании (hidden desktop, без перехвата экрана, `Measure-ESRProcess.ps1` 5с, 7200с) с временной подменой core и восстановлением; результаты будут добавлены. Steam BT15 in-game остаётся NOT RUN (видимые попытки не подтвердили загрузку сейва под автоматизацией; файлы возвращены к BT14 ASI).
