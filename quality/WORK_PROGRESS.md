@@ -356,3 +356,14 @@ Owner explicitly directed continuation without the five-configuration archive; n
 
 
 - **2026-12-17, BT11 обычный ASI Steam 2.1.1:** лог 573 строки, Core `8bd52ddb...`; `PROFILE STEAM 2.1.1 layout`, `LAYOUT_ABI_PREFLIGHT_OK` 128/0, known reference pinned/table fallback, managers 1/1/1 `DONE`, `XP_STABLE_COMMIT`/`XP_COMBINED` 534, MCM ready/ru, UI `UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`UI_RESULT=0`/`UI_NATIVE_OK`, многократные КПК open/close, cause=64 нет. Transient при смене контекста/загрузке (`UI_LAYOUT_RESTORE_RETIRED`, `UI_RESULT=1`, `UI_NATIVE_PENDING_OR_REJECT`) восстановился (следующее открытие КПК `UI_RESULT=0`/`UI_NATIVE_OK`). **Known BT11 PASS; forced-dynamic differential (`ESR_ALLOW_UNKNOWN_LAYOUT=1`+`ESR_FORCE_DYNAMIC_LAYOUT=1`) ещё не запускался** — этап 4 открыт. Прогресс без изменений: 72/100, 70/75, стадия 4/7.
+
+
+## 2026-12-17 — ESR-073: пустые виджеты в forced-dynamic BT11, исправление и BT12
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Владелец прислал приватный лог BT11 ASI Steam 2.1.1 (599 строк, Core `8bd52ddb...`): `PROFILE DYNAMIC layout (experimental)`, forced dynamic; UI смонтирован, но пустой (`UI_DATA_PENDING`, `UI_ROW_MOUNT_DATA_READY=0`, нет `UI_DATA_READY`/`XP_COMBINED`). Зарегистрирован **ESR-073 P2** ([Issue #25](https://github.com/1Hels/ExpSystemRanks/issues/25)).
+- Причины: dynamic-аналитика нашла 4 валидных kill-pair (включая reference-пару) → `ANALYTICS_LAYOUT_AMBIGUOUS`; native SaveLoadManager без отражённых полей → `TIME_LAYOUT_DYNAMIC_UNVERIFIED`. External dynamic подтвердился. Fail-closed отработал без неверных данных/краша.
+- Исправление `0f08728`: `analytics_choose_pair` (валидированная reference-пара при неоднозначности, иначе fail-closed), reference-кандидаты blueprint/opaque, двухстадийное native time-подтверждение для SaveLoadManager. Dev CI audit 49991671103 / security 49991671070 SUCCESS; локальные тесты PASS.
+- **Battle Test 12** `a041320` (`candidate/2.6.1-battle-test-12`): build 49992084597 / audit 49992084555 / security 49992084712 SUCCESS; marker `ESR Native Core 2.6.1 Battle Test 12`; Core SHA256 `c62c8972b43d30c36916847e582ec82f1cfeb5e8c456aa1fd174c6c995fa269b`; ZIP проверены, pre-release `battle-test-12`, локально `Downloads\\ESR-Battle-Test-12`. Отчёт [2026-12-17-ESR-073-dynamic-widgets-empty.md](results/2026-12-17-ESR-073-dynamic-widgets-empty.md).
+- Впереди: forced-dynamic лог BT12 с заполненными виджетами/`ANALYTICS_DYNAMIC_ACTIVE`/`TABLE_LAYOUT_DYNAMIC_ACTIVE`/`UI_DATA_READY`/`XP_COMBINED`; затем обычный known и GOG 2.1.0 differential. Баллы без изменений.
