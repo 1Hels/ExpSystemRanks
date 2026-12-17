@@ -1,0 +1,45 @@
+# ESR-076: диагностический бисект UE4SS-модов и 2ч прогон без PDA-Shadow (100/101)
+
+**Дата:** 2026-12-17
+**Задача:** ESR-076, [Issue #28](https://github.com/1Hels/ExpSystemRanks/issues/28)
+**Статус:** причина локализована до `PDA-Shadow` (`PDALifecycleProbe` 1.1-RC1-1Hels); **2ч прогон BT17 ASI без `PDA-Shadow` (100/101 модов) — PASS (reduced profile)**, полный 101-модовый профиль всё ещё падает в `UE4SS.dll` → **ESR-076 OPEN, P1, внешний/third-party блокер полного профиля**. T10/P02 и GAME-PASS не присвоены; баллы без изменений: 72/100, 70/75 (≈93%), стадия 4/7.
+
+## Условия и безопасность диагностики
+
+- Диагностика выполнялась **только в GOG-установке** (`D:\Program Files (x86)\STALKER 2 Heart of Chornobyl`), без изменений Vortex-профиля и Steam-установки. Vortex в это время подключён к Steam-профилю; GOG-файлы — hardlink-копии из `D:\Vortex Mods\stalker2heartofchornobyl`.
+- Отключение модов: выбранные папки из `Stalker2\Binaries\Win64\ue4ss\Mods\<Mod>` временно переносились в `...\Win64\.esr_diag_off\<Mod>` (same-volume перемещение записей каталога, без изменения содержимого hardlink-файлов); `ue4ss\Mods\mods.txt` переименовывался в `mods.txt.esr_orig`, на его месте создавался новый файл без строк отключённых модов. `S2AE.cfg` также переименовывался в `S2AE.cfg.esr_orig` и заменялся новым файлом с `autoLoadLastSave=true` (без in-place записи в общий hardlink).
+- Запуск: hidden-desktop (`CreateDesktop` + `CreateProcess` с `SW_SHOWNOACTIVATE`), без перехвата экрана/фокуса; игра не выводилась на рабочий стол владельца. Сбор метрик — `quality\Measure-ESRProcess.ps1`, интервал 5 с.
+- После каждого прогона в `finally` восстанавливались папки модов, оригинальные `mods.txt`/`S2AE.cfg`, `ExpSystemRanks.log`, `ExpSystemRanks_State.txt`, `UnprocessedCrashes.txt`, очищался `GameLaunchCrashFlag`, проверялись хэши GOG/Steam и отсутствие карантина/бэкапов/процессов. Сырые логи, CrashContext и дампы остаются локально в `%TEMP%\opencode\esr_gog_profile_logs` / `%LOCALAPPDATA%\Stalker2\Saved\Crashes` и в публичный репозиторий не включаются.
+- В одном промежуточном запуске (`SOAK2H-NOPDASHADOW-BT17`) был обнаружен параллельный второй процесс `Stalker2-Win64-Shipping` (чистый клиент для другого агента); замер попал не на наш PID, новый CrashContext нашего процесса отсутствовал — результат помечен **INVALID** и не засчитан. Скрипт исправлен: теперь отслеживает только свой PID, не завершает чужие процессы игры, а новые CrashContext фильтрует по `ProcessId` нашего процесса. Следующий прогон `R2` выполнялся при возможном параллельном чистом клиенте (`games=2 own=1` в poll), но измерялся и проверялся строго наш PID.
+
+## Диагностическая матрица (GOG 2.1.0, known-профиль, BT14 ASI core `846342...`, hidden desktop)
+
+Все T-прогоны: базовый UE4SS v3.0.1 Beta #0 и встроенные служебные моды оставались; отключались только сторонние UE4SS-моды. Единицы: `DLFR`; `LiveFactionTab`→`FactionMatrix`; `FactionLife`→`FJStart`+`FraktionsBeitrittNative`; `MoreQuickSlots`→`iDekMoreQuickSlots`; `InventoryTabs`; `NoTutorialTab`; `PDAShadow`→`PDALifecycleProbe`; `RIP`; `ZoneMessages`; `ZoneRanking`→`ZoneRanking`+`ZoneRankingNative`.
+
+| Тест | Включённые сторонние UE4SS-моды | Длительность замера | Результат |
+|---|---|---|---|
+| T0 | нет (все 10/12 папок отключены) | 900 с | **SURVIVED**, 900.026 с, крашей 0 |
+| T1 | DLFR, LiveFactionTab, FactionLife, MoreQuickSlots, InventoryTabs | 720 с | **SURVIVED**, 720.011 с |
+| T2 | NoTutorialTab, PDAShadow, RIP, ZoneMessages, ZoneRanking | 720 с | **CRASH**: 75.282 с замера (uptime 172 с), `ACCESS_VIOLATION`, верхний кадр `UE4SS.dll`, 31 кадр UE4SS |
+| T3 | NoTutorialTab, PDAShadow | 720 с | **CRASH**: 426.412 с замера (uptime 487 с), `ACCESS_VIOLATION`, верхний кадр `UE4SS.dll`, 31 кадр UE4SS; перед падением в `UE4SS.log` `Ref was not function` |
+| T4 | NoTutorialTab | 720 с | **SURVIVED**, 720.014 с; ошибок Lua-ref нет |
+| T5 | PDAShadow | 720 с | **SURVIVED**, 720.012 с; ошибок Lua-ref нет |
+| T6 | NoTutorialTab, PDAShadow | 720 с | **SURVIVED** 720.019 с, но в `UE4SS.log` множественные `[Lua::Registry::get_function_ref] Ref was not function` и `PDA-LIFE SNAPSHOT_ERROR ...main.lua:27: attempt to concatenate a function value` |
+| SOAK2H-NOTUTORIAL-BT17 | все, кроме `NoTutorialTab` (PDAShadow включён); BT17 ASI core `b6a7...` | 7200 с запрошено | **CRASH**: 356.064 с замера (uptime 448 с), `ACCESS_VIOLATION`, верхний кадр `UE4SS.dll`, 33 кадра UE4SS; в `UE4SS.log` перед падением `PDALifecycleProbe\Scripts\main.lua:493: attempt to call a table value (for iterator 'for iterator')` и `[Lua::call_function] lua_pcall returned LUA_ERRRUN` |
+| SOAK2H-NOPDASHADOW-BT17 | все, кроме `PDAShadow`, BT17 ASI core | — | **INVALID**: параллельный второй процесс игры, замер не на нашем PID; не засчитан, скрипт исправлен на single-PID guard |
+| SOAK2H-NOPDASHADOW-BT17-R2 | все, кроме `PDAShadow` (9 сторонних единиц, включая `NoTutorialTab`); BT17 ASI core `b6a7...` | 7200 с | **SURVIVED (reduced profile 100/101)**: 7200.032 с, 1437 сэмплов CSV, `duration_complete`, 0 CrashContext нашего PID |
+
+## Результат 2ч прогона R2 (BT17 ASI, без PDA-Shadow, 100/101 модов)
+
+- **Ядро/адаптер:** временно подменён только `ESRNativeCore.dll` из BT17 ASI ZIP на `b6a7daa2bce8d3a7fe3734543f4345967e6e8a5a98c588348a6373b4804283f6`; после прогона восстановлен развёрнутый BT14 ASI core `8463426631ebd6fff159716cc4c8c197e4ccf923ca0cc266f4e745b071e884c4`. Лог: `ESR Native Core 2.6.1 Battle Test 17`, `ESR_ADAPTER=ASI`, `PROFILE GOG 2.1 layout`.
+- **ESR-лог (1999 строк):** `MCM_SETTINGS_READY`, `LANGUAGE ru`, `SID_ALL_18_VERIFIED`, `XP_COMBINED` (`kill_xp=24`, `total_xp_candidate=236`, `preview_tier=1`, `next_threshold=2000`, `main_quests=0`, `side_quests=0`, `hours=0`, `locations=2`, `hubs=0`, `regions=1`), `MCM_ROWS=175`/`MCM_CURRENT=47`/`MCM_LEGACY=0` (меньше 291 из полного профиля, т.к. `PDA-Shadow` отключён); фатальных/краш-строк ESR нет. В этом hidden-прогоне `UI_DATA_READY`/`UI_NATIVE_OK` не появились (`UI_EARLY_PAGES=0`, страница UI не подключилась) — прогон не используется как UI-доказательство; UI-маркеры остаются из предыдущих BT15/BT17 прогонов.
+- **UE4SS-лог (1654 строки):** ошибок `Ref was not function`/`PDA-LIFE`/`lua_pcall` нет (0 совпадений); последние строки — штатные heartbeat FMTX. Это контрастирует с прогонами, где `PDA-Shadow` был включён.
+- **Метрики процесса (20 логических CPU у сэмплера):** CPU `149.1–514.37%` одного ядра, среднее `369.29%` (нормализовано `7.46–25.72%`, среднее `18.46%`); private bytes `15.063 → 13.522 ГБ` (max 15.063 на старте, min 13.496 ГБ на 386 с; линейный тренд отрицательный, ~`-13.7 МБ/ч` — утечки нет); working set `14.608 → 4.111 ГБ` (max 14.608 на старте, min 4.098 ГБ на 5085 с — выраженное снижение/trimming, не рост; hidden-idle прогон не заменяет активный frametime/memory T10); размер ESR-лога `6 097 → 73 432` байт. CSV: 1437 строк, elapsed `0.027–7200.020` с, максимальный интервал между сэмплами 5.043 с, медиана 5.015 с.
+- **Восстановление:** GOG core BT14 `846342...`, 22 папки `ue4ss\Mods` на месте (включая `PDALifecycleProbe` и `NoTutorialTab`), `mods.txt` SHA256 `0059e67f...`, `S2AE.cfg` SHA256 `bb0ec92e...`, карантин/бэкапы/оригинальные `.esr_orig` отсутствуют, `GameLaunchCrashFlag` очищен, процессов игры 0. Steam core `846342...`, `mods.txt` и `S2AE.cfg` SHA256 не изменились; hardlink-список `S2AE.cfg`/`NoTutorialTab` подтверждает целостность staging/Steam-ссылок.
+- **Ограничение профиля:** 100/101 модов Vortex (отключён `PDA-Shadow`); это **reduced-profile диагностический soak**, а не полный 101-модовый T10/P02 PASS. Полный профиль с `PDA-Shadow` падал в `UE4SS.dll` в T2/T3/soak-без-NoTutorialTab; утверждать полный GAME-PASS нельзя.
+
+## Вывод и что дальше
+
+- **Локализация:** все краши с идентичным внутренним 8-кадровым циклом `UE4SS.dll` (31–36 кадров UE4SS, без кадров ESR core/ASI) в этой серии происходили при включённом `PDA-Shadow` (`PDALifecycleProbe` 1.1-RC1-1Hels); в логах с ним появлялись Lua-ошибки `Ref was not function`/`PDA-LIFE SNAPSHOT_ERROR`/`main.lua:493`, а после его отключения 2ч прогон прошёл без единой ошибки UE4SS и без краха. Это сторонний/внешний для ESR код (не входит в ESR native core), взаимодействующий с UE4SS 3.0.1 на GOG-сборке; точная внутренняя причина в самом `UE4SS.dll` без символов не названа.
+- **Статус ESR-076 / Issue #28:** OPEN, P1. Для закрытия полного 101-модового профиля нужно исправить/обновить `PDA-Shadow` (или устранить его несовместимость с UE4SS/GOG 2.1.0), либо владелец явно примет решение по составу профиля (исключить `PDA-Shadow` и зафиксировать новый baseline/изменение объёма — это отдельное решение, не автоматический зачёт T10). После этого — повторный полный 2ч soak на 101 моде с BT17 и проверка метрик/UI; текущий reduced-profile PASS сохраняется как доказательство диагностики, но не как GAME-PASS.
+- **Следующий фокус:** решение владельца по `PDA-Shadow`/профилю (обновление/исправление/исключение) и, при необходимости, символизация `UE4SS.dll` для точной функции; Steam-матрица и полный GAME-PASS T01–T11 остаются отдельными блокерами. Рекомендуемый уровень размышлений — **high**.
