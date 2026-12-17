@@ -44,3 +44,12 @@
 4. Обычный known-профиль BT12 (без env) остаётся регрессионно тем же; dynamic для неизвестных сборок по умолчанию пока не включается до завершения этапа 4.
 
 Баллы не меняются: 72/100, подготовка 70/75 (≈93%), стадия 4/7.
+
+
+## Реальный лог BT12 Steam 2.1.1 ASI — обычный known-профиль (2026-12-17)
+
+- Приватный лог `ExpSystemRanks.log` (396 строк, 11 784 байта, mtime 09:49:41): установленный `ESRNativeCore.dll` SHA256 `c62c8972b43d30c36916847e582ec82f1cfeb5e8c456aa1fd174c6c995fa269b` = **BT12** (`a041320`), `ESR_ADAPTER=ASI`, `PROFILE STEAM 2.1.1 layout`, `DISCOVERY_OK all addresses resolved; reference verified`.
+- В логе **обычный known-профиль**, не forced dynamic: нет `PROFILE DYNAMIC layout (experimental)`, `ANALYTICS_KNOWN_REFERENCE_PINNED`, `TABLE_LAYOUT_REFERENCE_FALLBACK`; пользовательские env-переменные `ESR_ALLOW_UNKNOWN_LAYOUT`/`ESR_FORCE_DYNAMIC_LAYOUT` в системе не заданы (проверено `User`/`Machine` окружение). Это подтверждает, что forced-dynamic тест BT12 ещё не запускался; лог — регрессия known-профиля BT12.
+- Known-профиль BT12 отработал штатно: discovery все сигнатуры, `LAYOUT_OBJECT_ARRAY_OK`, `LAYOUT_ABI_CLASS_BACKLINKS=128`/`REJECTS=0`/`LAYOUT_ABI_PREFLIGHT_OK`; ранние metadata reject `candidate identity changed before publish` (commit reason 31/19) при загрузке восстановились, финальный пасс `XP_MCM_DISCOVERED_AT_MS=185585843`/`METADATA_PASS_COMPLETE`; managers 1/1/1 (`validObjects=0x5B7F5`, `identified_live=1`, `DONE`); `MCM_SETTINGS_READY`, `LANGUAGE ru`, `MCM_ROWS=175→0→48`, `MCM_CURRENT=47`, `MCM_LEGACY=0`, `MCM_CLEAN_NO_LEGACY_ROWS`; `SID_ALL_18_VERIFIED`, `XP_STABLE_SAMPLE=1..3`, `XP_STABLE_COMMIT`, `XP_COMBINED` 534 (`death_penalty_total=0`, `kill_xp=71`, `core_xp=234`, `preview_tier=1`, `next_threshold=2000`, `main_quests=1`, `locations=6`, `regions=1`).
+- UI: `UI_PAGE_BOUND_AT_MS=185681171`, `UI_PAGE_BOUND_DATA_READY=1`, `UI_DATA_READY`, `UI_TEXT_READY_BEFORE_ATTACH`, `UI_TEXT_REBOUND_AFTER_ATTACH`, `UI_NATIVE_21_ROW_OK`, `UI_ROW_MOUNT_AT_MS=185682046`, `UI_ROW_MOUNT_DATA_READY=1`, `UI_LAYOUT_21_OK`, `UI_LAYOUT_READY_AT_MS=185683218`, `UI_RESULT=0`, `UI_NATIVE_OK`; далее многократные открытия/закрытия КПК с повторной привязкой, cause=64 нет; конец — штатная потеря контекста при выходе.
+- **Итог:** BT12 known-профиль ASI Steam 2.1.1 — PASS (регрессия после ESR-073 fix не затронута); **forced-dynamic BT12 всё ещё NOT RUN**, ESR-073 остаётся открытым до лога с `PROFILE DYNAMIC layout (experimental)` и `ANALYTICS_DYNAMIC_ACTIVE`/`TABLE_LAYOUT_DYNAMIC_ACTIVE`/`UI_DATA_READY`/`XP_COMBINED`.
