@@ -760,3 +760,11 @@ Archive acquisition attempt: exact external share reference transcribed from pri
 - Dev `0a761b7`: audit 49947395945 / security 49947396033 SUCCESS; `f3818fe` ownership failure и fix `e7151e9` сохранены в отчёте.
 - Кандидат BT11 `candidate/2.6.1-battle-test-11`, SHA `4ecf4b46482bccf582920469646288fd75ca3f4d`: build 49947862599 / audit 49947862670 / security 49947862626 SUCCESS; Core SHA256 `8bd52ddbe767000052a6252bcf4bcb5cbc70c80f8370de1c66c784a266f57f90`; ZIP проверены; pre-release `battle-test-11`, локально `Downloads\\ESR-Battle-Test-11`.
 - Ожидается: 1) обычный BT11 на Steam 2.1.1 ASI/UE4SS; 2) forced dynamic (`ESR_ALLOW_UNKNOWN_LAYOUT=1` + `ESR_FORCE_DYNAMIC_LAYOUT=1`) на Steam 2.1.1 ASI, маркеры `PROFILE DYNAMIC layout (experimental)`, `ANALYTICS_DYNAMIC_ACTIVE`, `BLUEPRINT_DYNAMIC_ACTIVE`, `OPAQUE_CHAIN_DYNAMIC_ACTIVE`, `EXTERNAL_LAYOUT_DYNAMIC_ACTIVE`, `TABLE_LAYOUT_DYNAMIC_ACTIVE`; 3) GOG 2.1.0 при необходимости. BT10 остаётся проверенным публичным кандидатом; BT11 — экспериментальный.
+
+
+## 2026-12-17 — Battle Test 11: Steam 2.1.1 ASI, обычный known-профиль PASS; forced dynamic ожидает
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7.
+
+- Приватный лог `ExpSystemRanks.log` (573 строки, 09:10:43), установленный Core SHA256 `8bd52ddb...` (BT11 `4ecf4b4`), ASI, `PROFILE STEAM 2.1.1 layout`: discovery/`LAYOUT_ABI_PREFLIGHT_OK` (128/0), `ANALYTICS_KNOWN_REFERENCE_PINNED`/`TABLE_LAYOUT_REFERENCE_FALLBACK`, managers 1/1/1, `DONE`, `SID_ALL_18_VERIFIED`, `XP_STABLE_COMMIT`/`XP_COMBINED` 534 (tier 1), `MCM_SETTINGS_READY`/`LANGUAGE ru`, managers/MCM clean, UI `UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`UI_RESULT=0`×3/`UI_NATIVE_OK`×3, многократные открытия/закрытия КПК с повторной привязкой, cause=64 нет. При смене контекста/загрузке сохранения наблюдался transient `UI_LAYOUT_RESTORE_RETIRED`×2/`UI_RESULT=1`/`UI_NATIVE_PENDING_OR_REJECT` с последующим восстановлением UI (`UI_RESULT=0`/`UI_NATIVE_OK`) и XP 534 — не новый P0/P1.
+- **Forced-dynamic differential** (`ESR_ALLOW_UNKNOWN_LAYOUT=1` + `ESR_FORCE_DYNAMIC_LAYOUT=1`) на BT11 ещё **не запускался** (в логе known-профиль). Остаётся этап 4: forced dynamic ASI (затем UE4SS) на Steam 2.1.1 и GOG 2.1.0; unknown-сборки без env-флага остаются read-only. BT10 остаётся проверенным публичным кандидатом; BT11 — экспериментальный.
