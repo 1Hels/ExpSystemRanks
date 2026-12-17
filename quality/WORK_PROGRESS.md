@@ -380,3 +380,13 @@ Owner explicitly directed continuation without the five-configuration archive; n
 - Причина: `bp_read` отвергал пустой acquired-набор blueprints; исправление `c5d0892`: `bp_read_map(allow_empty)`, `bp_reference_pair` (непустой каталог `0x140` + пустой/подмножество acquired `0x5d8`), `blueprint_probe` подтверждает reference-пару (`BLUEPRINT_LAYOUT_REFERENCE_VALIDATED`→`BLUEPRINT_DYNAMIC_ACTIVE`). Dev CI audit 49996562837 / security 49996562527 SUCCESS; локально Werror PASS.
 - **Battle Test 13** `ebe8078` (`candidate/2.6.1-battle-test-13`): build 49997061725 / audit 49997061740 / security 49997061699 SUCCESS; marker `ESR Native Core 2.6.1 Battle Test 13`; Core SHA256 `621417edb8edd0d1e4d894505e2fe932fb6801ba8396d45847d8cc84663e184d`; ZIP проверены, pre-release `battle-test-13`, локально `Downloads\\ESR-Battle-Test-13`. Отчёт [2026-12-17-battle-test-13-candidate.md](results/2026-12-17-battle-test-13-candidate.md).
 - Впереди: запуск ASI BT13 с уже включёнными env-флагами (перезапуск Steam/Vortex); лог будет проверен локально; ESR-073 не закрыт. Баллы без изменений.
+
+
+## 2026-12-17 — ESR-073: BT13 forced-dynamic, opaque пустые наборы, BT14
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Лог BT13 ASI (Steam Win64, 396 строк, Core `621417ed...`, forced dynamic, env=1): analytics/blueprint/time/external подтверждены (`ANALYTICS_DYNAMIC_ACTIVE`, `BLUEPRINT_LAYOUT_REFERENCE_VALIDATED`→`BLUEPRINT_DYNAMIC_ACTIVE`, time confirmed, `EXTERNAL_LAYOUT_DYNAMIC_ACTIVE`); остался `OPAQUE_CHAIN_PAIRS=0` из-за пустых artifact/anomaly/rare-наборов → `table_select` pending → пустые виджеты.
+- Исправление `2013823`: `opaque_keys_map/opaque_rare_map(allow_empty)`, `opaque_reference_pair` (unique static refs 0x4e0/0x588, bp_live 0x5d8, валидные reference-карты с пустыми, без пересечения), `opaque_set_probe` подтверждает reference-пару (`OPAQUE_CHAIN_LAYOUT_REFERENCE_VALIDATED`→`OPAQUE_CHAIN_DYNAMIC_ACTIVE`). Dev CI audit 50009447773 / security 50009447833 SUCCESS; локально probe.c Werror PASS.
+- **Battle Test 14** `de59b1d` (`candidate/2.6.1-battle-test-14`): build 50009942924 / audit 50009942943 / security 50009942947 SUCCESS; 672/0/0; marker `ESR Native Core 2.6.1 Battle Test 14`; Core SHA256 `8463426631ebd6fff159716cc4c8c197e4ccf923ca0cc266f4e745b071e884c4`; ZIP проверены, pre-release `battle-test-14`, локально `Downloads\\ESR-Battle-Test-14`. Отчёт [2026-12-17-battle-test-14-candidate.md](results/2026-12-17-battle-test-14-candidate.md).
+- Впереди: запуск ASI BT14 с env-флагами, проверка лога локально; ESR-073 не закрыт. Баллы без изменений.
