@@ -16,6 +16,7 @@ static int native_bytes_match(const unsigned char *b,const unsigned char *e,cons
    recognized transfer to executable memory (fail closed otherwise). */
 static int native_process_hook_ready(U off,const unsigned char *b,unsigned n){
  if(n<16)return 0;
+ if(n>sizeof(native_1_mask))n=sizeof(native_1_mask);
  for(unsigned i=16;i<n;i++)if(native_1_mask[i]&&b[i]!=native_1_bytes[i])return 0;
  long long base=(long long)(image+off);U target=0;
  if(b[0]==0xE9)target=(U)(base+5+(long long)(int)native_u32(b+1));
