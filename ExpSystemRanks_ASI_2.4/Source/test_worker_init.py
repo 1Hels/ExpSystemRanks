@@ -69,7 +69,7 @@ static void Sleep(D ms){assert(ms==100);sleeps++;}
 static int ed_abi_preflight(void){return scenario!=7;}
 static int layout_activation(int known){return known;}
 #ifndef BASELINE
-static int profile_platform(const GameProfile*p){(void)p;return 1;}
+static int profile_platform(const GameProfile*p){(void)p;return scenario==8?0:1;}
 static const char*profile_log_label(const GameProfile*p){(void)p;return "";}
 static int ed_dynamic_allowed(void){return scenario==8;}
 static int ed_force_dynamic(void){return 0;}
