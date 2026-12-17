@@ -370,3 +370,13 @@ Owner explicitly directed continuation without the five-configuration archive; n
 
 
 - **2026-12-17, BT12 ASI Steam 2.1.1 known:** лог 396 строк, Core `c62c8972...`, `PROFILE STEAM 2.1.1 layout` (env-флаги forced dynamic не заданы). Discovery/preflight OK, metadata восстановился, managers 1/1/1 `DONE`, MCM ready/ru, `SID_ALL_18_VERIFIED`, XP 534 (kill 71/core 234/tier 1), UI `UI_PAGE_BOUND_DATA_READY=1`/`UI_DATA_READY`/`UI_ROW_MOUNT_DATA_READY=1`/`UI_RESULT=0`/`UI_NATIVE_OK`, многократные КПК open/close. **Known BT12 PASS; forced-dynamic BT12 NOT RUN** — ESR-073 открыт, нужен лог с `PROFILE DYNAMIC layout (experimental)`. Баллы без изменений: 72/100, 70/75, стадия 4/7.
+
+
+## 2026-12-17 — ESR-073: BT12 forced dynamic — blueprints пустой acquired, исправление и BT13
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7; GAME-PASS не присвоен.
+
+- Владелец: «без изменений», попросил самостоятельно смотреть логи в Steam `Stalker2\Binaries\Win64`. Свежий лог BT12 ASI (495 строк, 09:57:13, Core `c62c8972...`, forced dynamic, User env=1): analytics/time/external исправления сработали (`ANALYTICS_LAYOUT_REFERENCE_DISAMBIGUATED`→`ANALYTICS_DYNAMIC_ACTIVE`, `TIME_LAYOUT_DYNAMIC_NATIVE_REFERENCE_CONFIRMED`+`TIME_LAYOUT_REFERENCE_METADATA_CONFIRMED`, `EXTERNAL_LAYOUT_DYNAMIC_ACTIVE`), но `BLUEPRINT_PAIR_COUNT=0` постоянно → `bp_active=0` → `table_select` pending → пустые виджеты (`UI_DATA_PENDING`, нет `UI_DATA_READY`/`XP_COMBINED`).
+- Причина: `bp_read` отвергал пустой acquired-набор blueprints; исправление `c5d0892`: `bp_read_map(allow_empty)`, `bp_reference_pair` (непустой каталог `0x140` + пустой/подмножество acquired `0x5d8`), `blueprint_probe` подтверждает reference-пару (`BLUEPRINT_LAYOUT_REFERENCE_VALIDATED`→`BLUEPRINT_DYNAMIC_ACTIVE`). Dev CI audit 49996562837 / security 49996562527 SUCCESS; локально Werror PASS.
+- **Battle Test 13** `ebe8078` (`candidate/2.6.1-battle-test-13`): build 49997061725 / audit 49997061740 / security 49997061699 SUCCESS; marker `ESR Native Core 2.6.1 Battle Test 13`; Core SHA256 `621417edb8edd0d1e4d894505e2fe932fb6801ba8396d45847d8cc84663e184d`; ZIP проверены, pre-release `battle-test-13`, локально `Downloads\\ESR-Battle-Test-13`. Отчёт [2026-12-17-battle-test-13-candidate.md](results/2026-12-17-battle-test-13-candidate.md).
+- Впереди: запуск ASI BT13 с уже включёнными env-флагами (перезапуск Steam/Vortex); лог будет проверен локально; ESR-073 не закрыт. Баллы без изменений.

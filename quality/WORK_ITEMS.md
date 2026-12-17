@@ -387,3 +387,14 @@ Overall 68/100, pretest 66/75 (88%), stage 4/7; reasoning high. T05 exact revisi
 
 
 - **2026-12-17, BT12 ASI Steam 2.1.1 known-профиль:** приватный лог 396 строк, Core SHA256 `c62c8972...` (BT12 `a041320`), `PROFILE STEAM 2.1.1 layout`; env-переменные force dynamic в User/Machine не заданы. Восстановление metadata, managers 1/1/1 `DONE`, MCM ready/ru, `SID_ALL_18_VERIFIED`, `XP_STABLE_COMMIT`/`XP_COMBINED` 534 (tier 1), UI `UI_PAGE_BOUND_DATA_READY=1`/`UI_DATA_READY`/`UI_ROW_MOUNT_DATA_READY=1`/`UI_RESULT=0`/`UI_NATIVE_OK`, КПК open/close без cause=64. **BT12 known PASS; forced-dynamic BT12 ещё не запускался** (нужны env-флаги + перезапуск Steam/Vortex); ESR-073 не закрыт, баллы без изменений (72/100, 70/75, стадия 4/7).
+
+
+## 2026-12-17 — ESR-073: BT12 forced dynamic разобран, исправлены blueprints (BT13)
+
+**Прогресс:** 72/100 → 72/100; 70/75 без изменения; стадия 4/7. GAME-PASS не присвоен.
+
+- Владелец указал самому смотреть логи в Steam `Stalker2\Binaries\Win64`; проверен свежий лог BT12 ASI (495 строк, 09:57:13, Core `c62c8972...`, forced dynamic, User env `ESR_ALLOW_UNKNOWN_LAYOUT=1`/`ESR_FORCE_DYNAMIC_LAYOUT=1`). Analytics/time/external исправления BT12 подтверждены: `ANALYTICS_LAYOUT_REFERENCE_DISAMBIGUATED`→`ANALYTICS_DYNAMIC_ACTIVE`, `TIME_LAYOUT_DYNAMIC_NATIVE_REFERENCE_CONFIRMED`+`TIME_LAYOUT_REFERENCE_METADATA_CONFIRMED`, `EXTERNAL_LAYOUT_DYNAMIC_ACTIVE`.
+- Остаточная причина пустых виджетов: `BLUEPRINT_PAIR_COUNT=0` (пустой acquired-набор blueprints на раннем сейве отвергался `bp_read`), `bp_active=0` → `table_select` pending → `UI_DATA_PENDING`/`UI_ROW_MOUNT_DATA_READY=0`, нет `UI_DATA_READY`/`XP_COMBINED`.
+- Исправление `c5d0892`: `bp_read_map(allow_empty)`/`bp_reference_pair` валидируют reference-каталог `0x140` и пустой/подмножество acquired `0x5d8`; `blueprint_probe` при `pairs==0` подтверждает reference-пару (`BLUEPRINT_LAYOUT_REFERENCE_VALIDATED`→`BLUEPRINT_DYNAMIC_ACTIVE`). Dev CI audit 49996562837 / security 49996562527 SUCCESS; локально `probe.c` Werror PASS.
+- **Battle Test 13** `candidate/2.6.1-battle-test-13`, SHA `ebe8078f730755424030eae11f9d57d926accbd2`: build 49997061725 / audit 49997061740 / security 49997061699 SUCCESS; 672/0/0; marker `ESR Native Core 2.6.1 Battle Test 13`; Core SHA256 `621417edb8edd0d1e4d894505e2fe932fb6801ba8396d45847d8cc84663e184d`; ZIP проверены, pre-release `battle-test-13`, локально `Downloads\\ESR-Battle-Test-13`. Отчёт [2026-12-17-battle-test-13-candidate.md](results/2026-12-17-battle-test-13-candidate.md).
+- **Осталось:** установить ASI BT13 при включённых env-флагах, перезапустить Steam/Vortex; лог будет проверен локально (без пересылки) — ждём `BLUEPRINT_LAYOUT_REFERENCE_VALIDATED`/`BLUEPRINT_DYNAMIC_ACTIVE`, `OPAQUE_CHAIN_DYNAMIC_ACTIVE`/`TABLE_LAYOUT_DYNAMIC_ACTIVE`, `UI_DATA_READY`, `XP_COMBINED` и заполненные виджеты. Баллы без изменений.
