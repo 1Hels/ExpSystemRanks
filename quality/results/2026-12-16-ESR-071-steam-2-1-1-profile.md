@@ -55,3 +55,7 @@
 ## Критерий закрытия
 
 Реальные логи Steam 2.1.1 **ASI и UE4SS** на Battle Test 10: `PROFILE STEAM 2.1.1 layout`, discovery/preflight, MCM/UI/XP/ранг работают; закрытие/открытие КПК без cause=64; отсутствие регрессии на GOG 2.1.0 (BT9 GOG ASI+UE4SS уже PASS). До этого ESR-071 остаётся открытым; GAME-PASS/релиз не присвоены.
+
+## Обновление 2026-12-17 — ESR-071 закрыт
+
+Владелец прислал приватные логи BT10 Steam 2.1.1 ASI (`ExpSystemRanks — копия (3).log`, 370 строк) и UE4SS (`ExpSystemRanks.log`, 311 строк; `UE4SS.log` v3.0.1 + Lua-мод `ExpSystemRanks`); установленный Core SHA256 `cd3503f6a1da980ebcc544590cda21d38ce62df580724f34ced4fd85b647ec7d` = BT10. Оба лога: `PROFILE STEAM 2.1.1 layout`, discovery/preflight (ASI 128/0 OK; UE4SS UNVERIFIED→DISCOVERY_OK), metadata, `MCM_SETTINGS_READY`/`LANGUAGE ru`, managers 1/1/1, `DONE`, `SID_ALL_18_VERIFIED`, `XP_STABLE_COMMIT`/`XP_COMBINED` 534, `UI_NATIVE_21_ROW_OK`/`UI_LAYOUT_21_OK`/`UI_RESULT=0`/`UI_NATIVE_OK`, `MCM_CHANGED Unclassified NPC=80`→XP 966, 2 открытия/2 закрытия КПК без cause=64. ESR-071 **GAME-VERIFIED на Steam 2.1.1 ASI+UE4SS**, Issue #22 закрыт; отчёт [2026-12-17-battle-test-10-steam-2-1-1-real-logs.md](2026-12-17-battle-test-10-steam-2-1-1-real-logs.md). Полный GAME-PASS T01–T09 и релиз по-прежнему не присвоены.
