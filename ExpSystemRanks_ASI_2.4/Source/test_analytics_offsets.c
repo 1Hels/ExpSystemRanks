@@ -14,5 +14,12 @@ int main(void){
  assert(analytics_weight_index(5)==0);
  unsigned seen=0;assert(analytics_unique(&seen,1,18));assert(!analytics_unique(&seen,1,18));
  assert(analytics_pair(1192,1192,11,183));
- puts("PASS analytics offsets bounds and distinctness");
+ AnalyticsOffsets chosen={0};
+ b=(AnalyticsOffsets){0x290,0x1a0,0x300,0x350};
+ assert(analytics_choose_pair(1,0,1,b,a,&chosen)==1&&analytics_offsets_equal(chosen,b));
+ assert(analytics_choose_pair(4,1,1,b,a,&chosen)==2&&analytics_offsets_equal(chosen,a));
+ assert(analytics_choose_pair(4,0,1,b,a,&chosen)==0);
+ assert(analytics_choose_pair(4,1,0,b,a,&chosen)==0);
+ assert(analytics_choose_pair(0,1,1,b,a,&chosen)==0);
+ puts("PASS analytics offsets bounds, distinctness and dynamic pair disambiguation");
 }

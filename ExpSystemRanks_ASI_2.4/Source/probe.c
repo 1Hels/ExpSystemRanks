@@ -225,7 +225,12 @@ static __attribute__((unused)) void time_layout_probe(void){
   metric("TIME_METADATA_FIELDS=",fields);metric("TIME_REFERENCE_FIELDS=",count);
   field("TIME_REFERENCE_OFFSET=",time_refs[k]);metric("TIME_REFERENCE_SECONDS=",(U)ref);
   int equal=complete&&count==1&&read_float(b,off,&val)&&time_float_valid(val);
-  if(time_observe(&time_live[k],time_refs[k],count,off,equal)){
+  if(!layout_known_mode()&&k==0&&fields==0&&time_float_valid(ref)){
+   /* Native manager class has no reflected field at the reference slot; in
+      dynamic mode require two stable valid reads instead of trusting it once. */
+   if(time_observe(&time_live[k],time_refs[k],1,time_refs[k],1))str("TIME_LAYOUT_DYNAMIC_NATIVE_REFERENCE_CONFIRMED\r\n");
+   else{str("TIME_LAYOUT_DYNAMIC_NATIVE_REFERENCE_PENDING\r\n");time_attempts[k]=0;}
+  }else if(time_observe(&time_live[k],time_refs[k],count,off,equal)){
    str("TIME_LAYOUT_REFERENCE_METADATA_CONFIRMED\r\n");
   }else if(!time_live[k].confirmations){
    str(layout_known_mode()?"TIME_LAYOUT_REFERENCE_FALLBACK\r\n":"TIME_LAYOUT_DYNAMIC_UNVERIFIED\r\n");time_attempts[k]=2;
@@ -533,9 +538,11 @@ static void analytics_layout_probe(U o,D serial){
   pairs++;gp=go[i];kp=ko[j];str("ANALYTICS_KILL_PAIR general=");hex(gp);str(" kills=");hex(kp);str(" total=");dec(gt[i]);str("\r\n");
  }
  metric("ANALYTICS_WEIGHT_COUNT=",wc);metric("ANALYTICS_SPECIES_COUNT=",sc);metric("ANALYTICS_KILL_PAIR_COUNT=",pairs);
- AnalyticsOffsets candidate={wo,so,gp,kp};
+ AnalyticsOffsets candidate={wo,so,gp,kp},chosen=candidate;
  int anchors=wc==1&&sc==1&&sid_anchors(localids[3],localids[4],localids[7]);
- int unique=anchors&&pairs==1&&analytics_offsets_ok(candidate,0x830);
+ int choice=analytics_choose_pair(pairs,reference_pairs,anchors,candidate,analytics_reference(),&chosen);
+ int unique=choice!=0;
+ if(choice==2){candidate=chosen;str("ANALYTICS_LAYOUT_REFERENCE_DISAMBIGUATED\r\n");}
  analytics_retry=now+analytics_retry_ms(&analytics_misses,unique);
  if(unique){
   str(analytics_offsets_equal(candidate,analytics_reference())?"ANALYTICS_LAYOUT_REFERENCE_MATCH\r\n":"ANALYTICS_LAYOUT_REFERENCE_DIFFERENT\r\n");
@@ -592,16 +599,21 @@ static __attribute__((unused)) void blueprint_probe(U o,D serial){
  for(D off=0x28;off+80<=0x830;off+=8){
   D count;if(bp_read(o,off,bp_a,&count)&&nc<264){offsets[nc]=off;sizes[nc++]=count;}
  }
- D acquired=0,catalog=0;unsigned pairs=0;
+ D acquired=0,catalog=0;unsigned pairs=0;int ref_pair=0;
  for(unsigned i=0;i<nc;i++)for(unsigned j=0;j<nc;j++){
   if(sizes[i]>=sizes[j])continue;
   D n,m;if(!bp_read(o,offsets[i],bp_a,&n)||!bp_read(o,offsets[j],bp_b,&m))continue;
   if(n!=sizes[i]||m!=sizes[j]||!bp_subset(bp_a,n,bp_b,m))continue;
+  if(offsets[i]==0x5d8&&offsets[j]==0x140)ref_pair=1;
   acquired=offsets[i];catalog=offsets[j];pairs++;
   str("BLUEPRINT_PAIR acquired=");hex(acquired);str(" catalog=");hex(catalog);str(" found=");dec(n);str(" total=");dec(m);str("\r\n");
  }
  metric("BLUEPRINT_PAIR_COUNT=",pairs);
- if(pairs!=1||!bp_offset_valid(acquired,0x830)){bp_confirm=0;return;}
+ if(pairs!=1){
+  if(pairs>1&&ref_pair){acquired=0x5d8;catalog=0x140;str("BLUEPRINT_LAYOUT_REFERENCE_DISAMBIGUATED\r\n");}
+  else{bp_confirm=0;return;}
+ }
+ if(!bp_offset_valid(acquired,0x830)){bp_confirm=0;return;}
  if(bp_pending==acquired&&bp_catalog==catalog)bp_confirm++;
  else{bp_pending=acquired;bp_catalog=catalog;bp_confirm=1;}
  if(bp_confirm>=2){
@@ -636,7 +648,7 @@ static __attribute__((unused)) void opaque_set_probe(U o,D serial){
  if(opaque_owner!=o||opaque_serial!=serial){opaque_owner=o;opaque_serial=serial;opaque_done=opaque_confirm=opaque_retry=0;}
  if(opaque_done||!bp_active||!opaque_scan_complete||opaque_ref_overflow||analytics_layout_mode!=1||reject_count)return;
  if(opaque_retry){opaque_retry--;return;}opaque_retry=4;
- unsigned pairs=0,a=0,b=0;D na=0,nb=0;
+ unsigned pairs=0,a=0,b=0;D na=0,nb=0,ref_na=0,ref_nb=0;int ref_pair=0;
  for(unsigned i=0;i<opaque_ref_count;i++)for(unsigned j=0;j<opaque_ref_count;j++){
   unsigned x=opaque_refs[i].off,y=opaque_refs[j].off;
   if(x>0x830-80||!opaque_chain(opaque_refs,opaque_ref_count,x,x+80,y,bp_live))continue;
@@ -646,9 +658,13 @@ static __attribute__((unused)) void opaque_set_probe(U o,D serial){
   for(D k=0;k<n;k++)for(D l=0;l<m;l++)if(bp_a[k]==bp_b[l])overlap++;
   if(overlap)continue;
   pairs++;a=x;b=y;na=n;nb=m;
+  if(x==0x4e0&&y==0x588){ref_pair=1;ref_na=n;ref_nb=m;}
  }
  metric("OPAQUE_CHAIN_PAIRS=",pairs);
- if(pairs!=1){opaque_confirm=0;return;}
+ if(pairs!=1){
+  if(pairs>1&&ref_pair){a=0x4e0;b=0x588;na=ref_na;nb=ref_nb;str("OPAQUE_CHAIN_REFERENCE_DISAMBIGUATED\r\n");}
+  else{opaque_confirm=0;return;}
+ }
  str("OPAQUE_CHAIN_CANDIDATE artifact=");hex(a);str(" anomaly=");hex(b);str(" blueprint=");hex(bp_live);str("\r\n");
  metric("OPAQUE_ARTIFACT_COUNT=",na);metric("OPAQUE_ANOMALY_COUNT=",nb);
  if(opaque_pending_a==a&&opaque_pending_b==b)opaque_confirm++;

@@ -26,3 +26,13 @@ static int analytics_offsets_equal(AnalyticsOffsets a,AnalyticsOffsets b){
  return a.weight==b.weight&&a.species==b.species&&a.general==b.general&&a.kills==b.kills;
 }
 static AnalyticsOffsets analytics_reference(void){return (AnalyticsOffsets){0x280,0x190,0x2f0,0x340};}
+/* Dynamic discovery accepts a unique pair. When live data contains several
+   structurally plausible pairs, a validated reference candidate (also found
+   in the current scan, weight/species unique and SID anchors valid) resolves
+   the ambiguity; anything else remains fail-closed. */
+static int analytics_choose_pair(unsigned pairs,unsigned reference_pairs,int anchors,AnalyticsOffsets candidate,AnalyticsOffsets reference,AnalyticsOffsets*out){
+ if(!anchors||!pairs)return 0;
+ if(pairs==1){*out=candidate;return 1;}
+ if(reference_pairs==1&&analytics_offsets_ok(reference,0x830)){*out=reference;return 2;}
+ return 0;
+}
