@@ -28,7 +28,7 @@ static D metadata_scan_epoch;
    when Unreal recycles free slots, the sampled object/serial identities.
    Small stable-menu noise stays below these thresholds. */
 #define META_EXTENT_DELTA 256u
-#define META_SAMPLE_COUNT 16u
+#define META_SAMPLE_COUNT 64u
 static U metadata_extent_chunks;static D metadata_extent_num;
 static D metadata_sample_index[META_SAMPLE_COUNT];
 static U metadata_sample_obj[META_SAMPLE_COUNT];
