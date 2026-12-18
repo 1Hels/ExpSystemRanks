@@ -70,3 +70,14 @@
 - **ESR-077:** исправление подтверждено в исходниках, dev CI, CI-сборке BT18, на GOG 2.1.0 ASI с внешним PresentMon (периодические фризы устранены, CPU/память/лог без регрессии) и функционально на ASI/UE4SS. Для закрытия по критерию Issue #29 остаются: 100 загрузок/смертей, активный 2ч+ soak BT18, Steam/UE4SS T10 и полный 101-модовый профиль (последний исключён владельцем); до этого ESR-077 OPEN P2, T10/P02 не PASS.
 - **GAME-PASS:** BT18 проверен в объёме T08 partial / T05 (без повторного persistence) / T06 / ключевых marker/clean/XP проверок на GOG ASI и UE4SS; полный GAME-PASS T01–T09 и Steam-матрица остаются открытыми. BT18 — тестовый pre-release кандидат (`test candidate, not final release`), не стабильный релиз; публикация/рекомендация для дальнейшего тестирования возможна только с явной пометкой и без заявления о полном GAME-PASS.
 - **Баллы:** без изменений — 72/100, подготовка 70/75 (≈93%), стадия 4/7. Runtime-код после `f652315b` не менялся; GOG восстановлен на BT14, 38 сейвов, driver/backup удалены, elevated PresentMon остановлен; Steam-сейвы не затрагивались.
+
+## Публикация pre-release `battle-test-18` и обновление Issue (2026-12-18)
+
+- **Release:** https://github.com/1Hels/ExpSystemRanks/releases/tag/battle-test-18 — `prerelease=True`, `draft=False`, название явно содержит `test candidate, not final release`; тег указывает на `f652315b7bd826873299cbbe3196af2210c2d511`. Существующие release/tag не перезаписывались.
+- **Assets (все проверены по публичному URL без авторизации: HTTP 200, размер и SHA256 совпадают с CI/локальными):**
+  - `ExpSystemRanks.ASI.2.6.1.Battle.Test.18.zip` — 757038 байт, SHA256 `179c9193f65d3898e530bae6ee65d67f0ab8d381cad26539878f3c6d7689efcd`.
+  - `ExpSystemRanks.UE4SS.2.6.1.Battle.Test.18.zip` — 758072 байт, SHA256 `7afbff35e7516b66c8f51f832f4b743451f19a449f8005719d1f67a333f38b47`.
+  - `ExpSystemRanks.2.6.1.Battle.Test.18.Source.zip` — 1002147 байт, SHA256 `e2da3fd43f19b59fb06b416078d55705ba04d2cf2a766399603e7ce6fc217133`.
+- **Локальные копии:** `C:\Users\РусланПК\Downloads\ESR-Battle-Test-18\` — три проверенных ZIP с теми же SHA256 и `.url`-ярлыки на Release-ссылки, страницу релиза и CI run `50244101567`.
+- **GitHub Issues:** обновлены [Issue #29 (ESR-077)](https://github.com/1Hels/ExpSystemRanks/issues/29#issuecomment-7833515008) и [Issue #23 (ESR-072)](https://github.com/1Hels/ExpSystemRanks/issues/23#issuecomment-7833515271) с результатами BT18 и ограничениями; статус ESR-077 остаётся **OPEN P2**, T10/P02 не PASS.
+- **Статус:** BT18 — тестовый pre-release кандидат, не стабильный релиз; полный GAME-PASS/T10 и явное одобрение владельца для stable release не получены. Баллы без изменений: 72/100, подготовка 70/75 (≈93%), стадия 4/7. Доказательства BT18 зафиксированы на dev `98ceee390d70315ff9f4e8c0e7adbe7acd646262`; release-коммит тега — `f652315b7bd826873299cbbe3196af2210c2d511`.
