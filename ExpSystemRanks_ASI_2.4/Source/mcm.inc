@@ -26,17 +26,43 @@ static void mcm_status(int s,const char*msg){if(s!=mcm_state){str(msg);str("\r\n
 static void mcm_clean_status(int s,const char*msg){if(s!=mcm_clean_state){str(msg);str("\r\n");mcm_clean_state=s;}}
 static void mcm_reset_candidates(void){mcm_matches=mcm_sub_matches=mcm_actor_matches=0;mcm_manager=(Binding){0};mcm_subsystem=(Binding){0};mcm_actor=(Binding){0};mcm_live=(McmArray){0};mcm_diag_cls=0;}
 static __attribute__((unused)) void mcm_candidate(U o,int type){Binding b=capture_binding(o);if(!b.obj)return;if(type==6){mcm_matches++;mcm_manager=b;}else if(type==7){mcm_sub_matches++;mcm_subsystem=b;}else if(type==8){mcm_actor_matches++;mcm_actor=b;}}
-static int mcm_field(U st,const char*key,D size,D stride,D*out){
- U p=findprop(st,key);D sz=0,dim=0,off=0;
+static int mcm_prop_field(U p,D size,D stride,D*out){
+ D sz=0,dim=0,off=0;
  if(!p||stride<size||!rd(p+0x34,&sz,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||sz!=size||dim!=1||off>stride-size)return 0;
  *out=off;return 1;
+}
+static __attribute__((unused)) int mcm_field(U st,const char*key,D size,D stride,D*out){
+ return mcm_prop_field(findprop(st,key),size,stride,out);
 }
 /* UStruct::PropertiesSize need not include final alignment padding. */
 static int mcm_struct_size(U st,D stride){
  D sz=0,align=0;
  return st&&rd(st+0x58,&sz,4)&&rd(st+0x5c,&align,4)&&sz&&sz<=stride&&align&&align<=128&&!(align&(align-1))&&((sz+align-1)&~(align-1))==stride;
 }
+/* ESR-077: property names are immutable for a live reflected class, but
+   FName::ToString and property-chain walks are expensive per game Tick.
+   Cache only the resolved metadata pointers and validate every cached
+   field with checked reads; any mismatch/fault falls back to a full lookup. */
+typedef struct {int valid;U owner;const char*key;U prop,inner,st;D owner_off,stride,mo,io,vo;U fields[3];} McmResolveCache;
+static McmResolveCache mcm_resolve_cache;
 static int mcm_resolve(U owner,U addr,D owner_size,const char*key,McmArray*out,int diag){
+ if(!diag&&mcm_resolve_cache.valid&&mcm_resolve_cache.owner==owner&&mcm_resolve_cache.key==key){
+  U p=mcm_resolve_cache.prop,inner=0,st=0;
+  D size=0,dim=0,off=0,stride=0,inner_dim=0,mo=0,io=0,vo=0;
+  int ok=rd(p+0x34,&size,4)&&rd(p+0x30,&dim,4)&&rd(p+0x44,&off,4)&&
+         size==16&&dim==1&&owner_size>=16&&off<=owner_size-16&&
+         rd(p+0x78,&inner,8)&&inner==mcm_resolve_cache.inner&&
+         rd(inner+0x70,&st,8)&&st==mcm_resolve_cache.st&&
+         rd(inner+0x34,&stride,4)&&stride>=64&&stride<=2048&&stride==mcm_resolve_cache.stride&&
+         rd(inner+0x30,&inner_dim,4)&&inner_dim==1&&
+         mcm_struct_size(st,stride)&&
+         mcm_prop_field(mcm_resolve_cache.fields[0],16,stride,&mo)&&mo==mcm_resolve_cache.mo&&
+         mcm_prop_field(mcm_resolve_cache.fields[1],16,stride,&io)&&io==mcm_resolve_cache.io&&
+         mcm_prop_field(mcm_resolve_cache.fields[2],4,stride,&vo)&&vo==mcm_resolve_cache.vo;
+  if(ok){*out=(McmArray){addr+off,p,inner,st,stride,mo,io,vo};return 1;}
+  mcm_resolve_cache.valid=0;
+ }
+ mcm_resolve_cache.valid=0;
  U p=findprop(owner,key);D size=0,dim=0,off=0;
  if(!p||!rd(p+0x34,&size,4)||!rd(p+0x30,&dim,4)||!rd(p+0x44,&off,4)||size!=16||dim!=1||owner_size<16||off>owner_size-16){if(diag){str("MCM_ARRAY_PROPERTY_REJECT ");str(key);str("\r\n");prop_list(owner,1,0);}return 0;}
  /* FArrayProperty::Inner=0x78, FStructProperty::Struct=0x70. */
@@ -44,9 +70,13 @@ static int mcm_resolve(U owner,U addr,D owner_size,const char*key,McmArray*out,i
  if(!rd(p+0x78,&inner,8)||!inner||!rd(inner+0x70,&st,8)||!rd(inner+0x34,&stride,4)||!rd(inner+0x30,&inner_dim,4))return 0;
  if(diag){str("MCM_ARRAY_METADATA ");str(key);str("\r\n");field("MCM_ARRAY_PROPERTY=",p);field("MCM_ARRAY_INNER=",inner);field("MCM_ARRAY_STRUCT=",st);metric("MCM_ARRAY_STRIDE=",stride);metric("MCM_ARRAY_STRUCT_SIZE=",d(st+0x58));metric("MCM_ARRAY_STRUCT_ALIGNMENT=",d(st+0x5c));if(object_valid(st))describe_obj(st);}
  if(stride<64||stride>2048||inner_dim!=1||!object_valid(st)||!derives(q(st+0x10),"ScriptStruct")||!mcm_struct_size(st,stride)){if(diag)str("MCM_ARRAY_INNER_LAYOUT_REJECT\r\n");return 0;}
- D offsets[3];const D sizes[3]={16,16,4};for(int i=0;i<3;i++){if(!mcm_field(st,mcm_fields[i],sizes[i],stride,&offsets[i])){if(diag){str("MCM_FIELD_REJECT ");str(mcm_fields[i]);str("\r\n");prop_list(st,1,0);}return 0;}}mo=offsets[0];io=offsets[1];vo=offsets[2];
+ U fields[3];D offsets[3];const D sizes[3]={16,16,4};for(int i=0;i<3;i++){fields[i]=findprop(st,mcm_fields[i]);if(!mcm_prop_field(fields[i],sizes[i],stride,&offsets[i])){if(diag){str("MCM_FIELD_REJECT ");str(mcm_fields[i]);str("\r\n");prop_list(st,1,0);}return 0;}}mo=offsets[0];io=offsets[1];vo=offsets[2];
  if((mo<io+16&&io<mo+16)||(mo<vo+4&&vo<mo+16)||(io<vo+4&&vo<io+16))return 0;
- *out=(McmArray){addr+off,p,inner,st,stride,mo,io,vo};if(diag){metric("MCM_MOD_OFFSET=",mo);metric("MCM_ID_OFFSET=",io);metric("MCM_VALUE_OFFSET=",vo);}return 1;
+ *out=(McmArray){addr+off,p,inner,st,stride,mo,io,vo};if(diag){metric("MCM_MOD_OFFSET=",mo);metric("MCM_ID_OFFSET=",io);metric("MCM_VALUE_OFFSET=",vo);}
+ mcm_resolve_cache.valid=1;mcm_resolve_cache.owner=owner;mcm_resolve_cache.key=key;mcm_resolve_cache.prop=p;mcm_resolve_cache.inner=inner;mcm_resolve_cache.st=st;
+ mcm_resolve_cache.owner_off=off;mcm_resolve_cache.stride=stride;mcm_resolve_cache.mo=mo;mcm_resolve_cache.io=io;mcm_resolve_cache.vo=vo;
+ for(int i=0;i<3;i++)mcm_resolve_cache.fields[i]=fields[i];
+ return 1;
 }
 static int mcm_layout(void){if(!valid_binding(mcm_manager))return 0;int diag=mcm_diag_cls!=mcm_manager.cls||mcm_diag_serial!=mcm_manager.serial;if(diag){mcm_diag_cls=mcm_manager.cls;mcm_diag_serial=mcm_manager.serial;str("MCM_MANAGER_FOUND");describe_obj(mcm_manager.obj);metric("MCM_SUBSYSTEM_MATCHES=",mcm_sub_matches);metric("MCM_ACTOR_MATCHES=",mcm_actor_matches);}McmArray current={0};Binding owner=mcm_manager;if(!mcm_resolve(owner.cls,owner.obj,owner.size,"AllSettings",&current,diag)||!valid_binding(owner)||!mcm_same_binding(owner,mcm_manager)){mcm_live=(McmArray){0};return 0;}mcm_live=current;if(diag){metric("MCM_STRIDE=",mcm_live.stride);str("MCM_LAYOUT_OK\r\n");}return 1;}
 static int mcm_header(McmArray a,McmHeader*out){return a.addr&&a.stride&&rd(a.addr,out,16)&&out->num<=MCM_MAX_ROWS&&out->cap>=out->num&&out->cap<=20000&&(!out->num||(out->data>=0x10000&&out->data<0x800000000000ULL));}
