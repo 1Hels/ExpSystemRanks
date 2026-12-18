@@ -25,6 +25,7 @@ static void perf_report(int x){(void)x;}
 static U perf_clock(void){return now;}
 static void perf_finish(int x,U t){(void)x;(void)t;}
 static U GetTickCount64(void){return now;}
+static int extent_changed;
 static int metadata_scan_step(U n){
  (void)n;if(!metadata_scan.active){passes++;extent_changed=0;}
  slices++;
@@ -34,7 +35,7 @@ static int metadata_scan_step(U n){
 static void load_context_poll(void){}
 static int load_player_ready(void){return context;}
 static void worker_context_unavailable(void){assert(!context);} /* publication effects covered by test_pending_export */
-static int extent_changed;static unsigned metadata_reject_streak;
+static unsigned metadata_reject_streak;
 static int metadata_registry_changed(void){return extent_changed;}
 static void reset(void){
  metadata_recovery=(RecoverySchedule){0};rank_recovery=(RecoverySchedule){0};
