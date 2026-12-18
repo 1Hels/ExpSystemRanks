@@ -24,11 +24,42 @@ static MetadataScan metadata_scan;
 static MetaClass metadata_classes[META_CACHE];
 static unsigned metadata_class_clock,metadata_owner_clock;
 static D metadata_scan_epoch;
-/* A world/menu transition materially changes the validated object-registry
-   extent. Small stable-menu allocations stay below this noise floor. */
+/* A world/menu transition changes the validated object-registry extent or,
+   when Unreal recycles free slots, the sampled object/serial identities.
+   Small stable-menu noise stays below these thresholds. */
 #define META_EXTENT_DELTA 256u
+#define META_SAMPLE_COUNT 16u
 static U metadata_extent_chunks;static D metadata_extent_num;
-static void metadata_note_extent(U chunks,D num){metadata_extent_chunks=chunks;metadata_extent_num=num;}
+static D metadata_sample_index[META_SAMPLE_COUNT];
+static U metadata_sample_obj[META_SAMPLE_COUNT];
+static D metadata_sample_serial[META_SAMPLE_COUNT];
+static unsigned metadata_sample_count;
+static void metadata_note_extent(U chunks,D num){
+ metadata_extent_chunks=chunks;metadata_extent_num=num;metadata_sample_count=0;
+ if(!chunks||!num)return;
+ for(unsigned k=0;k<META_SAMPLE_COUNT;k++){
+  D idx=(D)(((U)(num-1)*(k+1))/(META_SAMPLE_COUNT+1));if(idx>=num)continue;
+  U ch=0,obj=0,item=0;D ser=0;
+  if(!rd(chunks+8ULL*(idx/65536),&ch,8)||!ch)continue;
+  item=ch+24ULL*(idx%65536);
+  if(!rd(item,&obj,8)||!rd(item+0x10,&ser,4))continue;
+  metadata_sample_index[metadata_sample_count]=idx;
+  metadata_sample_obj[metadata_sample_count]=obj;
+  metadata_sample_serial[metadata_sample_count]=ser;
+  metadata_sample_count++;
+ }
+}
+static int metadata_sample_changed(U chunks,D num){
+ for(unsigned k=0;k<metadata_sample_count;k++){
+  D idx=metadata_sample_index[k];if(idx>=num)return 1;
+  U ch=0,obj=0,item=0;D ser=0;
+  if(!rd(chunks+8ULL*(idx/65536),&ch,8)||!ch)return 1;
+  item=ch+24ULL*(idx%65536);
+  if(!rd(item,&obj,8)||!rd(item+0x10,&ser,4))return 1;
+  if(obj!=metadata_sample_obj[k]||ser!=metadata_sample_serial[k])return 1;
+ }
+ return 0;
+}
 static int metadata_registry_changed(void){
  unsigned char hdr[32];
  if(!rd(image+profile->gobj+0x10,hdr,32))return 0;
@@ -37,7 +68,8 @@ static int metadata_registry_changed(void){
  if(!metadata_extent_chunks)return 0;
  if(chunks!=metadata_extent_chunks)return 1;
  D delta=num>=metadata_extent_num?num-metadata_extent_num:metadata_extent_num-num;
- return delta>=META_EXTENT_DELTA;
+ if(delta>=META_EXTENT_DELTA)return 1;
+ return metadata_sample_changed(chunks,num);
 }
 static int metadata_reject(const char *why){
  metadata_scan.active=0;str("METADATA_PASS_REJECT ");str(why);str("\r\n");return -1;

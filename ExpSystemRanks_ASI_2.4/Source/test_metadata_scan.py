@@ -19,8 +19,8 @@ static D rank_pawn_offset,pc_matches,engine_matches,fn_matches,command_matches,u
 static U command_cdo;
 static struct{U gobj;}cfg={0x1000};
 #define profile (&cfg)
-static U image=0x10000,chunk=0x200000,hdr_chunks=0x12000;
-static D count=8192,reads,mode,clock_calls,mcm_resets,header_reads;
+static U image=0x10000,chunk=0x200000,hdr_chunks=0x12000,sample_obj=0x1234;
+static D count=8192,sample_ser=7,reads,mode,clock_calls,mcm_resets,header_reads;
 static int names_ok=1,metadata_page_requested;
 static Binding ui_pending_page;
 static unsigned char items[24*512];
@@ -96,7 +96,8 @@ static int rd(U a,void*out,U n){
   for(unsigned k=0;k<(mode==4?8:7);k++)if(ix(k)>=first&&ix(k)<first+n/24)w64((char*)out+24ULL*(ix(k)-first),obj(k));
   return 1;
  }
- if(n==4){w32(out,d(a));return 1;}if(n==8){w64(out,q(a));return 1;}return 0;
+ if(n==4){if(a>=chunk&&a<chunk+24ULL*count){w32(out,sample_ser);return 1;}w32(out,d(a));return 1;}
+ if(n==8){if(a>=chunk&&a<chunk+24ULL*count){w64(out,sample_obj);return 1;}w64(out,q(a));return 1;}return 0;
 }
 static U perf_clock(void){return mode==5?++clock_calls*100000:1;}
 static U perf_elapsed(U a,U b){return b-a;}
@@ -152,9 +153,12 @@ int main(void){
  count=8192+256;assert(metadata_registry_changed()==1);
  count=8192;hdr_chunks=0x13000;assert(metadata_registry_changed()==1);
  hdr_chunks=0x12000;assert(metadata_registry_changed()==0);
+ sample_ser=8;assert(metadata_registry_changed()==1);sample_ser=7;
+ sample_obj=0x1235;assert(metadata_registry_changed()==1);sample_obj=0x1234;
+ assert(metadata_registry_changed()==0);
  count=20000;assert(metadata_registry_changed()==0);
  count=8192;
- puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth, extent probe; ambiguous pages not bound");
+ puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth, extent/slot probe; ambiguous pages not bound");
 }
 '''
 
