@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile,subprocess
 root=Path(__file__).parent
 s=(root/"mcm.inc").read_text()
-body=s[s.index("static int mcm_field("):s.index("static int mcm_layout(")]
+body=s[s.index("static int mcm_prop_field("):s.index("static int mcm_layout(")]
 mock=r'''
 #include <assert.h>
 #include <stdint.h>
