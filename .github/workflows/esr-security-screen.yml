@@ -1,10 +1,11 @@
-﻿name: ESR additional security screening (audit only)
+name: ESR additional security screening (audit only)
 on:
   workflow_dispatch:
   push:
     branches:
       - 'dev/2.6.1-quality-audit'
       - 'release/2.6.1'
+      - 'candidate/2.6.1-battle-test-20'
     paths:
       - 'quality/audit_external_screen.py'
       - 'ExpSystemRanks_ASI_2.4/Source/**'
