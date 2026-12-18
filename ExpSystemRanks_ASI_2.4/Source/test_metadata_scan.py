@@ -19,7 +19,7 @@ static D rank_pawn_offset,pc_matches,engine_matches,fn_matches,command_matches,u
 static U command_cdo;
 static struct{U gobj;}cfg={0x1000};
 #define profile (&cfg)
-static U image=0x10000,chunk=0x200000;
+static U image=0x10000,chunk=0x200000,hdr_chunks=0x12000;
 static D count=8192,reads,mode,clock_calls,mcm_resets,header_reads;
 static int names_ok=1,metadata_page_requested;
 static Binding ui_pending_page;
@@ -90,7 +90,7 @@ static int rd(U a,void*out,U n){
   }
   return 0;
  }
- if(a==0x11010&&n==32){w64(out,0x12000);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);header_reads++;if(header_reads==2){if(mode==6)w32((char*)out+16,count-1);if(mode==7)w32((char*)out+28,0);if(mode==8)w32((char*)out+24,1025);if(mode==9)w32((char*)out+28,2);if(mode==10)w32((char*)out+16,16000001);if(mode==11){w32((char*)out+16,131072);w32((char*)out+20,65537);}}return 1;}
+ if(a==0x11010&&n==32){w64(out,hdr_chunks);w32((char*)out+16,16384);w32((char*)out+20,count);w32((char*)out+24,1);w32((char*)out+28,1);header_reads++;if(header_reads==2){if(mode==6)w32((char*)out+16,count-1);if(mode==7)w32((char*)out+28,0);if(mode==8)w32((char*)out+24,1025);if(mode==9)w32((char*)out+28,2);if(mode==10)w32((char*)out+16,16000001);if(mode==11){w32((char*)out+16,131072);w32((char*)out+20,65537);}}return 1;}
  if(a>=chunk&&a<chunk+24ULL*count&&n%24==0){
   reads+=n/24;if(mode==1)return 0;D first=(D)((a-chunk)/24);
   for(unsigned k=0;k<(mode==4?8:7);k++)if(ix(k)>=first&&ix(k)<first+n/24)w64((char*)out+24ULL*(ix(k)-first),obj(k));
@@ -144,7 +144,17 @@ int main(void){
  pages.pages=1;assert(metadata_commit(&pages,1001)&&page_binds==1&&!metadata_page_requested&&ui_pending_page.obj==obj(6));
  pages.pages=0;pages.page=(Binding){0};bound_ui=0;metadata_page_requested=1;
  assert(metadata_commit(&pages,1002)&&!metadata_page_requested);
- puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth; ambiguous pages not bound");
+ /* ESR-078 actual production extent probe: sub-threshold stable-menu noise is
+    ignored; chunk change or >=256 registry entries requests an early wake;
+    invalid headers are never treated as a transition. */
+ assert(metadata_registry_changed()==0);
+ count=8192+255;assert(metadata_registry_changed()==0);
+ count=8192+256;assert(metadata_registry_changed()==1);
+ count=8192;hdr_chunks=0x13000;assert(metadata_registry_changed()==1);
+ hdr_chunks=0x12000;assert(metadata_registry_changed()==0);
+ count=20000;assert(metadata_registry_changed()==0);
+ count=8192;
+ puts("PASS actual staged metadata scan: bounded count/time, retained live state, complete rank/UI/MCM publish, duplicate engine and registry/class/read failures, growth, extent probe; ambiguous pages not bound");
 }
 '''
 

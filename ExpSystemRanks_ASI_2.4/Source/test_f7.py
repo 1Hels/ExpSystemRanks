@@ -34,6 +34,9 @@ static void opaque_set_probe(U b,D s){(void)b;(void)s;}
 static void external_layout_probe(void){}
 static void time_layout_probe(void){}
 static int recovery_due(RecoverySchedule*s,U n,unsigned c,int ctx){(void)s;(void)n;(void)c;(void)ctx;return 0;}
+static int recovery_expedite(RecoverySchedule*s,U n,unsigned c,int ctx){(void)s;(void)n;(void)c;(void)ctx;return 0;}
+static int metadata_registry_changed(void){return 0;}
+static unsigned metadata_reject_streak;
 static int metadata_scan_step(U n){(void)n;staged++;if(mode==2)context=0;if(mode==1){metadata_scan.active=0;return -1;}if(staged%3==0){metadata_scan.active=0;return 1;}metadata_scan.active=1;return 0;}
 static void load_context_poll(void){}
 static int load_player_ready(void){return context;}

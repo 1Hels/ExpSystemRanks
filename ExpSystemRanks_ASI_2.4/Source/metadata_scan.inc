@@ -24,6 +24,21 @@ static MetadataScan metadata_scan;
 static MetaClass metadata_classes[META_CACHE];
 static unsigned metadata_class_clock,metadata_owner_clock;
 static D metadata_scan_epoch;
+/* A world/menu transition materially changes the validated object-registry
+   extent. Small stable-menu allocations stay below this noise floor. */
+#define META_EXTENT_DELTA 256u
+static U metadata_extent_chunks;static D metadata_extent_num;
+static void metadata_note_extent(U chunks,D num){metadata_extent_chunks=chunks;metadata_extent_num=num;}
+static int metadata_registry_changed(void){
+ unsigned char hdr[32];
+ if(!rd(image+profile->gobj+0x10,hdr,32))return 0;
+ U chunks=from(hdr);D max=u32(hdr+16),num=u32(hdr+20),mc=u32(hdr+24),nc=u32(hdr+28);
+ if(!chunks||!num||num>max||max>16000000||!nc||nc>mc||mc>1024||(U)nc*65536<num)return 0;
+ if(!metadata_extent_chunks)return 0;
+ if(chunks!=metadata_extent_chunks)return 1;
+ D delta=num>=metadata_extent_num?num-metadata_extent_num:metadata_extent_num-num;
+ return delta>=META_EXTENT_DELTA;
+}
 static int metadata_reject(const char *why){
  metadata_scan.active=0;str("METADATA_PASS_REJECT ");str(why);str("\r\n");return -1;
 }
@@ -179,6 +194,7 @@ static int metadata_scan_step(U now){
   *s=(MetadataScan){0};
   metadata_scan_epoch++;if(!metadata_scan_epoch)metadata_scan_epoch=1;
   s->active=1;s->started=now;s->chunks=chunks;s->limit=num;
+  metadata_note_extent(chunks,num);
   metric("METADATA_PASS_BEGIN=",now);
  }
  if(!names_ok||s->chunks!=chunks||num<s->limit)return metadata_reject("registry change");
@@ -219,5 +235,5 @@ static int metadata_scan_step(U now){
  if(!finalnum||finalnum>finalmax||finalmax>16000000||!finalnc||finalnc>finalmc||finalmc>1024||(U)finalnc*65536<finalnum)return metadata_reject("registry layout changed before publish");
  if(u32(hdr+20)>s->limit)return 0;
  if(!metadata_commit(s,now)){metric("METADATA_COMMIT_REASON=",metadata_commit_reason);return metadata_reject("candidate identity changed before publish");}
- s->active=0;metric("METADATA_PASS_COMPLETE=",GetTickCount64());return 1;
+ s->active=0;metadata_note_extent(chunks,finalnum);metric("METADATA_PASS_COMPLETE=",GetTickCount64());return 1;
 }

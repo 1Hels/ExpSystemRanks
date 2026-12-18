@@ -26,7 +26,7 @@ static U perf_clock(void){return now;}
 static void perf_finish(int x,U t){(void)x;(void)t;}
 static U GetTickCount64(void){return now;}
 static int metadata_scan_step(U n){
- (void)n;if(!metadata_scan.active)passes++;
+ (void)n;if(!metadata_scan.active){passes++;extent_changed=0;}
  slices++;
  if(mode==1&&slices%3){metadata_scan.active=1;return 0;}
  metadata_scan.active=0;return mode==2?-1:1;
@@ -34,10 +34,13 @@ static int metadata_scan_step(U n){
 static void load_context_poll(void){}
 static int load_player_ready(void){return context;}
 static void worker_context_unavailable(void){assert(!context);} /* publication effects covered by test_pending_export */
+static int extent_changed;static unsigned metadata_reject_streak;
+static int metadata_registry_changed(void){return extent_changed;}
 static void reset(void){
  metadata_recovery=(RecoverySchedule){0};rank_recovery=(RecoverySchedule){0};
  metadata_scan.active=0;load.next=0;manual_pending=manual_audit=rank_due=force_dispatch=0;
  context=names_ok=previous_context=1;now=metadata_auto_next=0;metadata_cause=1;passes=slices=mode=0;
+ extent_changed=0;metadata_reject_streak=0;
 }
 '''
 checks=r'''
@@ -63,6 +66,47 @@ int main(void){
  names_ok=0;manual_pending=1;now=7000;step();assert(passes==3&&manual_pending);
  names_ok=1;now=7100;step();assert(passes==4&&!manual_pending&&!manual_audit);
 #endif
+ /* ESR-078: reject during a load transition must not inherit the 30s
+    stable-menu backoff; three consecutive rejects stay fast, then back off. */
+ reset();context=0;previous_context=0;metadata_cause=1;
+ for(unsigned i=0;i<2000;i++){now=100ULL+i*100;step();}
+ mode=2;
+ {
+  unsigned before=passes;
+  for(int i=0;i<400&&passes==before;i++){now+=100;step();}
+  assert(passes==before+1);
+  U reject_at=now;
+  for(int r=0;r<4;r++){
+   before=passes;
+   for(int i=0;i<400&&passes==before;i++){now+=100;step();}
+   assert(passes==before+1);
+   U delay=now-reject_at;reject_at=now;
+#ifdef PRIOR
+   assert(delay>=29000);
+#else
+   if(r<3)assert(delay<=3200);else assert(delay>=29000);
+#endif
+  }
+ }
+ /* ESR-078: a material registry-extent change while waiting in stable menu
+    wakes metadata discovery early without waiting for the 30s backoff. */
+ reset();context=0;previous_context=0;metadata_cause=1;mode=0;
+ for(unsigned i=0;i<2000;i++){now=100ULL+i*100;step();}
+ {
+  unsigned before=passes;
+  for(int i=0;i<400&&passes==before;i++){now+=100;step();}
+  assert(passes==before+1); /* a completed pass marks the current extent */
+  for(int i=0;i<10;i++){now+=100;step();} /* 1s into normal backoff */
+  before=passes;extent_changed=1;U change_at=now;
+  for(int i=0;i<400&&passes==before;i++){now+=100;step();}
+  assert(passes==before+1);
+  U delay=now-change_at;
+#ifdef PRIOR
+  assert(delay>=28000);
+#else
+  assert(delay<=3200);
+#endif
+ }
  return 0;
 }
 '''

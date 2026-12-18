@@ -252,6 +252,7 @@ static int rank_function_ok(void){return 1;}
 static int command_ok(void){return 1;}
 static int rebind_pawn_ready(void){return 0;}
 static int metadata_scan_step(U time){(void)time;meta_slices++;return 1;}
+static int metadata_registry_changed(void){return 0;}
 static int scan(U b){assert(b==1);scans++;return 0;}
 static void Sleep(unsigned ms){
  assert(ms==100||ms==1);

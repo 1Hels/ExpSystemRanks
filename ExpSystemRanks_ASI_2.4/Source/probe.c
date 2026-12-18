@@ -949,7 +949,7 @@ static void worker_overrun_sample(LoadSchedule *load,U *pending_export_next,U no
 }
 static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base,&pe))return 0;core_mark_ready();D ui_ticks=0;RecoverySchedule manager_recovery={0},metadata_recovery={0},rank_recovery={0};
  LoadSchedule load={0};RecalcSchedule recalc={0};U metadata_auto_next=0,pending_export_next=0;
- int previous_fast=-1,manual_pending=0,f7_down=0,manual_audit=0,previous_context=0;
+ int previous_fast=-1,manual_pending=0,f7_down=0,manual_audit=0,previous_context=0;unsigned metadata_reject_streak=0;
  if(layout_profile&&!layout_known_mode())opaque_code_probe(base,pe);
  for(;;){
   int down=(GetAsyncKeyState(0x76)&0x8000)!=0;
@@ -987,10 +987,16 @@ static D worker_body(void*p){(void)p;U base=0;D pe=0;if(!worker_initialize(&base
    manual_pending=0;manual_audit=1;str("F7_REQUEST staged metadata\r\n");perf_report(1);
    ui_attempted=0;icon_attempts=0;layout_cooldown=0;
   }
+  if(!context&&names_ok&&!metadata_scan.active&&metadata_cause&&metadata_registry_changed()&&
+     recovery_expedite(&metadata_recovery,now,metadata_cause,context))str("METADATA_RETRY_EXPEDITED registry\r\n");
   if(names_ok&&(metadata_scan.active||manual_audit||(now>=metadata_auto_next&&(rank_due||recovery_due(&metadata_recovery,now,metadata_cause,context))))){
    if(!metadata_scan.active)metric("METADATA_RECOVERY_CAUSE=",metadata_cause|(rank_due?32u:0u)|(manual_audit?128u:0u));
    U started=perf_clock();int done=metadata_scan_step(now);perf_finish(PERF_UI_SEARCH,started);
-   if(done){U finished=GetTickCount64();metadata_auto_next=finished+3000;metadata_recovery.next=finished+metadata_recovery.delay;rank_recovery.next=finished+rank_recovery.delay;}
+   if(done){U finished=GetTickCount64();metadata_auto_next=finished+3000;
+    if(done<0&&metadata_reject_streak<3){metadata_reject_streak++;metadata_recovery.next=finished+3000;str("METADATA_RETRY_FAST\r\n");}
+    else{metadata_recovery.next=finished+metadata_recovery.delay;}
+    if(done>0)metadata_reject_streak=0;
+    rank_recovery.next=finished+rank_recovery.delay;}
    if(manual_audit&&done){
     manual_audit=0;str(done>0?"F7_METADATA_COMPLETE\r\n":"F7_METADATA_REJECTED\r\n");
     if(done>0)force_dispatch=1;
