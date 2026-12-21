@@ -152,13 +152,13 @@ static void build_image(int mode){
  /* ProcessEvent validation tail: 39 05 rel32 and 48 8b 15 rel32 */
  mem[0x1200+63]=0x39;mem[0x1200+64]=0x05;mem[0x1200+80]=0x15;
  U a=0x234,c=a-0x14;
- w32(mem+0x1200+65,U(a-(0x1200+63+6)));
- w32(mem+0x1200+81,U(c-(0x1200+78+7)));
- put_pat(0x1300,GMALLOC,sizeof(GMALLOC));w32(mem+0x1300+3,U(0x3000-(0x1300+7)));
- put_pat(0x1400,SID_TABLE,sizeof(SID_TABLE));w32(mem+0x1400+3,U(0x3008-(0x1400+7)));
- put_pat(0x1500,QUEST_MANAGER,sizeof(QUEST_MANAGER));w32(mem+0x1500+3,U(0x3010-(0x1500+7)));
+ w32(mem+0x1200+65,(U)(a-(0x1200+63+6)));
+ w32(mem+0x1200+81,(U)(c-(0x1200+78+7)));
+ put_pat(0x1300,GMALLOC,sizeof(GMALLOC));w32(mem+0x1300+3,(U)(0x3000-(0x1300+7)));
+ put_pat(0x1400,SID_TABLE,sizeof(SID_TABLE));w32(mem+0x1400+3,(U)(0x3008-(0x1400+7)));
+ put_pat(0x1500,QUEST_MANAGER,sizeof(QUEST_MANAGER));w32(mem+0x1500+3,(U)(0x3010-(0x1500+7)));
  const unsigned offs[]={0x5c,0xb8,0x114};
- for(unsigned k=0;k<3;k++){unsigned o=0x1500+offs[k];mem[o]=0x48;mem[o+1]=0x8b;mem[o+2]=0x0d;w32(mem+o+3,U(0x3010-(o+7)));}
+ for(unsigned k=0;k<3;k++){unsigned o=0x1500+offs[k];mem[o]=0x48;mem[o+1]=0x8b;mem[o+2]=0x0d;w32(mem+o+3,(U)(0x3010-(o+7)));}
  if(mode==1){put_pat(0x2000,TICK_HOOK,sizeof(TICK_HOOK));}
  else if(mode==2){put_pat(0x2000,TICK_HOOK,sizeof(TICK_HOOK));mem[0x2000+10]^=1;}
  else if(mode==3){put_pat(0x2000,TICK,sizeof(TICK));mem[0x2000+8]^=1;}
