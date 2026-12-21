@@ -70,7 +70,6 @@ static int ed_abi_preflight(void){return scenario!=7&&scenario!=9;}
 static __attribute__((unused)) int layout_activation(int known){return known;}
 #ifndef BASELINE
 static int profile_platform(const GameProfile*p){return p?1:0;}
-static inline const char*profile_log_label(const GameProfile*p){(void)p;return "";}
 static int ed_dynamic_allowed(void){return scenario!=10;}
 static int layout_dynamic_activation(int allow,int preflight){return allow&&preflight;}
 #endif
