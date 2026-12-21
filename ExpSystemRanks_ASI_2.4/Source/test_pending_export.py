@@ -593,6 +593,10 @@ static int rd(U a,void*out,U n){
 }
 static void tick_diagnose(U a,U b){(void)a;(void)b;assert(!"unexpected signature rejection");}
 static int tick_direct_thunk(U a,U b){(void)a;(void)b;return 0;}
+static int tick_entry_ready(U entry,const unsigned char*b,int read_ok){
+ static const unsigned char tail[]={0x55,0x41,0x54,0x56,0x57,0x55,0x53,0x48,0x81,0xec,0xe8,0,0,0};
+ (void)entry;return read_ok&&samebytes(b+5,tail,sizeof(tail));
+}
 static int GetModuleHandleExW(D flags,const W*address,H*p){assert(flags==5&&address==(const W*)(U)&rank_tick);*p=(H)1;return 1;}
 '''
 xp_policy="".join(c_function(n) for n in ("eq","prefix","suffix","mutant_reward"))+'#include "named_catalog.inc"\n'+c_function("npc_reward")+'#include "xp_gate.inc"\n'

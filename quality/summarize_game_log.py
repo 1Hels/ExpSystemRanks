@@ -12,6 +12,7 @@ import re
 PROFILES = {"PROFILE GOG 2.1 layout": "GOG", "PROFILE GOG 2.1": "GOG",
             "PROFILE STEAM 2.1 layout": "Steam", "PROFILE STEAM 2.1": "Steam",
             "PROFILE STEAM 2.1.1 layout": "Steam", "PROFILE STEAM 2.1.1": "Steam",
+            "PROFILE DYNAMIC layout": "Dynamic",
             "PROFILE DYNAMIC layout (experimental)": "Dynamic"}
 EVENTS = {
     "XP_STABLE_COMMIT", "XP_COMBINED", "XP_REBASE_CONFIRMED",

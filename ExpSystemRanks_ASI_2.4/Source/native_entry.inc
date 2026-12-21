@@ -32,7 +32,7 @@ static int native_process_hook_ready(U off,const unsigned char *b,unsigned n){
  return 1;
 }
 static int native_entry_ready(int process){
- if(!profile||!layout_profile||!ed_reference_matches(profile,layout_profile))return 0;
+ if(!profile)return 0;
  const unsigned char *expected=process?native_1_bytes:native_0_bytes,*mask=process?native_1_mask:native_0_mask;
  unsigned n=process?sizeof(native_1_bytes):sizeof(native_0_bytes);
  U off=process?profile->process:profile->fname;

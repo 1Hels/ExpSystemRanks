@@ -54,7 +54,7 @@ static void export_state(const U*f,int ready){
  assert(weq(temppath,L"C:\\Users\\Tester\\AppData\\Local\\Stalker2\\Saved\\ExpSystemRanks_State.txt.tmp"));
  exports++;export_at=++seq;
 }
-static const GameProfile*select_profile(D a,D b,D c){(void)a;(void)b;(void)c;return &game_profiles[0];}
+static __attribute__((unused)) const GameProfile*select_profile(D a,D b,D c){(void)a;(void)b;(void)c;return &game_profiles[0];}
 static int ed_resolve(U base,D pe,GameProfile*out){
  assert(base==0x100000&&pe==0x100&&out==&dynamic_profile);
  resolves++;resolve_at=++seq;return scenario!=2;
@@ -67,12 +67,11 @@ static int ed_array_layout(void){
 }
 static void Sleep(D ms){assert(ms==100);sleeps++;}
 static int ed_abi_preflight(void){return scenario!=7&&scenario!=9;}
-static int layout_activation(int known){return known;}
+static __attribute__((unused)) int layout_activation(int known){return known;}
 #ifndef BASELINE
-static int profile_platform(const GameProfile*p){(void)p;return (scenario==8||scenario==9)?0:1;}
-static const char*profile_log_label(const GameProfile*p){(void)p;return "";}
-static int ed_dynamic_allowed(void){return scenario==8||scenario==9;}
-static int ed_force_dynamic(void){return 0;}
+static int profile_platform(const GameProfile*p){return p?1:0;}
+static inline const char*profile_log_label(const GameProfile*p){(void)p;return "";}
+static int ed_dynamic_allowed(void){return scenario!=10;}
 static int layout_dynamic_activation(int allow,int preflight){return allow&&preflight;}
 #endif
 static void esr_death_set_platform(int p){assert(p==1||p==0);platform_set=p;}
@@ -95,7 +94,7 @@ static int initialize(unsigned test){
 }
 int main(void){
  assert(!initialize(1)&&!exports&&!resolves&&closes==1);
- for(unsigned test=2;test<=4;test++){
+ for(unsigned test=2;test<=3;test++){
   assert(!initialize(test)&&closes==1&&resolves==1);
 #ifdef BASELINE
   assert(exports==0);
@@ -104,28 +103,29 @@ int main(void){
 #endif
  }
 #ifdef BASELINE
+ assert(!initialize(4)&&closes==1&&resolves==1&&exports==0);
  puts("BASELINE NEGATIVE REPRO: rejected worker never publishes pending state, previous ready file can remain");
 #else
- puts("PASS pending state before discovery/layout rejection, invalid PE does not write");
+ assert(initialize(4)&&closes==0&&resolves==1&&exports==1&&export_at<resolve_at&&platform_set==0&&layout_profile==&dynamic_profile);
+ puts("PASS pending state before discovery/layout rejection, invalid PE does not write, unknown vector activates via dynamic preflight");
 #endif
  assert(initialize(0)&&exports==1&&!closes);
 #ifdef BASELINE
  assert(resolve_at<export_at);
 #else
- assert(export_at<resolve_at&&platform_set==1);
+ assert(export_at<resolve_at&&platform_set==1&&layout_profile==&dynamic_profile);
 #endif
  assert(initialize(5)&&exports==1&&sleeps==2&&array_calls==3);
  assert(initialize(6)&&exports==0&&!statepath[0]);
- assert(initialize(7)&&exports==1); /* preserve existing known-layout preflight policy */
-#ifndef BASELINE
- assert(initialize(8)&&exports==1&&platform_set==0&&layout_profile==&dynamic_profile);
-#endif
 #ifdef BASELINE
- assert(!initialize(9)&&exports==0&&closes==1);
+ assert(initialize(7)&&exports==1); /* historical known-layout preflight policy */
 #else
- assert(!initialize(9)&&exports==1&&closes==1); /* unknown layout: failed preflight stays read-only even with dynamic allowed */
+ assert(!initialize(7)&&exports==1&&closes==1&&platform_set==-1); /* strict preflight for every vector */
+ assert(initialize(8)&&exports==1&&platform_set==0&&layout_profile==&dynamic_profile);
+ assert(!initialize(9)&&exports==1&&closes==1);
+ assert(!initialize(10)&&exports==1&&closes==1); /* explicit dynamic kill switch remains fail-closed */
 #endif
- puts("PASS successful, delayed-array, missing path and known-layout preflight paths");
+ puts("PASS successful, delayed-array, missing path, dynamic-only activation and fail-closed preflight/kill-switch paths");
  return 0;
 }
 '''

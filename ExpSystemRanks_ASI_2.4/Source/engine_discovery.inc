@@ -10,6 +10,11 @@ static const EDPattern ed_patterns[]={
  {"SID_TABLE","48 8D 05 ?? ?? ?? ?? 89 F9 81 E1 FF 03 00 00 C1 EF 0A 48 8B 04 F8 C1 E1 05 FF 44 08 10",0},
  {"QUEST_MANAGER","48 8B 0D ?? ?? ?? ?? 48 8D 7C 24 20 48 89 FA E8 ?? ?? ?? ?? 48 89 F9 48 89 F2 E8 ?? ?? ?? ?? 48 8B 0F 48 85 C9 74 05 E8 ?? ?? ?? ?? 48 8B 4C 24 30 48 31 E1 E8 ?? ?? ?? ?? 48 89 F0 48 83 C4 38 5F 5E C3",0}
 };
+/* A loader may place a 6-byte FF25 indirect jump over the first six bytes
+   of EngineTick before discovery. The remaining tail from byte 6 onward is
+   immutable; discovery admits it only together with dispatch-side target
+   validation (readable executable pointer, not self). */
+static const EDPattern ed_tick_hook_pattern={"TICK_HOOK_FF25","FF 25 ?? ?? ?? ?? 41 54 56 57 55 53 48 81 EC E8 00 00 00 0F 29 BC 24 D0 00 00 00 0F 29 B4 24 C0 00 00 00 44 89 C3 0F 28 F1 48 89 CF 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 84 24 B8 00 00 00",0};
 typedef struct {unsigned char b[96],m[96];unsigned n,anchor;} EDCompiled;
 static unsigned char ed_buf[65536+320];
 static unsigned ed_hex(char c){return c>='0'&&c<='9'?(unsigned)(c-'0'):(unsigned)(c-'A'+10);}
@@ -26,11 +31,12 @@ static int ed_quest_chain(unsigned at,const unsigned char*b,U target){
  const unsigned offs[]={0x5c,0xb8,0x114};for(unsigned k=0;k<3;k++)if(!ed_mov(b+offs[k])||ed_rip(at+offs[k],b+offs[k],7)!=target)return 0;return 1;
 }
 static int ed_resolve(U base,D pe,GameProfile*out){
- unsigned char h[264],sec[40],b[96];EDCompiled ps[6];unsigned hits[6]={0},vals[6]={0},amb[6]={0},qi=0,skips=0;
+ unsigned char h[264],sec[40],b[96];EDCompiled ps[6],th;unsigned hits[6]={0},vals[6]={0},amb[6]={0},qi=0,skips=0;
  if(!rd(base+pe,h,sizeof(h))||u32(h)!=0x4550||ed_u16(h+4)!=0x8664||ed_u16(h+24)!=0x20b)return 0;
  unsigned count=ed_u16(h+6),opt=ed_u16(h+20),size=u32(h+80);
  if(!count||count>96||opt<112||size<4096||size>0x80000000u)return 0;
  for(unsigned k=0;k<6;k++)if(!ed_compile(&ps[k],&ed_patterns[k]))return 0;
+ if(!ed_compile(&th,&ed_tick_hook_pattern))return 0;
  for(unsigned s=0;s<count;s++){
   if(!rd(base+pe+24+opt+s*40,sec,40))return 0;
   unsigned va=u32(sec+12),n=u32(sec+8);if(!(u32(sec+36)&0x20000000)||va>=size)continue;if(n>size-va)n=size-va;
@@ -39,7 +45,11 @@ static int ed_resolve(U base,D pe,GameProfile*out){
    if(!rd(base+va+pos,ed_buf,read)){skips++;pos+=step;continue;}
    for(unsigned i=0;i<step;i++)for(unsigned k=0;k<6;k++){
     const unsigned char*p=ed_buf+i;unsigned at=va+pos+i;
-    if(i+ps[k].n>read||!ed_match(p,&ps[k]))continue;
+    if(k==0){
+     if(i+ps[0].n<=read&&ed_match(p,&ps[0])){}
+     else if(i+th.n<=read&&ed_match(p,&th)){}
+     else continue;
+    }else if(i+ps[k].n>read||!ed_match(p,&ps[k]))continue;
     U target=at;
     if(k>=3){target=ed_rip(at,p,7);if(target<0x1000||target>=size||(target&7))continue;}
     if(k==5&&(i+0x114+7>read||!ed_quest_chain(at,p,target)))continue;
@@ -50,14 +60,13 @@ static int ed_resolve(U base,D pe,GameProfile*out){
   }
  }
  field("DISCOVERY_UNREADABLE_BLOCKS=",skips);
- const GameProfile *known=select_profile(size,u32(h+8),u32(h+88));int tick_found=hits[0]==1&&!amb[0];
+ int tick_found=hits[0]==1&&!amb[0];
  int good=!skips;
- for(unsigned k=0;k<6;k++){str(ed_patterns[k].name);field("_MATCH_COUNT=",hits[k]);str(ed_patterns[k].name);field("_RESOLVED_RVA=",amb[k]?0:vals[k]);if((k!=0||!known)&&(!hits[k]||amb[k]||(k<3&&hits[k]!=1)||(k==5&&hits[k]!=1)))good=0;}
- if(!good||!rd(base+vals[2],b,96)||b[63]!=0x39||b[64]!=0x05||b[78]!=0x48||b[79]!=0x8b||b[80]!=0x15)return 0;
+ for(unsigned k=0;k<6;k++){str(ed_patterns[k].name);field("_MATCH_COUNT=",hits[k]);str(ed_patterns[k].name);field("_RESOLVED_RVA=",amb[k]?0:vals[k]);if(!hits[k]||amb[k]||(k<3&&hits[k]!=1)||(k==5&&hits[k]!=1))good=0;}
+ if(!good||!tick_found||!rd(base+vals[2],b,96)||b[63]!=0x39||b[64]!=0x05||b[78]!=0x48||b[79]!=0x8b||b[80]!=0x15)return 0;
  U a=ed_rip(vals[2]+63,b+63,6),c=ed_rip(vals[2]+78,b+78,7);
  if(a<0x24||c<0x10||a>=size||a-0x24!=c-0x10)return 0;
- *out=(GameProfile){size,u32(h+8),u32(h+88),(unsigned)(a-0x24),vals[3],vals[1],vals[2],tick_found?vals[0]:known?known->tick:0,vals[4],vals[5],qi};
- if(!tick_found){if(!known||!ed_reference_matches(out,known))return 0;str("DISCOVERY_TICK_UNAVAILABLE; reference address diagnostic only until verified dispatch\r\n");}
+ *out=(GameProfile){size,u32(h+8),u32(h+88),(unsigned)(a-0x24),vals[3],vals[1],vals[2],vals[0],vals[4],vals[5],qi};
  field("GUOBJECTARRAY_RESOLVED_RVA=",out->gobj);
  field("QUEST_INSTRUCTION_RESOLVED_RVA=",out->quest_ins);
  return 1;
@@ -100,7 +109,6 @@ static int ed_env_flag(const W*name){
 /* Unknown vectors activate through read-only ABI preflight by default; an
    explicit diagnostic kill switch keeps them read-only if ever needed. */
 static int ed_dynamic_allowed(void){return !ed_env_flag(L"ESR_DISABLE_DYNAMIC_LAYOUT");}
-static int ed_force_dynamic(void){return ed_env_flag(L"ESR_FORCE_DYNAMIC_LAYOUT");}
 static int ed_abi_preflight(void){
  unsigned char f[16],pb[sizeof(native_1_bytes)],h[32],h2[32],sample[24*128];
  if(!rd(image+profile->fname,f,16)||!rd(image+profile->process,pb,sizeof(pb)))return 0;

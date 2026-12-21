@@ -6,14 +6,14 @@ static const GameProfile game_profiles[]={
  {0xb95c000u,0xb3c6c8b4u,0xa6b1690u,0xa0db980u,0x9fd86c0u,0x1ff2e72u,0x2095390u,0x68611au,0xb1165f8u,0xa2cf680u,0x6b0ce76u},
 };
 #define GAME_PROFILE_COUNT (sizeof(game_profiles)/sizeof(game_profiles[0]))
-static const GameProfile *select_profile(unsigned size,unsigned stamp,unsigned checksum){for(unsigned i=0;i<GAME_PROFILE_COUNT;i++)if(game_profiles[i].size==size&&game_profiles[i].stamp==stamp&&game_profiles[i].checksum==checksum)return &game_profiles[i];return 0;}
+static inline const GameProfile *select_profile(unsigned size,unsigned stamp,unsigned checksum){for(unsigned i=0;i<GAME_PROFILE_COUNT;i++)if(game_profiles[i].size==size&&game_profiles[i].stamp==stamp&&game_profiles[i].checksum==checksum)return &game_profiles[i];return 0;}
 
-static int ed_reference_matches(const GameProfile*a,const GameProfile*b){
+static inline int ed_reference_matches(const GameProfile*a,const GameProfile*b){
  return a->gobj==b->gobj&&a->gmalloc==b->gmalloc&&a->fname==b->fname&&a->process==b->process&&a->tick==b->tick&&a->sid==b->sid&&a->quest==b->quest&&a->quest_ins==b->quest_ins;
 }
 /* A changed PE fingerprint alone is not a reason to reject a matching address
    vector. Unknown vectors require separate ABI preflight and explicit opt-in. */
-static const GameProfile *ed_known_layout(const GameProfile *p){
+static inline const GameProfile *ed_known_layout(const GameProfile *p){
  for(unsigned i=0;i<GAME_PROFILE_COUNT;i++)
   if(ed_reference_matches(p,&game_profiles[i]))return &game_profiles[i];
  return 0;

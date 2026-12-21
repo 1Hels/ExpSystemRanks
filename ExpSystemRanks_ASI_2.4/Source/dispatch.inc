@@ -211,6 +211,21 @@ static int resolve_tick_slot(U vt,U entry,U now,int force,U *slot,U *original){
  tick_cache_clear();tick_cache_full++;
  return discover_tick_slot(vt,entry,slot,original);
 }
+/* Verify the engine Tick entry before vtable-slot interception. The native
+   prologue or a 5-byte jump keeps the masked tail at +5 intact. A 6-byte
+   FF25 indirect jump (observed with loader hooks) covers byte +5; its tail
+   from +6 and readable executable target must still validate. */
+static int tick_entry_ready(U entry,const unsigned char*b,int read_ok){
+ static const unsigned char tail[]={0x55,0x41,0x54,0x56,0x57,0x55,0x53,0x48,0x81,0xec,0xe8,0,0,0};
+ if(!read_ok)return 0;
+ if(samebytes(b+5,tail,sizeof(tail)))return 1;
+ if(b[0]==0xff&&b[1]==0x25&&samebytes(b+6,tail+1,sizeof(tail)-1)){
+  U at=entry+6+(long long)(int)u32(b+2),target=0;
+  if(!rd(at,&target,8)||!target||target==entry||!code_page(target))return 0;
+  return 2;
+ }
+ return 0;
+}
 /* Diagnostic only: a known historical offset is never used for installation. */
 static void tick_diagnose(U vt,U entry){
  MemInfo m;U v=0;
@@ -278,15 +293,20 @@ static void dispatch_start(void){
  /* The tested vtable slot points at the known Tick entry. A previous diagnostic
     showed a JMP trampoline; also allow the unpatched entry if its intact
     prologue suffix matches and the vtable points directly to it. */
- static const unsigned char tail[]={0x55,0x41,0x54,0x56,0x57,0x55,0x53,0x48,0x81,0xec,0xe8,0,0,0};
- int tick_read=rd(entry,bytes,32),tick_tail=tick_read&&samebytes(bytes+5,tail,sizeof(tail)),tick_original_page=code_page(original),tick_entry_page=code_page(entry);
- if(!tick_read||!tick_tail||!tick_original_page||!tick_entry_page){
-  if(!dispatch_failures||dispatch_verbose){str("RANK_PROBE_REJECT tick signature\r\n");metric("TICK_DIAG_ENTRY_READ_OK=",tick_read);metric("TICK_DIAG_TAIL_OK=",tick_tail);metric("TICK_DIAG_ORIGINAL_CODE=",tick_original_page);metric("TICK_DIAG_ENTRY_CODE=",tick_entry_page);field("TICK_DIAG_ORIGINAL=",original);tick_diagnose(vt,entry);
+ int tick_read=rd(entry,bytes,32);
+ int tick_kind=tick_entry_ready(entry,bytes,tick_read);
+ int tick_tail=tick_kind==1;
+ int tick_original_page=code_page(original),tick_entry_page=code_page(entry);
+ if(!tick_read||!tick_kind||!tick_original_page||!tick_entry_page){
+  if(!dispatch_failures||dispatch_verbose){str("RANK_PROBE_REJECT tick signature\r\n");metric("TICK_DIAG_ENTRY_READ_OK=",tick_read);metric("TICK_DIAG_TAIL_OK=",tick_tail);metric("TICK_DIAG_HOOK_FF25=",tick_kind==2);metric("TICK_DIAG_ORIGINAL_CODE=",tick_original_page);metric("TICK_DIAG_ENTRY_CODE=",tick_entry_page);field("TICK_DIAG_ORIGINAL=",original);tick_diagnose(vt,entry);
    if(tick_read){str("TICK_DIAG_BYTES32 ");for(unsigned i=0;i<32;i++){char z[3]={"0123456789ABCDEF"[bytes[i]>>4],"0123456789ABCDEF"[bytes[i]&15],0};str(z);}str("\r\n");}
   }dispatch_backoff(now);return;
  }
  static int last_tick_chain=-1;
- if(bytes[0]==0xe9){
+ if(tick_kind==2){
+  if(last_tick_chain!=2||dispatch_verbose){str("TICK_CHAIN_EXTERNAL (existing jump)\r\n");str("TICK_ENTRY_FF25_VERIFIED\r\n");}
+  last_tick_chain=2;
+ }else if(bytes[0]==0xe9){
   U dst=entry+5+(int)u32(bytes+1);
   if(dispatch_verbose)field("tick_jump_target=",dst);
   if(!code_page(dst)||(original!=entry&&!tick_direct_thunk(original,entry))){
