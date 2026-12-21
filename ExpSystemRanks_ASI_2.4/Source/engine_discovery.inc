@@ -1,6 +1,7 @@
 /* ESR 2.5 alpha: EngineDiscovery 0.4 signature resolver, read-only.
    Address resolution is independent of the executable fingerprint.
-   Unknown address vectors require ABI preflight and explicit experimental opt-in. */
+   Every resolved vector activates only through the dynamic read-only ABI
+   preflight; known vectors are regression fixtures/diagnostic hints only. */
 typedef struct {const char *name,*pattern; unsigned anchor;} EDPattern;
 static const EDPattern ed_patterns[]={
  {"TICK","?? ?? ?? ?? ?? 55 41 54 56 57 55 53 48 81 EC E8 00 00 00 0F 29 BC 24 D0 00 00 00 0F 29 B4 24 C0 00 00 00 44 89 C3 0F 28 F1 48 89 CF 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 84 24 B8 00 00 00",5},

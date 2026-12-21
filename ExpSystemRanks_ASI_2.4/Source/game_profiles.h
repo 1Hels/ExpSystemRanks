@@ -1,4 +1,5 @@
-/* Known game 2.1 regression vectors and diagnostic PE fingerprints. */
+/* Known game 2.1 reference vectors for regression fixtures and optional
+   diagnostic/platform hints; never an activation gate or required version. */
 typedef struct {unsigned size,stamp,checksum,gobj,gmalloc,fname,process,tick,sid,quest,quest_ins;} GameProfile;
 static const GameProfile game_profiles[]={
  {0xb972000u,0x669e7755u,0xa6ccd68u,0xa0ee900u,0x9feb640u,0x1fdcd42u,0x207f260u,0x68feeeu,0xb129778u,0xa2e2590u,0x6afa428u},
