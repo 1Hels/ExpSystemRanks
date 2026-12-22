@@ -1,7 +1,7 @@
 {
   "reference_commit": "8b70d212eb4de7e04bf41187f4765849ca1f8761",
   "scope": "Normal CI run_tests.sh without optional corpus argument; separate pinned save corpus step remains mandatory.",
-  "total": 99,
+  "total": 100,
   "executions": {
     "test_active_view.py": 1,
     "test_analytics_layout": 1,
@@ -100,6 +100,7 @@
     "test_ui_snapshot.py": 1,
     "test_ui_walk.py": 1,
     "test_worker_init.py": 1,
-    "test_worker_overrun.py": 1
+    "test_worker_overrun.py": 1,
+    "test_no_known_profiles.py": 1
   }
 }
