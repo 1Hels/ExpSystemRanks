@@ -341,14 +341,15 @@ static __attribute__((unused)) void external_layout_probe(void){
  if(q(image+profile->quest)!=root||!valid_binding(m))return;
  int empty_quest_ref=0;
  /* A fresh campaign can have active but zero completed quests, so the quest
-    map is valid yet no completed-quest candidate exists. Accept the exact
-    reference offset only when its map is structurally valid with zero
-    completed counts, the address vector is known, and the map side is a
-    unique candidate; otherwise remain fail-closed. */
- if(!known&&qc==0&&mc==1&&ed_known_layout(&dynamic_profile)!=0){
-  U qv0[2]={0};
-  if(quests_at(qv0,0x398,0)&&qv0[0]==0&&qv0[1]==0){
-   qc=1;qo=0x398;qv[0]=qv[1]=0;empty_quest_ref=1;
+    map is valid yet no completed-quest candidate exists. Accept the reference
+    offset only when the empty-completed quest map is structurally valid, the
+    map side is a unique candidate, and the same offsets confirm twice; no
+    known executable profile is required. Otherwise remain fail-closed. */
+ if(!known&&qc==0){
+  U qv0[2]={0};unsigned qref=0;
+  if(quests_at(qv0,0x398,0)&&qv0[0]==0&&qv0[1]==0&&
+     external_empty_quest_accept(qc,mc,1,&qref)){
+   qc=1;qo=qref;qv[0]=qv[1]=0;empty_quest_ref=1;
   }
  }
  metric("EXTERNAL_QUEST_CANDIDATES=",qc);metric("EXTERNAL_MAP_CANDIDATES=",mc);

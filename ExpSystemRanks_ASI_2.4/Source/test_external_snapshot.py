@@ -40,7 +40,7 @@ static int rd(U a,void*out,U n){
  unsigned char *b=out;memset(b,0,n);
  if(n==7&&a>=0x10100&&a<=0x10214){b[0]=0x48;b[1]=0x8b;b[2]=0x0d;w32(b+3,(D)(0x11000-a-7));return 1;}
  if(a==0x30398&&n==80){w64(b,0x40000);w32(b+16,2);w32(b+20,2);w32(b+48,2);if(mode==2)w64(b+40,0x50000);else b[24]=3;return 1;}
- if(a==0x40000&&n==256){w32(b,1);b[16]=2;w32(b+128,2);b[144]=(mode==1&&qr)?2:0;if(mode==3&&qr)b[40]=99;qr++;return 1;}
+ if(a==0x40000&&n==256){w32(b,1);b[16]=(mode==10)?1:2;w32(b+128,2);b[144]=(mode==10)?1:((mode==1&&qr)?2:0);if(mode==3&&qr)b[40]=99;qr++;return 1;}
  if(a==0x50000&&n==4){b[0]=br++?1:3;return 1;}
  if(a==0x60180&&n==16){w64(b,0x70000);w32(b+8,100);w32(b+12,100);return 1;}
  if(a==0x70000&&n==6400){for(D i=0;i<100;i++){w64(b+i*64,0x20000);w64(b+i*64+8,0x80000+256*i);}
@@ -72,6 +72,7 @@ int main(void){
  reset(4);assert(!map_probe_at(out,0x180));reset(5);assert(!map_probe_at(out,0x180));
  reset(6);assert(map_probe_at(out,0x180)&&out[1]==100);
  reset(9);assert(!map_probe_at(out,0x180));
+ reset(10);assert(quests_at(out,0x398,0)&&out[0]==0&&out[1]==0);
  puts("PASS actual quest/map readers reject changed XP-relevant fields, accept stable and irrelevant-only changes");
 }
 '''
