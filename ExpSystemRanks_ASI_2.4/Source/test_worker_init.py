@@ -59,14 +59,15 @@ static int ed_resolve(U base,D pe,GameProfile*out){
  assert(base==0x100000&&pe==0x100&&out==&dynamic_profile);
  resolves++;resolve_at=++seq;return scenario!=2;
 }
-static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return (scenario==4||scenario==8||scenario==9)?0:&game_profiles[0];}
+static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return (scenario==4||scenario==8||scenario==9||scenario==11)?0:&game_profiles[0];}
 static int ed_array_layout(void){
  array_calls++;if(scenario==3)return -1;
  if(scenario==5&&array_calls<=2)return 0;
  return 1;
 }
 static void Sleep(D ms){assert(ms==100);sleeps++;}
-static int ed_abi_preflight(void){return scenario!=7&&scenario!=9;}
+static unsigned preflight_calls;
+static int ed_abi_preflight(void){preflight_calls++;if(scenario==11&&preflight_calls<=2)return 0;return scenario!=7&&scenario!=9;}
 static __attribute__((unused)) int layout_activation(int known){return known;}
 #ifndef BASELINE
 static int profile_platform(const GameProfile*p){return p?1:0;}
@@ -80,7 +81,7 @@ static void core_mark_ready(void){}
 '''
 check=r'''
 static int initialize(unsigned test){
- scenario=test;exports=closes=resolves=array_calls=sleeps=seq=export_at=resolve_at=0;platform_set=-1;
+ scenario=test;exports=closes=resolves=array_calls=sleeps=seq=export_at=resolve_at=preflight_calls=0;platform_set=-1;
  statepath[0]=temppath[0]=0;
 #ifdef BASELINE
  worker_body(0);return !closes;
@@ -118,13 +119,15 @@ int main(void){
  assert(initialize(6)&&exports==0&&!statepath[0]);
 #ifdef BASELINE
  assert(initialize(7)&&exports==1); /* historical known-layout preflight policy */
+ assert(!initialize(11)); /* old startup accepted or rejected only one transient preflight read */
 #else
- assert(!initialize(7)&&exports==1&&closes==1&&platform_set==-1); /* strict preflight for every vector */
+ assert(!initialize(7)&&exports==1&&closes==1&&platform_set==-1&&preflight_calls==10); /* strict fail-closed after bounded retries */
  assert(initialize(8)&&exports==1&&platform_set==0&&layout_profile==&dynamic_profile);
- assert(!initialize(9)&&exports==1&&closes==1);
+ assert(!initialize(9)&&exports==1&&closes==1&&preflight_calls==10);
  assert(!initialize(10)&&exports==1&&closes==1); /* explicit dynamic kill switch remains fail-closed */
+ assert(initialize(11)&&exports==1&&closes==0&&platform_set==0&&layout_profile==&dynamic_profile&&preflight_calls==3);
 #endif
- puts("PASS successful, delayed-array, missing path, dynamic-only activation and fail-closed preflight/kill-switch paths");
+ puts("PASS successful, delayed-array, missing path, dynamic-only activation, transient preflight retry and fail-closed paths");
  return 0;
 }
 '''
