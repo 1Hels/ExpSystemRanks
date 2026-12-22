@@ -16,7 +16,8 @@ from pathlib import Path
 PROJECT = "ExpSystemRanks_ASI_2.4/"
 ROOT_FILES = {"RELEASE-2.5.md", "CHANGELOG-2.5.md",
               "RELEASE-2.6.md", "CHANGELOG-2.6.md",
-              "RELEASE-2.6.1.md", "CHANGELOG-2.6.1.md", "AGENTS.md"}
+              "RELEASE-2.6.1.md", "CHANGELOG-2.6.1.md",
+              "RELEASE-2.6.2.md", "CHANGELOG-2.6.2.md", "AGENTS.md"}
 PROJECT_FILES = {"OOZ_COPYING.txt", "THIRD_PARTY_NOTICES.md", "README_RELEASE.txt",
                  "Stalker2/Binaries/Win64/DCR_platform.txt"}
 PREFIXES = ("Source/", "Stalker2/Binaries/Win64/ESRIcons/",

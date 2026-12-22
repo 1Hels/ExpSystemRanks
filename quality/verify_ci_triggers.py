@@ -64,6 +64,8 @@ REQUIRED = {
         "CHANGELOG-2.6.md",
         "RELEASE-2.6.1.md",
         "CHANGELOG-2.6.1.md",
+        "RELEASE-2.6.2.md",
+        "CHANGELOG-2.6.2.md",
         "AGENTS.md",
     ],
     "evidence tools": [
@@ -112,6 +114,8 @@ BUILD_REQUIRED = {
         "CHANGELOG-2.6.md",
         "RELEASE-2.6.1.md",
         "CHANGELOG-2.6.1.md",
+        "RELEASE-2.6.2.md",
+        "CHANGELOG-2.6.2.md",
         "AGENTS.md",
     ],
     "packaging inputs": [
