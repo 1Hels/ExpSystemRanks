@@ -66,6 +66,23 @@ core=(win/"ESRNativeCore.dll").read_bytes()
 assert b"ESR_LOG_FILE=ExpSystemRanks.log" in core
 assert "Win64/ExpSystemRanks.log" in (src/"main.lua").read_text()
 print("PASS four x64 binaries, exact exports, declared import set, read-only reader import restriction, version/log markers",flush=True)
+# Production is dynamic-only: known executable profiles and exact FText bodies
+# are test fixtures only and must not be compiled into the runtime core.
+known_markers=[
+    b"PROFILE GOG 2.1 layout", b"PROFILE STEAM 2.1 layout", b"PROFILE STEAM 2.1.1 layout",
+    b"TIME_LAYOUT_REFERENCE_FALLBACK", b"ANALYTICS_KNOWN_REFERENCE_PINNED",
+    b"ANALYTICS_REFERENCE_CORROBORATED_AMBIGUITY", b"ANALYTICS_REFERENCE_FALLBACK",
+    b"OPAQUE_CHAIN_REFERENCE_CONFIRMED", b"TABLE_LAYOUT_REFERENCE_FALLBACK",
+]
+for marker in known_markers:
+    assert marker not in core, marker
+fixture=(src/"test_known_text_profiles.h").read_text(encoding="utf-8")
+bodies=re.findall(r'static const unsigned char (text_(?:init|convert|destroy)_bytes(?:_[0-2])?)\[\]=\{([^}]+)\}',fixture)
+assert len(bodies)==7, len(bodies)
+for name, body in bodies:
+    data=bytes(int(x,16) for x in body.split(","))
+    assert len(data) in (67,192,270) and data not in core, name
+print("PASS production core contains no known-profile labels, legacy known-layout markers or exact FText reference bodies",flush=True)
 # Confirm required installation inputs are present, without staging any ZIP.
 for i in range(1,10):
     path=win/"ESRIcons"/(str(i)+".png")

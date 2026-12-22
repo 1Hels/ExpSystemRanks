@@ -41,6 +41,7 @@ python3 test_dispatch_completion.py
 python3 test_dispatch_followups.py
 python3 test_log_path.py
 python3 test_bootstrap.py
+python3 test_no_known_profiles.py
 python3 test_worker_init.py
 python3 test_context.py
 python3 test_ui_owner.py

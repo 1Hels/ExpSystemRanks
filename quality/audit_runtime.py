@@ -950,6 +950,7 @@ static D d(U a);
 static int rd(U a,void*out,U n);
 static int code_page(U a){return a&&mutation!=5;}
 #include "text_abi.h"
+#include "test_known_text_profiles.h"
 static const TextAbi*current;
 static U prop=0x20000000;
 static U q(U a){
@@ -965,7 +966,7 @@ static int rd(U a,void*out,U n){
  if(n==4&&(a==prop+0x30||a==prop+0x34||a==prop+0x44)){D value=d(a);memcpy(out,&value,4);return 1;}
  const unsigned char*data=0;
  if(a==image+current->init&&n==270)data=current->init_bytes;
- if(a==image+current->destroy&&n==67)data=text_destroy_bytes;
+ if(a==image+current->destroy&&n==67)data=current->destroy_bytes;
  if(a==image+current->convert&&n==192)data=current->convert_bytes;
  if(!data)return 0;memcpy(out,data,n);if(mutation==4)((unsigned char*)out)[n-1]^=1;return 1;
 }

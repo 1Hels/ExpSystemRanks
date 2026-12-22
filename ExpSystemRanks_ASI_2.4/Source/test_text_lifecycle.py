@@ -14,7 +14,7 @@ mock=r'''
 typedef uint64_t U;typedef uint32_t D;
 typedef struct {U obj,cls,item;D serial,index,size;} Binding;
 typedef struct {U text[2];} UIText;
-typedef struct {D fieldclass,vt,init,destroy,convert;const unsigned char*init_bytes,*convert_bytes;} TextAbi;
+typedef struct {D fieldclass,vt,init,destroy,convert;const unsigned char*init_bytes,*destroy_bytes,*convert_bytes;} TextAbi;
 static const TextAbi text_abis[3]={{20,30,40,50,60},{21,31,41,51,61},{22,32,42,52,62}};
 static const TextAbi dyn_view={800,700,900,950,990};
 static const int game_profiles[3]={1,2,3},*layout_profile;
@@ -28,6 +28,7 @@ static U ret=2000,in=3000,arg=4000,setter=5000,widget=6000,ref=7000;
 static int rd(U a,void*out,U n){
  U x=0;
  if(!abi)return 0;
+ if(mode==15&&a==image+abi->vt+0x160)return 0;
  if((mode==1&&a==arg+0x44)||(mode==2&&a==in+0x44)||(mode==3&&a==arg+0x18)||
     (mode==4&&a==ret+0x44)||(mode==7&&a==in+0x34)||(mode==9&&a==ref))return 0;
  if(a==ret||a==arg)x=image+abi->vt;
@@ -56,7 +57,7 @@ static unsigned short r16(U a){return a==setter+0xb6?16:65535;}
 static int code_page(U a){return a!=0;}
 static int executable(U a){return a!=0;}
 static int ui_fn_ok(int i){return !i;}
-static int text_abi_ok(const TextAbi*a){return a==abi||(dyn_ok&&a&&a->fieldclass==800&&a->vt==700&&a->init==900&&a->destroy==950&&a->convert==990);}
+static int text_abi_ok(const TextAbi*a){return a&&abi&&a->fieldclass==abi->fieldclass&&a->vt==abi->vt&&a->init==abi->init&&a->destroy==abi->destroy&&a->convert==abi->convert;}
 static int native_entry_ready(int process){return process==1;}
 static U ui_cdo(int i){return i?0:100;}
 static U findprop(U f,const char*s){return f==uf[0].obj?(!strcmp(s,"ReturnValue")?ret:in):0;}
@@ -74,6 +75,9 @@ int main(void){
  for(unsigned k=0;k<3;k++){
 #endif
   abi=&text_abis[k];layout_profile=&game_profiles[k];mode=0;
+#ifndef PRIOR
+  runtime_text_abi_ready=0;runtime_text_abi=(TextAbi){0};
+#endif
   TextLifecycle l;assert(text_lifecycle_prepare(widget,setter,&l)&&l.prop==ret);
   UIText p={{ref,0}};assert(text_lifecycle_release_ok(&l,&p));
   for(mode=1;mode<=8;mode++){
@@ -95,7 +99,18 @@ int main(void){
   mode=0;assert(text_lifecycle_setter_ready(&l)&&text_lifecycle_release_ok(&l,&p));
 #endif
  }
+ mode=15;abi=&text_abis[1];layout_profile=&game_profiles[1];
 #ifndef PRIOR
+ runtime_text_abi_ready=0;runtime_text_abi=(TextAbi){0};
+#endif
+ TextLifecycle cannot_bypass;
+#ifdef PRIOR
+ assert(text_lifecycle_prepare(widget,setter,&cannot_bypass));
+#else
+ assert(!text_lifecycle_prepare(widget,setter,&cannot_bypass));
+#endif
+#ifndef PRIOR
+ runtime_text_abi_ready=0;runtime_text_abi=(TextAbi){0};
  mode=0;abi=&dyn_view;dyn_ok=1;layout_profile=(const int*)&unknown_profile;
  TextLifecycle sentinel;assert(text_lifecycle_prepare(widget,setter,&sentinel));
  layout_profile=0;TextLifecycle dyn;assert(text_lifecycle_prepare(widget,setter,&dyn)&&dyn.prop==ret);
@@ -107,7 +122,7 @@ int main(void){
 #ifdef PRIOR
  puts("BASELINE NEGATIVE REPRO: unreadable zero-offset/next-property fields admitted by FText lifecycle");
 #else
- puts("PASS actual FText lifecycle: all three profiles plus dynamic live-FProperty ABI without profile, explicit zero-offset/property-list reads, release identity/read rejection and recovery");
+ puts("PASS actual FText lifecycle: dynamic live-FProperty discovery on all three game profiles, known fixture cannot bypass live ABI, explicit zero-offset/property-list reads, release identity/read rejection and recovery");
 #endif
  return 0;
 }
@@ -124,7 +139,8 @@ static int rd(U a,void*out,U n);
 static U q(U a){U v=0;if(!rd(a,&v,8))return 0;return v;}
 static int code_page(U a){return a!=0&&pages;}
 #include "text_abi.h"
-static TextAbi dyn={800,700,900,950,990,0,0};
+#include "test_known_text_profiles.h"
+static TextAbi dyn={800,700,900,950,990,0,0,0};
 static int rd(U a,void*out,U n){
  U v=0;
  if(read_fail||n!=8)return 0;
@@ -139,7 +155,7 @@ int main(void){
  bad_init=1;assert(!text_abi_ok(&dyn));bad_init=0;
  bad_destroy=1;assert(!text_abi_ok(&dyn));bad_destroy=0;
  read_fail=1;assert(!text_abi_ok(&dyn));read_fail=0;
- dyn.init_bytes=text_init_bytes_0;assert(text_abi_ok(&dyn));dyn.init_bytes=0;
+ dyn.init_bytes=text_abis[0].init_bytes;assert(text_abi_ok(&dyn));dyn.init_bytes=0;
  assert(!text_abi_ok(0));assert(text_abi_ok(&dyn));
  puts("PASS dynamic FText structural guard: executable targets and stable vtable init/destroy slots; unreadable/non-code/pages mismatch rejected");
  return 0;

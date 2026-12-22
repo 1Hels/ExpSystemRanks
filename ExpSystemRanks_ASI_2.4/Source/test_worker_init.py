@@ -25,6 +25,7 @@ static const char*adapter_name(void){return "unknown";}
 static U image;
 static W path[1024],statepath[1024],temppath[1024];
 static unsigned scenario, exports, closes, resolves, array_calls, sleeps, seq, export_at, resolve_at;
+static unsigned known_calls;
 static int platform_set=-1;
 static int weq(const W*a,const W*b){while(*a&&*a==*b){a++;b++;}return *a==*b;}
 static H GetCurrentProcess(void){return (H)1;}
@@ -59,7 +60,7 @@ static int ed_resolve(U base,D pe,GameProfile*out){
  assert(base==0x100000&&pe==0x100&&out==&dynamic_profile);
  resolves++;resolve_at=++seq;return scenario!=2;
 }
-static const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);return (scenario==4||scenario==8||scenario==9||scenario==11)?0:&game_profiles[0];}
+static __attribute__((unused)) const GameProfile*ed_known_layout(const GameProfile*p){assert(p==&dynamic_profile);known_calls++;return (scenario==4||scenario==8||scenario==9||scenario==11)?0:&game_profiles[0];}
 static int ed_array_layout(void){
  array_calls++;if(scenario==3)return -1;
  if(scenario==5&&array_calls<=2)return 0;
@@ -70,7 +71,7 @@ static unsigned preflight_calls;
 static int ed_abi_preflight(void){preflight_calls++;if(scenario==11&&preflight_calls<=2)return 0;return scenario!=7&&scenario!=9;}
 static __attribute__((unused)) int layout_activation(int known){return known;}
 #ifndef BASELINE
-static int profile_platform(const GameProfile*p){return p?1:0;}
+static __attribute__((unused)) int profile_platform(const GameProfile*p){return p?1:0;}
 static int ed_dynamic_allowed(void){return scenario!=10;}
 static int layout_dynamic_activation(int allow,int preflight){return allow&&preflight;}
 #endif
@@ -81,7 +82,7 @@ static void core_mark_ready(void){}
 '''
 check=r'''
 static int initialize(unsigned test){
- scenario=test;exports=closes=resolves=array_calls=sleeps=seq=export_at=resolve_at=preflight_calls=0;platform_set=-1;
+ scenario=test;exports=closes=resolves=array_calls=sleeps=seq=export_at=resolve_at=preflight_calls=known_calls=0;platform_set=-1;
  statepath[0]=temppath[0]=0;
 #ifdef BASELINE
  worker_body(0);return !closes;
@@ -106,14 +107,14 @@ int main(void){
  assert(!initialize(4)&&closes==1&&resolves==1&&exports==0);
  puts("BASELINE NEGATIVE REPRO: rejected worker never publishes pending state, previous ready file can remain");
 #else
- assert(initialize(4)&&closes==0&&resolves==1&&exports==1&&export_at<resolve_at&&platform_set==0&&layout_profile==&dynamic_profile);
- puts("PASS pending state before discovery/layout rejection, invalid PE does not write, unknown vector activates via dynamic preflight");
+ assert(initialize(4)&&closes==0&&resolves==1&&exports==1&&export_at<resolve_at&&platform_set==0&&known_calls==0&&layout_profile==&dynamic_profile);
+ puts("PASS pending state before discovery/layout rejection, invalid PE does not write, unknown vector activates via dynamic preflight without known-profile lookup");
 #endif
  assert(initialize(0)&&exports==1&&!closes);
 #ifdef BASELINE
- assert(resolve_at<export_at);
+ assert(resolve_at<export_at&&platform_set==1&&known_calls==1);
 #else
- assert(export_at<resolve_at&&platform_set==1&&layout_profile==&dynamic_profile);
+ assert(export_at<resolve_at&&platform_set==0&&known_calls==0&&layout_profile==&dynamic_profile);
 #endif
  assert(initialize(5)&&exports==1&&sleeps==2&&array_calls==3);
  assert(initialize(6)&&exports==0&&!statepath[0]);
@@ -122,12 +123,12 @@ int main(void){
  assert(!initialize(11)); /* old startup accepted or rejected only one transient preflight read */
 #else
  assert(!initialize(7)&&exports==1&&closes==1&&platform_set==-1&&preflight_calls==10); /* strict fail-closed after bounded retries */
- assert(initialize(8)&&exports==1&&platform_set==0&&layout_profile==&dynamic_profile);
- assert(!initialize(9)&&exports==1&&closes==1&&preflight_calls==10);
+ assert(initialize(8)&&exports==1&&platform_set==0&&known_calls==0&&layout_profile==&dynamic_profile);
+ assert(!initialize(9)&&exports==1&&closes==1&&preflight_calls==10&&known_calls==0);
  assert(!initialize(10)&&exports==1&&closes==1); /* explicit dynamic kill switch remains fail-closed */
- assert(initialize(11)&&exports==1&&closes==0&&platform_set==0&&layout_profile==&dynamic_profile&&preflight_calls==3);
+ assert(initialize(11)&&exports==1&&closes==0&&platform_set==0&&known_calls==0&&layout_profile==&dynamic_profile&&preflight_calls==3);
 #endif
- puts("PASS successful, delayed-array, missing path, dynamic-only activation, transient preflight retry and fail-closed paths");
+ puts("PASS successful, delayed-array, missing path, dynamic-only activation, no known-profile lookup/platform hint, transient preflight retry and fail-closed paths");
  return 0;
 }
 '''

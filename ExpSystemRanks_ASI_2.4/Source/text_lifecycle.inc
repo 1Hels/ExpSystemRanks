@@ -1,8 +1,8 @@
 #include "text_abi.h"
 typedef struct {const TextAbi*abi;U prop,init,destroy,setter,cdo;Binding target,method,converter;} TextLifecycle;
-/* Stage 1 of universal ABI discovery: known profiles keep exact function
-   bytes; unknown layouts derive the same FText lifecycle tuple from live
-   FProperty/vtable objects and verify it structurally before any call. */
+/* Stage 1 of universal ABI discovery: the runtime derives the FText lifecycle
+   tuple from live FProperty/vtable objects and verifies it structurally before
+   any call. No known profile table is compiled into the production core. */
 static TextAbi runtime_text_abi;
 static int runtime_text_abi_ready;
 static int text_lifecycle_rva(U p,D*out){
@@ -20,21 +20,18 @@ static int text_lifecycle_dynamic_abi(U converter,U ret,const TextAbi**out){
  if(!init||!destroy||!convert||!code_page(init)||!code_page(destroy)||!code_page(convert))return 0;
  TextAbi now;
  if(!text_lifecycle_rva(fc,&now.fieldclass)||!text_lifecycle_rva(vt,&now.vt)||!text_lifecycle_rva(init,&now.init)||!text_lifecycle_rva(destroy,&now.destroy)||!text_lifecycle_rva(convert,&now.convert))return 0;
- now.init_bytes=0;now.convert_bytes=0;
+ now.init_bytes=0;now.destroy_bytes=0;now.convert_bytes=0;
  if(runtime_text_abi_ready){
   if(runtime_text_abi.fieldclass!=now.fieldclass||runtime_text_abi.vt!=now.vt||runtime_text_abi.init!=now.init||runtime_text_abi.destroy!=now.destroy||runtime_text_abi.convert!=now.convert)return 0;
  }else{runtime_text_abi=now;runtime_text_abi_ready=1;}
  *out=&runtime_text_abi;return 1;
 }
 static int text_lifecycle_prepare(U o,U f,TextLifecycle*out){
- const TextAbi*a=layout_profile==&game_profiles[0]?&text_abis[0]:layout_profile==&game_profiles[1]?&text_abis[1]:layout_profile==&game_profiles[2]?&text_abis[2]:0;
- /* A non-table active vector (dynamic experimental layout) falls through to
-    live FProperty/vtable discovery instead of requiring a version profile. */
+ const TextAbi*a=0;
  if(!ui_fn_ok(UF_TEXT))return 0;
- if(a&&q(uf[UF_TEXT].obj+0xd8)!=image+a->convert)return 0;
  Binding target=capture_binding(o),method=capture_binding(f),convert_binding=uf[UF_TEXT];
  U converter=convert_binding.obj,cdo=ui_cdo(UF_TEXT),ret=findprop(converter,"ReturnValue"),in=findprop(converter,"InString");
- if(!a&&!text_lifecycle_dynamic_abi(converter,ret,&a))return 0;
+ if(!text_lifecycle_dynamic_abi(converter,ret,&a))return 0;
  if(q(converter+0xd8)!=image+a->convert||!text_abi_ok(a))return 0;
  U return_flags=0;D in_dim=0,in_size=0,in_off=0;
  if(!cdo||!text_property_ok(a,ret,16)||!rd(ret+0x38,&return_flags,8)||!(return_flags&0x400)||!(return_flags&0x80)||
