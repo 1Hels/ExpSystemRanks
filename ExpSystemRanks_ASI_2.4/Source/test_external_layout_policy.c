@@ -35,8 +35,7 @@ int main(void){
  assert(!external_empty_quest_accept(0,1,0,&qref));
  assert(!external_empty_quest_accept(0,1,1,0));
  external_reset(&p);
- assert(external_observe_ex(&p,1,0x398,1,0x180,0,0));
- assert(!p.active);
+ assert(!external_observe_ex(&p,1,0x398,1,0x180,0,0)&&!p.active);
  assert(external_observe_ex(&p,1,0x398,1,0x180,0,0)&&p.active);
  assert(external_offset_ex(&p,0,1,0,1)==0x398&&external_offset_ex(&p,1,1,0,1)==0x180);
  puts("external layout policy OK: known reference, confirmed dynamic-only offsets and empty-campaign reference validation");return 0;
