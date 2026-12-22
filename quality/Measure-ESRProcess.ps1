@@ -8,7 +8,7 @@ sampler, which may differ from physical machine capacity.
 [CmdletBinding()]
 param(
     [int]$GameProcessId,
-    [ValidateRange(1,86400)][int]$DurationSeconds = 7200,
+    [ValidateRange(1,86400)][int]$DurationSeconds = 1800,
     [ValidateRange(1,300)][int]$IntervalSeconds = 5,
     [string]$OutputCsv,
     [string]$LogPath,

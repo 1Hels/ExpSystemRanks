@@ -7,6 +7,13 @@ This guide translates the existing T01–T12 matrix into an executable game sess
 - Capture complete ExpSystemRanks.log, UE4SS log if applicable, state export and screenshots before/after each key event; store raw files locally, use redacted evidence in public results. Use copies from the same original save for baseline and candidate.
 - One row per test: ID, candidate SHA, edition/adapter, scenario, expected, actual, PASS/FAIL/BLOCKED/SKIP, evidence filename/event, correction and rerun ID. No PASS from a different SHA.
 
+## Owner directives 2026-12-22 (scope update)
+- T11 / ESR-004 / ESR-079–081 are excluded from pre-requisite release gating: original Steam build 27328483 is unavailable and foreign-user reports cannot be reproduced without their logs/saves/systems; they remain recorded externally and are revisited after public distribution. No waiver is needed for them under the updated scope.
+- D04 independent security review is **SKIPPED until further owner notice**; the D04 prompt and prior report remain in `quality/` and are not deleted. Every report must state that D04 is skipped per owner directive.
+- Experimental `PDA-Shadow` and ESR-076 are excluded from the supported profile and checks (owner develops `PDA-Shadow` separately later).
+- T10/P02 default is **10 reloads/deaths and 30 min soak** (equal-condition comparison with 2.4/2.6 retained; prior 100/2h evidence is historical only).
+- Hidden/small-window execution without screen capture is supported; concurrent rendering by another game copy invalidates frametime/CPU performance measurements but functional checks may run in isolation. Details: [2026-12-22-owner-release-scope-BT24.md](results/2026-12-22-owner-release-scope-BT24.md).
+
 ## Practical sequence (repeat in four platform/adapter combinations)
 | ID | Action / observable success | Evidence |
 |---|---|---|
@@ -19,7 +26,7 @@ This guide translates the existing T01–T12 matrix into an executable game sess
 | T07 | Test penalty off/on, death, reload earlier save, switch copied campaigns, return to old campaign. Compare correct death counts and XP; do not save over only copy. CRC/unsupported samples remain offline unless safely prepared. | Campaign alias, in-game death count, XP_REBASE_CONFIRMED; no false zero or cross-campaign penalty |
 | T08 | Open/close PDA before/after XP ready, change money/blueprints while open/closed, locale, sizes, repeated reload, PDA Ready on/off, other PDA mods. No duplicate rows, disappearance or accumulating height. | UI_DATA_PENDING/READY, UI_ROW_MOUNT_DATA_READY, UI_LAYOUT_READY_ON_MOUNT, UI_TEXT_REBOUND, screenshots |
 | T09 | Normal recovery from observable missing subsystem/late data and safe real fault scenarios. Host-only artificial pointer or memory faults stay in harness. Record runtime rejection and continuing raw XP separately. | XP_PENDING, XP_SOURCE_MASK, RANK_PROBE_REJECT, XP_CALLBACK_OVERRUN_READ_ONLY/RECOVERED; no unsafe manual memory modification |
-| T10 | Focus/minimize, menu/back, 100 reloads/deaths, 2h+ soak, long UI updates; compare 2.4/2.6 and candidate with same save/settings/route. Track failures instead of continuing destructive tests. | Process private bytes samples, CPU and frametime p50/p95/p99, log size, object counts if trustworthy, PERF_WINDOW markers |
+| T10 | Focus/minimize, menu/back, **10 reloads/deaths, 30 min+ soak** (owner directive 2026-12-22; earlier 100 reloads/deaths and 2h+ superseded for new runs, historical evidence retained), long UI updates; compare 2.4/2.6 and candidate with same save/settings/route. Track failures instead of continuing destructive tests. | Process private bytes samples, CPU and frametime p50/p95/p99, log size, object counts if trustworthy, PERF_WINDOW markers |
 | T11 | Reproduce original Steam XP 551/frozen and Tick reject, missing MCM and PDA regression; capture exact original failure setup, not just any working installation. | Original full private log, build/adapter/mod list, repeat same scenario on candidate; distinguish raw XP from native rank/UI/MCM |
 | T12 | Verify exact downloadable ZIP root and required files/hashes, no duplicate loader/source/logs, license/source and independent security requirements. | Archive manifest, hashes, clean installation, approval; no public release by CI alone |
 
@@ -38,7 +45,7 @@ Run `python quality/summarize_perf_log.py "baseline.log" "candidate.log"` agains
 ## External process counters (Windows)
 Use the read-only collector `quality/Measure-ESRProcess.ps1` from the source checkout. Obtain the running game's PID from Task Manager. For each version use a new local CSV, the same sampling interval and scenario. Example (replace 12345 with actual PID and provide the actual existing log path):
 ```powershell
-.\quality\Measure-ESRProcess.ps1 -GameProcessId 12345 -DurationSeconds 7200 -IntervalSeconds 5 -OutputCsv ".\esr-test.csv" -LogPath ".\ExpSystemRanks.log"
+.\quality\Measure-ESRProcess.ps1 -GameProcessId 12345 -DurationSeconds 1800 -IntervalSeconds 5 -OutputCsv ".\esr-test.csv" -LogPath ".\ExpSystemRanks.log"
 ```
 The script records cumulative process CPU seconds, interval CPU as one-core percent and percent of sampler-visible logical processors, private bytes, working set and optional log length. Initial interval CPU is blank; absent log length is blank, not zero. Each row is flushed locally, an existing CSV is not overwritten, and the sample ends if the selected process disappears or its identity changes. Store output and completion status together. An incomplete capture is not a two-hour PASS. Use identical hardware and capture settings; the normalized CPU denominator is not necessarily machine capacity. Compute memory slope and CPU comparison from the recorded interval data, retain separate frametime capture and actual game observations. No game memory inspection, save modification or network activity is required.
 
