@@ -1239,3 +1239,10 @@ Owner directed continuation without inaccessible five-configuration OneDrive arc
 - **Недостающие данные:** версия ESR, версия и платформа игры + build ID, редакция ESR (ASI/UE4SS), версия UE4SS и исправления сигнатур, полный `ExpSystemRanks.log` (включая `TICK_MATCH_COUNT`, `TICK_RESOLVED_RVA`, `TICK_DIAG_BYTES32`, `LAYOUT_ABI_PREFLIGHT*`, `UI_*`, `RANK_*`), `UE4SS.log`, `ExpSystemRanks_State.txt`, список модов, шаги воспроизведения.
 - **Критерий закрытия:** получить недостающие данные; воспроизвести на поддерживаемой конфигурации; установить причину; исправить (или доказать, что проблема вне области ESR); подтвердить отсутствие `RANK_PROBE_REJECT tick signature` и работу MCM/PDA/F7, синхронизации ранга и консольных команд на исходной конфигурации. До этого статус не CLOSED.
 - **GitHub Issue:** [#35](https://github.com/1Hels/ExpSystemRanks/issues/35).
+
+### ESR-083 — уточнение из заголовка баг-репорта (29.12.2026)
+
+- **Известно из заголовка отчёта:** ExpSystemRanks **2.6.2 ASI**; STALKER 2 **build 27465765 / патч 2.1.5** (указано пользователем; build 27465765 соответствует проверенному Steam 2.1.5, платформу подтвердить).
+- **ASI-редакция:** UE4SS и его сигнатурные фиксы к этому отчёту не относятся; вопросы про UE4SS/сигнатурные фиксы из первичной записи снимаются.
+- **Нераскрытые данные:** полный `ExpSystemRanks.log` (включая `TICK_*`, `UI_*`, `RANK_*`, `LAYOUT_ABI_PREFLIGHT*`), `ExpSystemRanks_State.txt`, список остальных модов/ASI-хуков и загрузчиков, шаги воспроизведения; проверить ESR 2.6.2 ASI на чистом наборе модов (остальные отключены).
+- **Обновление Issue:** комментарий с уточнением добавлен в [#35](https://github.com/1Hels/ExpSystemRanks/issues/35).
